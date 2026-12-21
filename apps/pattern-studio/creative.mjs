@@ -133,7 +133,7 @@ export function family(base) {
 
 // Match a nearby explicit negation while allowing common modifiers such as
 // "without any blue" or "не слишком плотный". Other clauses stay independent.
-const NEGATED_PREFIX = /(?:^|[\s,(])(?:no|not|without|avoid|exclude|omit|skip|remove|less|fewer|не|без|избегай(?:те)?|убери(?:те)?|исключи(?:те)?|меньше)(?:\s+(?:[\p{L}-]+\s+){1,2}(?:and|or|и|или)){0,3}(?:\s+(?:any|a|an|too|very|more|much|the|of|dark|light|bright|deep|pale|слишком|очень|больше|люб[а-яё]*|т[её]мн[а-яё]*|светл[а-яё]*)){0,4}\s+$/iu;
+const NEGATED_PREFIX = /(?:^|[\s,(])(?:no|not|without|avoid|exclude|omit|skip|remove|less|fewer|не|без|избегай(?:те)?|убери(?:те)?|исключи(?:те)?|меньше)(?:\s+(?:[\p{L}-]+\s+){1,2}(?:and|or|и|или)){0,3}(?:\s+(?:any|a|an|too|so|very|overly|quite|more|much|the|of|dark|light|bright|deep|pale|слишком|очень|больше|люб[а-яё]*|т[её]мн[а-яё]*|светл[а-яё]*)){0,4}\s+$/iu;
 
 function mentions(text, regex) {
   const matches = [...text.matchAll(new RegExp(regex.source, 'giu'))];
@@ -164,20 +164,60 @@ function matchesSizeIntent(pattern, base, sizeIntent) {
   return true;
 }
 
+function medianRenderedSize(repeatCell, heroOnly) {
+  const placements = repeatCell?.placements;
+  if (!Array.isArray(placements) || !placements.length) return null;
+  const sizes = [];
+  for (const placement of placements) {
+    const { width, height } = placement ?? {};
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
+    if (!heroOnly || placement.role === 'hero') sizes.push(Math.max(width, height));
+  }
+  if (!sizes.length) return null;
+  sizes.sort((a, b) => a - b);
+  const middle = Math.floor(sizes.length / 2);
+  return sizes.length % 2 ? sizes[middle] : sizes[middle - 1] + (sizes[middle] - sizes[middle - 1]) / 2;
+}
+
+/** Enforce explicit motif-size intent against existing composed repeat cells. */
+export function matchesRenderedSizeIntent(baseRepeatCell, candidateRepeatCell, intent) {
+  if (intent == null) return true;
+  const hasHero = cell => Array.isArray(cell?.placements) && cell.placements.some(placement => placement?.role === 'hero');
+  const baseHasHero = hasHero(baseRepeatCell);
+  const candidateHasHero = hasHero(candidateRepeatCell);
+  // Hero and Sparks includes numerous small accents. Compare the primary
+  // medallions when the direction asks to shrink a hero design, enlarge a
+  // design into a hero, or compare two designs in that same template.
+  const baseSize = medianRenderedSize(baseRepeatCell, baseHasHero && (candidateHasHero || intent === 'small'));
+  const candidateSize = medianRenderedSize(candidateRepeatCell, candidateHasHero && (baseHasHero || intent === 'large'));
+  if (baseSize === null || candidateSize === null) return false;
+  const ratio = candidateSize / baseSize;
+  if (!Number.isFinite(ratio)) return false;
+  if (intent === 'large') return ratio > 1.02;
+  if (intent === 'small') return ratio < 0.98;
+  if (intent === 'keep') return ratio >= 0.95 && ratio <= 1.05;
+  return false;
+}
+
 /** Proposals keep explicit size and spacing directions while offering useful visual alternatives. */
 export function directionVariations(base, direction, locks = []) {
   const primary = direction.receipt;
   const p = primary.pattern;
-  const density = locks.includes('density') || locks.includes('scale') ? p.density : round(clamp(p.density * 0.85, ...PATTERN_LIMITS.density));
-  const open = propose(primary, { pattern: { density, scale: round(p.scale * density / p.density), spacing: p.spacing + 12 } }, locks);
   const alternatives = [{ title: 'Suggested direction', receipt: primary }];
-  if (direction.spacingIntent !== 'keep') alternatives.push({ title: 'A little more open', receipt: open });
+  if (direction.spacingIntent !== 'keep') {
+    const compact = direction.spacingIntent === 'dense';
+    const density = locks.includes('density') || locks.includes('scale') ? p.density
+      : round(clamp(p.density * (compact ? 1.12 : 0.85), ...PATTERN_LIMITS.density));
+    const variation = propose(primary, { pattern: { density, scale: round(p.scale * density / p.density), spacing: p.spacing + (compact ? -6 : 12) } }, locks);
+    alternatives.push({ title: compact ? 'A little more compact' : 'A little more open', receipt: variation });
+  }
   if (direction.sizeIntent !== 'keep') {
     if (direction.sizeIntent !== 'large') alternatives.push({ title: 'Finer motifs', receipt: propose(primary, { pattern: { scale: p.scale * 0.8 } }, locks) });
     if (direction.sizeIntent !== 'small') alternatives.push({ title: 'Bolder motifs', receipt: propose(primary, { pattern: { scale: p.scale * 1.2 } }, locks) });
   }
   return alternatives.filter(({ receipt }) => matchesSizeIntent(receipt.pattern, base.pattern, direction.sizeIntent) &&
-    (direction.spacingIntent !== 'dense' || (receipt.pattern.density >= base.pattern.density && receipt.pattern.spacing <= base.pattern.spacing)));
+    (direction.spacingIntent !== 'dense' || (receipt.pattern.density >= base.pattern.density && receipt.pattern.spacing <= base.pattern.spacing)) &&
+    (direction.spacingIntent !== 'open' || (receipt.pattern.density <= base.pattern.density && receipt.pattern.spacing >= base.pattern.spacing)));
 }
 
 /** Natural-language descriptions of the rendered design, relative to the current receipt. */
@@ -209,17 +249,37 @@ export function describeDirectionCandidate(receipt, base, artwork) {
 
 /** A bounded local rules engine. It proposes changes and never applies them. */
 export function analyzeDirection(base, prompt, palettes, locks = []) {
-  const text = prompt.trim().toLowerCase();
+  let text = prompt.trim().toLowerCase();
   const change = { pattern: {} };
   const reasons = [];
   let recognized = false;
   let recognizedExclusion = false;
+  let advice = null;
+  const result = (direction = null, guidance = null) => ({ direction, recognized, guidance, advice });
   const match = regex => {
     const result = mentions(text, regex);
     if (result.positive || result.negative) recognized = true;
     if (result.negative) recognizedExclusion = true;
     return result;
   };
+  const cleanStylePattern = /\b(?:clean vector|(?:clean|smooth) (?:vector )?(?:motif )?(?:line style|linework|lines?|outlines?|contours?)|(?:outlines?|contours?|linework|lines?) (?:clean|smooth))\b/;
+  const historicalStylePattern = /\b(?:historical ink|original (?:ink|linework|outlines?|contours?)|historical linework)\b/;
+  const cleanStyle = match(cleanStylePattern);
+  const historicalStyle = match(historicalStylePattern);
+  if (cleanStyle.positive || cleanStyle.negative || historicalStyle.positive || historicalStyle.negative) {
+    advice = 'Line style is set in Motifs. Choose Clean vector or Historical ink there. These suggestions keep your current artwork and motif selection.';
+    // An artwork line-style request must not be interpreted as layout regularity or ink color.
+    for (const pattern of [cleanStylePattern, historicalStylePattern]) text = text.replace(new RegExp(pattern.source, 'giu'), ' ');
+  }
+  if (/\b(?:replace|swap|substitute) (?:the |current |existing )?(?:snowflakes?|crystals?|motifs?|artwork) (?:with|for)\b|\b(?:photorealistic|photo-realistic|photographic image)\b/.test(text)) {
+    recognized = true;
+    return result(null, 'Pattern Studio arranges restored historical snow-crystal drawings. Choose existing motifs in Motifs, or describe a palette and repeat arrangement.');
+  }
+  const shapeExclusion = mentions(text, /\b(?:triangles?|stars?|starbursts?|rings?|flowers?|petals?|ferns?|branches?|spokes?|(?:triangular|hexagonal|square|geometric|branching|floral|pointed|circular|ornamental) (?:motifs?|crystals?|flakes?|shapes?))\b/);
+  if (shapeExclusion.negative) {
+    recognized = true;
+    return result(null, 'Motif-shape exclusions require manual selection. Use Motifs to remove unwanted shapes before generating art direction.');
+  }
   const colorRules = [
     [/голуб|лазур|\b(?:light|pale|ice|sky) blue\b/, 'jp_winter_moon_ice'],
     [/\b(?:blue|navy|indigo) (?:background|ground)\b|син[а-яё]*\s+фон|фон[а-яё]*\s+син[а-яё]*/, 'jp_samurai_iron_blue'],
@@ -242,41 +302,51 @@ export function analyzeDirection(base, prompt, palettes, locks = []) {
   ].filter(([, regex]) => mentions(text, regex).negative).map(([hue]) => hue);
   if (excludedHues.includes('blue') && !mentions(text, /\bteal\b|бирюз/).positive) excludedHues.push('teal');
   const allowedColors = colors => ![colors.background, ...colors.figures].some(hex => excludedHues.some(hue => describeColor(hex).endsWith(` ${hue}`)));
-  const color = colorRules.find(rule => rule.positive && !excludedPalettes.has(rule.id) && palettes[rule.id] && allowedColors(paletteColors(palettes[rule.id])));
+  const whiteInk = mentions(text, /\b(?:snow[- ]white|white|snowy)(?: (?:branching|fernlike|floral|ice|snow|delicate|large|small))? (?:crystals?|snowflakes?|flakes?|motifs?|ink|linework|outlines?)\b/);
+  const darkBlue = mentions(text, /\b(?:dark|deep|midnight)(?: (?:dark|deep|midnight))? (?:blue|navy(?: blue)?|indigo)\b|\bnavy (?:background|ground)\b/);
+  const snowy = palettes.winter_blizzard_night;
+  const snowyNight = whiteInk.positive && !whiteInk.negative && darkBlue.positive && !darkBlue.negative && snowy && allowedColors(paletteColors(snowy));
+  const color = snowyNight ? { id: 'winter_blizzard_night' } : colorRules.find(rule => rule.positive && !excludedPalettes.has(rule.id) && palettes[rule.id] && allowedColors(paletteColors(palettes[rule.id])));
   // Without an affirmative replacement, a color exclusion cannot safely be
   // resolved by a limited palette library. Avoid presenting unrelated picks.
   const existingColorsAllowed = excludedHues.length > 0 && allowedColors(base.colors);
   if ((excludedPalettes.size || excludedHues.length) && ((!color && !existingColorsAllowed) || (locks.includes('colors') && !existingColorsAllowed))) {
-    return { direction: null, recognized, guidance: 'Choose a specific alternative palette to satisfy the color exclusion.' };
+    return result(null, 'Choose a specific alternative palette to satisfy the color exclusion.');
   }
   if (color) { change.colors = paletteColors(palettes[color.id]); reasons.push(palettes[color.id].label); }
   const p = base.pattern;
-  const dense = match(/\b(?:dense|denser|tight|compact|close-knit|komon|crowded|crowding)\b|плотн|тесн|компакт/);
-  const open = match(/\b(?:breath\w*|air(?:y|ier)?|open|spacious|sparse|quiet|calm)\b|воздух|простор|свободн|разреж|спокойн|\b(?:more|generous|ample|wide) (?:spacing|space|gaps)\b|реже/);
+  const dense = match(/\b(?:dense|denser|densely(?: packed)?|tight|tightly packed|compact|close-knit|closely packed|packed closely|packed|komon|crowded|crowding|more density|(?:less|narrower|smaller|shorter) (?:spacing|gaps|space)|reduce (?:the )?(?:spacing|gaps)|closer (?:together|repeats|spacing))\b|плотн|тесн|компакт/);
+  const open = match(/\b(?:breath\w*|air(?:y|ier)?|open|spacious|sparse)\b|воздух|простор|свободн|разреж|\b(?:more|generous|ample|wide|wider|larger) (?:spacing|space|gaps)\b|реже/);
+  const calm = match(/\b(?:quiet|calm)\b|спокойн/);
   const sameSpacing = /\b(?:(?:keep|preserve|retain|maintain) (?:the )?(?:same )?(?:spacing|density|gaps)|(?:spacing|density|gaps) unchanged|same spacing)\b/.test(text);
+  const wantsDense = dense.positive || open.negative;
+  const wantsOpen = open.positive || dense.negative || (calm.positive && !wantsDense);
   let spacingIntent = null;
   if (sameSpacing) { recognized = true; spacingIntent = 'keep'; }
-  else if (open.positive || dense.negative) {
+  else if (wantsOpen && wantsDense) return result(null, 'Choose whether the repeats should be closer together or have wider gaps.');
+  else if (wantsOpen) {
     Object.assign(change.pattern, { density: p.density * 0.72, spacing: p.spacing + 18, placement_jitter: 0, rotation_jitter_deg: 0 });
     spacingIntent = 'open';
     reasons.push('more open spacing');
-  } else if (dense.positive || open.negative) {
+  } else if (wantsDense) {
     Object.assign(change.pattern, { density: p.density * 1.35, spacing: Math.max(0, p.spacing - 10) });
     spacingIntent = 'dense';
     reasons.push('closer repeats');
   }
-  const large = match(/\b(?:large|larger|bigger|big|scale up)\b|крупн|больш(?:ой|ие|их)\s+мотив|увелич(?:ь|ите|ить)\s+(?:размер|мотив)/);
+  const large = match(/\b(?:large|larger|bigger|big|huge|enormous|giant|oversized)(?!\s+(?:gaps?|spacing|space|accents?|sparks?)\b)\b|\bscale up\b|крупн|больш(?:ой|ие|их)\s+мотив|увелич(?:ь|ите|ить)\s+(?:размер|мотив)/);
   const bold = match(/\b(?:bold|hero)\b/);
-  const small = match(/\b(?:small|smaller|tiny|micro|finer)(?!\s+(?:decorative\s+)?(?:accents?|sparks?)\b)\b|\bscale down\b|мелк|маленьк|меньше\s+мотивы|уменьш(?:и|ите|ить)\s+(?:размер|мотив)/);
+  const small = match(/\b(?:small|smaller|tiny|micro|finer)(?!\s+(?:decorative\s+)?(?:accents?|sparks?|gaps?|spacing|space)\b)\b|\bscale down\b|мелк|маленьк|меньше\s+мотивы|уменьш(?:и|ите|ить)\s+(?:размер|мотив)/);
   const sameSize = /\b(?:(?:keep|preserve|retain|maintain) (?:the )?(?:motif |crystal |flake )?sizes?|same (?:motif |crystal |flake )?size|without (?:making|changing) (?:the )?(?:motifs?|crystals?|flakes?|sizes?)|(?:motif |crystal |flake )?sizes? unchanged)\b/i.test(text);
   if (sameSize) recognized = true;
   if (sameSize) recognizedExclusion = true;
-  if (!sameSize && large.positive && small.positive) return { direction: null, recognized, guidance: 'Choose whether the main motifs should be smaller or larger.' };
+  if (!sameSize && large.positive && small.positive) return result(null, 'Choose whether the main motifs should be smaller or larger.');
   const sizeIntent = sameSize ? 'keep' : small.positive || large.negative ? 'small' : large.positive || small.negative || bold.positive ? 'large' : null;
   if (sizeIntent) {
     if (sizeIntent === 'keep' && locks.includes('scale')) delete change.pattern.density;
     const density = locks.includes('density') ? p.density : round(clamp(change.pattern.density ?? p.density, ...PATTERN_LIMITS.density));
-    const factor = { keep: 1, large: 1.28, small: 0.7 }[sizeIntent];
+    const greatlyLarger = mentions(text, /\b(?:huge|enormous|giant|oversized|much (?:larger|bigger)|very (?:large|big))\b/).positive;
+    const greatlySmaller = mentions(text, /\b(?:tiny|micro|much smaller|very small)\b/).positive;
+    const factor = { keep: 1, large: greatlyLarger ? 1.6 : 1.28, small: greatlySmaller ? .55 : 0.7 }[sizeIntent];
     change.pattern.scale = p.scale * density / p.density * factor;
     reasons.push({ keep: 'same motif size', large: 'larger motifs', small: 'smaller motifs' }[sizeIntent]);
   }
@@ -288,15 +358,19 @@ export function analyzeDirection(base, prompt, palettes, locks = []) {
   ].map(([regex, value]) => ({ value, ...match(regex) }));
   const layout = layouts.find(rule => rule.positive && !rule.negative)?.value;
   if (layouts.some(rule => rule.negative) && !layout) {
-    return { direction: null, recognized, guidance: 'Choose an alternative repeat layout.' };
+    return result(null, 'Choose an alternative repeat layout.');
   }
   if (layout) { change.pattern.layout = layout; reasons.push(`${layout} layout`); }
   const organic = match(/hand.?made|hand.?print|\b(?:organic|(?<!rotation )jitter|imperfect|gently varied|gentle variation|subtle variation)\b|органич|рукотворн|ручн.{0,8}печат|джиттер|неидеальн/);
-  const regular = match(/\b(?:regular|precise|clean|formal)\b|регуляр|ровн|строг|чист|упорядоч/);
+  const irregular = match(/\b(?:irregular(?:ly)?|chaotic|wildly varied|high variation|more varied|strong variation)\b/);
+  const regular = match(/\b(?:regular|precise|formal)\b|\bclean (?:placement|repeat|grid|layout|arrangement)\b|регуляр|ровн|строг|чист[а-яё]*\s+(?:повтор|расклад|располож|сетк)|упорядоч/);
   const noRandomness = /\b(?:do not increase|don't increase|no|avoid|without) (?:any )?randomness\b/.test(text);
   if (noRandomness) { recognized = true; recognizedExclusion = true; }
-  if (organic.negative || regular.positive || noRandomness) {
+  if (irregular.positive && (regular.positive || noRandomness)) return result(null, 'Choose regular placement or irregular variation.');
+  if (organic.negative || irregular.negative || regular.positive || noRandomness) {
     Object.assign(change.pattern, { placement_jitter: 0, rotation_jitter_deg: 0, scale_jitter: 0 }); reasons.push('regular placement');
+  } else if (irregular.positive) {
+    Object.assign(change.pattern, { placement_jitter: .42, rotation_jitter_deg: 25, scale_jitter: .22 }); reasons.push('irregular variation');
   } else if (organic.positive || regular.negative) {
     Object.assign(change.pattern, { placement_jitter: 0.16, rotation_jitter_deg: 5, scale_jitter: 0.10 }); reasons.push('subtle variation');
   }
@@ -310,7 +384,7 @@ export function analyzeDirection(base, prompt, palettes, locks = []) {
     change.pattern.rotation_jitter_deg = 0;
     if (fixedRotation) change.pattern.orientation_deg = 0;
     reasons.push('aligned motif rotation');
-  } else if (randomRotation.positive && !regular.positive && !organic.negative && !noRandomness) {
+  } else if (randomRotation.positive && !regular.positive && !organic.negative && !irregular.negative && !noRandomness && !irregular.positive) {
     change.pattern.rotation_jitter_deg = 5;
     reasons.push('gentle rotation variation');
   }
@@ -327,7 +401,7 @@ export function analyzeDirection(base, prompt, palettes, locks = []) {
   ].map(([regex, value]) => ({ value, ...match(regex) }));
   const template = templates.find(rule => rule.positive && !rule.negative)?.value;
   if (templates.some(rule => rule.negative) && !template) {
-    return { direction: null, recognized, guidance: 'Choose an alternative pattern template.' };
+    return result(null, 'Choose an alternative pattern template.');
   }
   if (template) { change.pattern.template = template; reasons.push(template.replaceAll('_', ' ') + ' template'); }
   const stripes = match(/\b(?:stripes?|striped|banded)\b|classic repeat|полос|ленточ/);
@@ -341,26 +415,34 @@ export function analyzeDirection(base, prompt, palettes, locks = []) {
     change.pattern.distribution = 'legacy'; reasons.push('classic repeat order');
   }
   if (!recognizedExclusion && /\b(?:no|not|without|avoid|exclude|omit|skip|remove)\b|(?:^|[\s,(])(?:не|без|избегай(?:те)?|убери(?:те)?|исключи(?:те)?)(?=\s)/iu.test(text)) {
-    return { direction: null, recognized: true, guidance: 'This exclusion is not supported directly. Specify a desired palette, layout or template.' };
+    recognized = true;
+    return result(null, 'This exclusion is not supported directly. Specify a desired palette, layout or template.');
   }
   const receipt = propose(base, change, locks);
   if (fixedRotation && (['ice_garden', 'kaleidoscope'].includes(receipt.pattern.template) || receipt.pattern.orientation_deg !== 0)) {
-    return { direction: null, recognized, guidance: 'This arrangement uses fixed angles. Choose a classic or Flurry repeat and unlock motif angle for fully aligned motifs.' };
+    return result(null, 'This arrangement uses fixed angles. Choose a classic or Flurry repeat and unlock motif angle for fully aligned motifs.');
   }
-  const forceRegular = organic.negative || regular.positive || noRandomness;
+  const forceRegular = organic.negative || irregular.negative || regular.positive || noRandomness;
   if (((noRotation || forceRegular) && receipt.pattern.rotation_jitter_deg !== 0) ||
       ((noRandomPlacement || forceRegular) && receipt.pattern.placement_jitter !== 0) ||
       (forceRegular && (receipt.pattern.scale_jitter ?? 0) !== 0)) {
-    return { direction: null, recognized, guidance: 'Unlock the variation controls to satisfy the requested regular placement or rotation.' };
+    return result(null, 'Unlock the variation controls to satisfy the requested regular placement or rotation.');
+  }
+  if (irregular.positive && receipt.pattern.placement_jitter === 0 && receipt.pattern.rotation_jitter_deg === 0 && (receipt.pattern.scale_jitter ?? 0) === 0) {
+    return result(null, 'Unlock the variation controls to allow irregular placement or motif variation.');
   }
   if (!matchesSizeIntent(receipt.pattern, p, sizeIntent)) {
-    return { direction: null, recognized, guidance: 'The current locks or size limits prevent the requested motif size. Adjust the scale or density locks.' };
+    return result(null, 'The current locks or size limits prevent the requested motif size. Adjust the scale or density locks.');
+  }
+  if ((open.positive || dense.positive || open.negative || dense.negative) && (spacingIntent === 'open' || spacingIntent === 'dense') &&
+      receipt.pattern.density === p.density && receipt.pattern.spacing === p.spacing) {
+    advice = [advice, 'Density and spacing are unchanged because the current locks or limits prevent the requested spacing.'].filter(Boolean).join(' ');
   }
   const direction = JSON.stringify(receipt) === JSON.stringify(base) ? null : {
     title: 'Art direction', subtitle: reasons.join(' · '), receipt, sizeIntent,
     spacingIntent,
   };
-  return { direction, recognized, guidance: null };
+  return result(direction);
 }
 
 export function direct(base, prompt, palettes, locks = []) {

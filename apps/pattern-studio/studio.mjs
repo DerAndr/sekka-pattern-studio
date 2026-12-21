@@ -1,6 +1,6 @@
 import { COMPOSER_VERSION, SUPPORTED_DISTRIBUTIONS, SUPPORTED_TEMPLATES, SUPPORTED_LAYOUTS, composePatternSvg } from '../../packages/pattern-composer/index.js';
 import { validateIndex, collectionAttribution, checkCollectionReceipt, VerifiedAssetCache, artworkForStyle, motifForReference, referenceForStyle, artworkStyle } from './collection.mjs';
-import { createReceipt, paletteColors, propose, safari, family, analyzeDirection, directionVariations, describeDirectionCandidate, changedFields, encodeRemix, decodeRemix } from './creative.mjs?v=20261221b';
+import { createReceipt, paletteColors, propose, safari, family, analyzeDirection, directionVariations, describeDirectionCandidate, matchesRenderedSizeIntent, changedFields, encodeRemix, decodeRemix } from './creative.mjs?v=20261221e';
 import { availablePresets, presetReceipt, PRESETS } from './presets.mjs';
 import { localModel } from '../../packages/local-art-director/selection.js?v=20261221b';
 import { EditQueue, rangeTransactions, readDraft, writeDraft, requestedDesign, consumeDesignRequest } from './studio-state.mjs';
@@ -48,6 +48,7 @@ let baseline;
 let history = [];
 let undoStack = [];
 let mode = 'surface';
+let previewRepeatCell;
 let batch = 0;
 let activeTab = 'presets';
 let curatedPresets = [];
@@ -57,6 +58,8 @@ const PRESET_PAGE_SIZE = 6;
 let refreshTimer;
 let revision = 0;
 let directorJob = 0;
+let directorPromptJob = 0;
+let directorRanking = null;
 let localSelector;
 let aiEnabled = false;
 let aiLoadJob = 0;
@@ -77,8 +80,10 @@ function status(message = '', error = false, section = null) {
   }
   $('status').textContent = message;
   $('status').classList.toggle('error', error);
-  $('workbench-feedback').textContent = message || 'Live preview';
-  $('workbench-feedback').classList.toggle('error', error);
+  for (const id of ['workbench-feedback', 'desktop-workbench-feedback']) {
+    $(id).textContent = message || 'Live preview';
+    $(id).classList.toggle('error', error);
+  }
 }
 
 function storage() {
@@ -424,13 +429,15 @@ function refreshControls() {
   $('seed').value = current.seed;
   $('width').value = current.canvas.width;
   $('height').value = current.canvas.height;
-  $('undo').disabled = $('mobile-undo').disabled = undoStack.length === 0;
+  $('undo').disabled = $('mobile-undo').disabled = $('desktop-undo').disabled = undoStack.length === 0;
   refreshPresetSelection();
 }
 
 function renderMain(result = compose(current, mode)) {
+  previewRepeatCell = result.repeatCell;
   assignSvg($('pattern-preview'), result.svg);
   $('mini-preview').src = $('pattern-preview').src;
+  $('desktop-mini-preview').src = $('pattern-preview').src;
   $('pattern-preview').alt = `${pretty(current.pattern.layout)} ${mode === 'tile' ? 'repeat tile' : 'pattern'} with ${current.motifs.length} snow crystal motif${current.motifs.length === 1 ? '' : 's'}`;
   const palette = palettes[selectedPalette(current)];
   const preset = curatedPresets.find(item => matchesPreset(current, item));
@@ -854,36 +861,57 @@ function updateMotifHint() {
 
 async function renderDirection(event) {
   event.preventDefault();
+  const brief = $('director-prompt').value.trim();
+  const submittedPrompt = ++directorPromptJob;
+  directorJob += 1;
+  clearContent($('director-result'));
   await editQueue.run(() => {});
+  if (submittedPrompt !== directorPromptJob || brief !== $('director-prompt').value.trim()) return;
   const job = ++directorJob;
   const sourceRevision = revision;
-  clearContent($('director-result'));
+  const stillCurrent = () => job === directorJob && sourceRevision === revision && submittedPrompt === directorPromptJob;
   const locks = activeLocks();
-  const brief = $('director-prompt').value.trim();
   const motifHint = updateMotifHint();
-  const { direction, recognized, guidance } = analyzeDirection(current, brief, palettes, locks);
-  if (!brief || guidance || (!direction && (recognized || !localSelector?.isReady))) {
+  const { direction, recognized, guidance, advice } = analyzeDirection(current, brief, palettes, locks);
+  const showAdvice = () => { if (advice) $('director-result').append(element('p', 'muted', advice)); };
+  if (!brief || guidance || (!direction && (motifHint || recognized || advice || !localSelector?.isReady))) {
     const message = guidance || (motifHint && !direction ? 'Browse matching motifs to choose the shapes you want in your pattern.' : recognized ? 'No changes for this direction with the current settings and locks.'
       : 'Try a color, layout, motif scale, spacing or mood such as “quiet indigo” or “small geometric repeat”. Existing locks may prevent some changes.');
     $('director-result').append(element('p', 'muted', message));
+    showAdvice();
     return;
   }
   const variations = direction ? directionVariations(current, direction, locks) : exploratoryDirections(current, locks);
   const signatures = new Set([JSON.stringify(current)]);
   const candidates = [];
+  let constrainedSizes = 0;
   for (const item of variations) {
     const signature = JSON.stringify(item.receipt);
     if (signatures.has(signature)) continue;
-    try { validated(item.receipt); compose(item.receipt, 'surface'); compose(item.receipt, 'tile'); }
+    try {
+      validated(item.receipt);
+      compose(item.receipt, 'surface');
+      const { repeatCell } = compose(item.receipt, 'tile');
+      if (!matchesRenderedSizeIntent(previewRepeatCell, repeatCell, direction?.sizeIntent)) {
+        constrainedSizes += 1;
+        continue;
+      }
+    }
     catch { continue; }
     signatures.add(signature);
     candidates.push({ ...item, id: String.fromCharCode(65 + candidates.length) });
   }
   if (!candidates.length) {
-    $('director-result').append(element('p', 'muted', 'No valid changes with these settings and locks. Try another brief or unlock a setting.'));
+    const message = constrainedSizes ? 'The repeat geometry limits your requested motif size. Try changing the spacing or template and request the size again.'
+      : 'No valid changes with these settings and locks. Try another brief or unlock a setting.';
+    $('director-result').append(element('p', 'muted', message));
+    showAdvice();
     return;
   }
-  let choice = null;
+  const result = $('director-result');
+  showAdvice();
+  if (constrainedSizes) result.append(element('p', 'muted', 'Repeat packing limited the available variations for your requested motif size.'));
+  if (!direction) result.append(element('p', 'muted', 'No specific art-direction rule matched. These are exploratory variations of the current design.'));
   const distinctDescriptions = new Set();
   const modelCandidates = candidates.map(item => ({
     id: item.id,
@@ -893,38 +921,70 @@ async function renderDirection(event) {
     distinctDescriptions.add(item.summary);
     return true;
   });
-  if (aiEnabled && localSelector?.isReady && modelCandidates.length >= 2) {
-    $('director-result').append(element('p', 'muted', 'Ranking recipe choices with the local model…'));
-    try {
-      choice = await localSelector.select({ brief, candidates: modelCandidates, fallbackId: modelCandidates[0].id });
-    } catch (error) {
-      if (job === directorJob) displayAiStatus(`Local ranking failed · using rules. ${error.message}`);
-    }
-  }
-  if (job !== directorJob || sourceRevision !== revision) return;
-  clearContent($('director-result'));
-  if (!direction) $('director-result').append(element('p', 'muted', 'No specific art-direction rule matched. These are exploratory variations of the current design.'));
-  if (choice?.mode === 'local-ai' && candidates.some(item => item.id === choice.id)) {
-    candidates.sort((a, b) => Number(b.id === choice.id) - Number(a.id === choice.id));
-    $('director-result').append(element('p', 'muted', 'Local AI selected a preferred recipe. Review these variants before applying.'));
-  } else if (choice?.mode === 'rules') {
-    $('director-result').append(element('p', 'muted', choice.reason === 'ambiguous' ? 'AI uncertain — choose a proposed variation.' : 'Local ranking unavailable; showing rules-based suggestions.'));
-  } else if (aiEnabled && localSelector?.isReady && modelCandidates.length < 2) {
+  const canRank = aiEnabled && localSelector?.isReady && modelCandidates.length >= 2;
+  let rankingStatus;
+  if (canRank) {
+    rankingStatus = element('p', 'muted', 'The local AI is ranking these recipes. You can apply any suggestion now.');
+    result.append(rankingStatus);
+  } else if (aiEnabled && localSelector?.isReady) {
     displayAiStatus(aiReadyDetails, true);
-    $('director-result').append(element('p', 'muted', 'These variations have similar visual descriptions. Compare the previews to choose.'));
+    result.append(element('p', 'muted', 'These variations have similar visual descriptions. Compare the previews to choose.'));
   }
+  const cards = new Map();
   for (const item of candidates) {
-    const displayedItem = choice?.mode === 'local-ai' && item.id === choice.id ? { ...item, title: `${item.title} · AI pick` } : item;
-    $('director-result').append(card(displayedItem, {
+    const node = card(item, {
       subtitle: changeSummary(current, item.receipt),
       onApply: async () => {
         const applied = await commitEdit(() => {
-          if (sourceRevision !== revision) throw new Error('The pattern has changed. Generate fresh art direction.');
+          if (!stillCurrent()) throw new Error('The pattern or brief has changed. Generate fresh art direction.');
           return item.receipt;
         }, { message: 'Applied art direction.', section: 'director-pane' });
         if (applied) $('director-prompt').focus({ preventScroll: true });
       },
-    }));
+    });
+    cards.set(item.id, node);
+    result.append(node);
+  }
+  if (!canRank) return;
+
+  // A previous ranking may continue after the user edits or applies a brief.
+  // Keep the worker warm and show validated choices while waiting for it.
+  const previous = directorRanking;
+  if (previous) {
+    rankingStatus.textContent = 'The model is finishing an earlier request. You can apply these suggestions now.';
+    try { await previous; } catch {}
+    if (!stillCurrent()) return;
+  }
+  if (!stillCurrent()) return;
+  if (!aiEnabled || !localSelector?.isReady) {
+    rankingStatus.textContent = 'Local ranking unavailable; choose one of these suggestions.';
+    return;
+  }
+  rankingStatus.textContent = 'The local AI is ranking these recipes. You can apply any suggestion now.';
+  const pending = localSelector.select({ brief, candidates: modelCandidates, fallbackId: modelCandidates[0].id });
+  directorRanking = pending;
+  let choice;
+  try { choice = await pending; }
+  catch (error) {
+    if (stillCurrent()) displayAiStatus(`Local ranking failed · using rules. ${error.message}`);
+  } finally {
+    if (directorRanking === pending) directorRanking = null;
+  }
+  if (!stillCurrent()) return;
+  if (choice?.mode === 'local-ai' && cards.has(choice.id)) {
+    const preferred = cards.get(choice.id);
+    preferred.querySelector('strong').textContent += ' · AI pick';
+    const first = cards.values().next().value;
+    if (preferred !== first) {
+      const focused = document.activeElement;
+      result.insertBefore(preferred, first);
+      if (preferred.contains(focused)) focused.focus({ preventScroll: true });
+    }
+    rankingStatus.textContent = 'Local AI selected a preferred recipe. Review these variants before applying.';
+  } else if (choice?.reason === 'ambiguous') {
+    rankingStatus.textContent = 'AI uncertain — choose a proposed variation.';
+  } else {
+    rankingStatus.textContent = 'Local ranking unavailable; showing the validated suggestions.';
   }
 }
 
@@ -999,6 +1059,31 @@ function selectTool(tool, { view = $('studio').dataset.createView, scroll = true
   }
 }
 
+function showFullPreview() {
+  $('preview-panel').scrollIntoView({ block: 'start' });
+  $(`mode-${mode}`).focus({ preventScroll: true });
+}
+
+function observeWorkbench() {
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(([entry]) => {
+      $('studio').dataset.previewVisible = String(entry.intersectionRatio >= 0.45);
+    }, { threshold: [0.45] });
+    observer.observe($('preview-stage'));
+  } else {
+    $('studio').dataset.previewVisible = 'false';
+  }
+  // When the on-screen keyboard reduces the visual viewport, leave room for typing.
+  const updateKeyboard = () => {
+    const editingText = document.activeElement?.matches('textarea,input[type=search],input[type=number],input[type=text]');
+    const keyboardOpen = mobileLayout() && editingText && window.visualViewport && window.innerHeight - window.visualViewport.height > 100;
+    document.body.classList.toggle('keyboard-open', !!keyboardOpen);
+  };
+  window.visualViewport?.addEventListener('resize', updateKeyboard);
+  document.addEventListener('focusin', updateKeyboard);
+  document.addEventListener('focusout', () => requestAnimationFrame(updateKeyboard));
+}
+
 function addListeners() {
   document.querySelector('.snow-link').addEventListener('click', event => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -1014,7 +1099,8 @@ function addListeners() {
   for (const control of document.querySelectorAll('button[data-sidebar]')) control.addEventListener('click', () => selectSidebar(control.dataset.sidebar));
   for (const control of document.querySelectorAll('button[data-tool]')) control.addEventListener('click', () => selectTool(control.dataset.tool));
   for (const control of document.querySelectorAll('button[data-create-view]')) control.addEventListener('click', () => selectTool('create', { view: control.dataset.createView }));
-  $('preview-jump').addEventListener('click', () => $('preview-panel').scrollIntoView({ block: 'start' }));
+  $('preview-jump').addEventListener('click', showFullPreview);
+  $('desktop-preview-jump').addEventListener('click', showFullPreview);
   $('open-export').addEventListener('click', () => mobileLayout() ? selectTool('export') : $('export-pane').scrollIntoView({ block: 'start' }));
   $('open-director').addEventListener('click', () => {
     if (mobileLayout()) selectTool('ai');
@@ -1069,6 +1155,7 @@ function addListeners() {
   $('reset').addEventListener('click', () => commitPrepared(baseline, { message: 'Reset to the initial design.', section: 'create-pane' }));
   $('undo').addEventListener('click', undo);
   $('mobile-undo').addEventListener('click', undo);
+  $('desktop-undo').addEventListener('click', undo);
   $('motif-search').addEventListener('input', () => { motifPage = 0; buildMotifControls(); });
   $('motif-group').addEventListener('change', () => { motifPage = 0; buildMotifControls(); });
   $('motif-morphology').addEventListener('change', () => { motifPage = 0; buildMotifControls(); });
@@ -1098,7 +1185,12 @@ function addListeners() {
   for (const lock of document.querySelectorAll('.locks input')) lock.addEventListener('change', () => { directorJob += 1; clearContent($('director-result')); renderSafari(); });
   $('safari-refresh').addEventListener('click', () => { batch += 1; renderSafari(); });
   $('director-form').addEventListener('submit', renderDirection);
-  $('director-prompt').addEventListener('input', updateMotifHint);
+  $('director-prompt').addEventListener('input', () => {
+    directorPromptJob += 1;
+    directorJob += 1;
+    clearContent($('director-result'));
+    updateMotifHint();
+  });
   $('director-find-motifs').addEventListener('click', event => {
     $('motif-morphology').value = event.currentTarget.dataset.facet;
     $('motif-search').value = '';
@@ -1246,6 +1338,7 @@ async function start() {
     if (matchingPreset >= 0) presetPage = Math.floor(matchingPreset / PRESET_PAGE_SIZE);
     selectTab(curatedPresets.length ? 'presets' : 'safari');
     addListeners();
+    observeWorkbench();
     $('studio').inert = false;
     for (const id of ['save-history', 'export-recipe', 'remix-preview', 'copy-link', 'open-director']) $(id).disabled = false;
     $('status').classList.add('visually-hidden');
