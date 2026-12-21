@@ -5,11 +5,79 @@ artwork, then export an SVG tile, a surface or a reproducible pattern recipe.
 
 [Open Pattern Studio](https://derandr.github.io/sekka-pattern-studio/) · [Snowfall](https://derandr.github.io/sekka-pattern-studio/apps/snowfall/) · [History and tribute](https://derandr.github.io/sekka-pattern-studio/apps/history/) · [Restoration case study](https://derandr.github.io/sekka-pattern-studio/apps/case-study/)
 
-The site runs in a browser using static artwork and JavaScript. Snowfall is an animated, full-screen winter scene with optional public-domain music. The artwork and
-institution-specific reuse terms are described in [Source notices](NOTICE.md).
-The [collection index](data/processed/revival_collection/local-bundle/studio-index.json)
-records individual motif credits and checksums.
+The browser composes patterns from 230 verified historical motifs using static artwork and JavaScript. An optional [Sekka Planner 135M model](https://huggingface.co/AndrHolz/sekka-planner-135m-onnx) runs inference on the user's device after a deliberate download. Snowfall offers an animated desktop or mobile background with color presets, adjustable snowfall speed, music and an optional clock.
 
-For external AI agents, use the [downloadable skill](public_assets/agent/SKILL.md) and [agent guide](public_assets/agent/README.md). Generate or replay a validated receipt and return a Remix link and SVG with source attribution.
+The [collection index](data/processed/revival_collection/local-bundle/studio-index.json) records individual motif credits and checksums. See [source notices](NOTICE.md) for institution-specific reuse terms.
+
+## Install the agent skill
+
+Give your own coding agent the ability to compose patterns from the verified collection, export SVGs and return editable Remix links. You can [read the skill](skills/sekka-pattern-studio/SKILL.md) before installation.
+
+### Codex
+
+Run this in the project where you use Codex. Use a current [GitHub CLI](https://cli.github.com/) with the skill command.
+
+```sh
+gh skill install DerAndr/sekka-pattern-studio sekka-pattern-studio --agent codex --scope project
+```
+
+### Claude Code
+
+```sh
+gh skill install DerAndr/sekka-pattern-studio sekka-pattern-studio --agent claude-code --scope project
+```
+
+### Other coding agents
+
+Choose the command for your agent.
+
+```sh
+gh skill install DerAndr/sekka-pattern-studio sekka-pattern-studio --agent cursor --scope project
+gh skill install DerAndr/sekka-pattern-studio sekka-pattern-studio --agent gemini-cli --scope project
+gh skill install DerAndr/sekka-pattern-studio sekka-pattern-studio --agent github-copilot --scope project
+```
+
+To make the skill available in every project, use `--scope user` in place of `--scope project`. Preview the instructions in the terminal if desired.
+
+```sh
+gh skill preview DerAndr/sekka-pattern-studio sekka-pattern-studio
+```
+
+### Install with npm / npx
+
+If you use Node.js and npm, the open-source Skills CLI also supports a single-command installation. This example targets Codex in the current project. Replace `codex` with `claude-code` or another supported agent to target a different client.
+
+```sh
+npx --yes skills add https://github.com/DerAndr/sekka-pattern-studio/tree/main/skills/sekka-pattern-studio --agent codex --copy --yes
+```
+
+### Direct install for Codex without GitHub CLI
+
+Copy the block for your shell from your project directory. It installs the same skill into the project-scoped Agent Skills directory.
+
+**macOS / Linux / Git Bash**
+
+```sh
+mkdir -p .agents/skills/sekka-pattern-studio &&
+curl -fsSL https://raw.githubusercontent.com/DerAndr/sekka-pattern-studio/main/skills/sekka-pattern-studio/SKILL.md -o .agents/skills/sekka-pattern-studio/SKILL.md
+```
+
+**Windows PowerShell**
+
+```powershell
+$skillDir = Join-Path (Get-Location) '.agents/skills/sekka-pattern-studio'
+New-Item -ItemType Directory -Force -Path $skillDir | Out-Null
+Invoke-WebRequest 'https://raw.githubusercontent.com/DerAndr/sekka-pattern-studio/main/skills/sekka-pattern-studio/SKILL.md' -OutFile (Join-Path $skillDir 'SKILL.md')
+```
+
+### Ask your agent to make a pattern
+
+Open a new agent session in the project and paste a brief like this.
+
+> Use the sekka-pattern-studio skill. Make a seamless navy and ivory pattern with three fern-like snow crystals and two circular medallions. Export the SVG tile and return an editable Remix link.
+
+The skill guides the agent through retrieving the public repository, selecting verified artwork, composing and validating a design. The SVG composer requires Node.js 20+ and Python 3. No API key or local model download is required for external-agent composition.
+
+[Read the installed skill](skills/sekka-pattern-studio/SKILL.md) · [Download as Markdown](public_assets/agent/SKILL.md) · [Agent guide and CLI examples](public_assets/agent/README.md).
 
 Pattern toolkit and processed motif assets by Andrey Holz.

@@ -35,6 +35,7 @@ export function scenePreferences(value = {}, reducedMotion = false) {
     theme, base: theme === 'custom' && validColor(value.base) ? value.base : preset.base,
     glow: theme === 'custom' && validColor(value.glow) ? value.glow : preset.glow,
     density: bounded(value.density, preset.density, 0.1, 1), wind: bounded(value.wind, preset.wind, -1, 1),
+    speed: bounded(value.speed, 1, 0.25, 2),
     artwork: value.artwork === 'historical' ? 'historical' : 'clean',
     animated: typeof value.animated === 'boolean' ? value.animated : !reducedMotion,
     clock: value.clock !== false, spotlight: value.spotlight === true,

@@ -1,5 +1,5 @@
 import { validateIndex, artworkForStyle } from '../pattern-studio/collection.mjs';
-import { SCENES, TRACKS, lightScene, scenePreferences } from './scene-settings.mjs?v=20261222g';
+import { SCENES, TRACKS, lightScene, scenePreferences } from './scene-settings.mjs?v=20261222h';
 import { MORPHOLOGY_FACETS, motifFacets } from '../pattern-studio/motif-morphology.mjs?v=20261222g';
 import { SnowfallSimulation } from './physics.mjs';
 import { ShakeDetector, hasMotionData, scatterPlayingSnow } from './motion.mjs?v=20261221d';
@@ -59,7 +59,7 @@ function savePreferences() {
   preferences = scenePreferences({
     theme: $('theme').value, base: $('background-color').value, glow: $('glow-color').value,
     animated: $('animate-background').checked, clock: $('show-clock').checked, spotlight: $('show-spotlight').checked,
-    artwork: $('artwork').value, density: Number($('density').value), wind: Number($('wind').value),
+    artwork: $('artwork').value, density: Number($('density').value), wind: Number($('wind').value), speed: Number($('speed').value),
     track: $('track').value, volume: Number($('volume').value),
   });
   try { localStorage.setItem(preferenceKey, JSON.stringify(preferences)); } catch {}
@@ -85,7 +85,7 @@ function updateSpotlight(advance = false) {
   const facet = MORPHOLOGY_FACETS.find(item => motifFacets(motif.id).includes(item.id));
   $('spotlight-image').src = sprites[spotlightIndex].toDataURL('image/png');
   link.title = facet ? `${facet.ja} (${facet.reading}) · ${facet.label}. ${facet.description}` : 'Open this historical crystal in Pattern Studio';
-  $('spotlight-title').textContent = facet ? `${facet.ja} · ${facet.label.split(' / ')[0]}` : 'Snow crystal';
+  $('spotlight-title').textContent = facet ? `${facet.ja} · ${facet.reading}` : 'Snow crystal';
   $('spotlight-detail').textContent = `${motif.id.replace('sekka.page-', '').replace('.row-', ' · R').replace('.column-', ' C')} ↗`;
   const url = new URL('../pattern-studio/', location.href);
   url.searchParams.set('motif', motif.id);
@@ -115,6 +115,11 @@ function applyScene() {
   }
   updateBankGradient();
   render();
+}
+
+function updateSpeed() {
+  const speed = Number($('speed').value);
+  $('speed-value').textContent = `${speed}×`;
 }
 
 function updateDensity() {
@@ -268,7 +273,7 @@ function animate(time) {
   const seconds = lastTime ? (time - lastTime) / 1000 : 0;
   lastTime = time;
   if (paused || document.hidden || !simulation) return;
-  simulation.step(seconds);
+  simulation.step(seconds * preferences.speed);
   render();
   frame = requestAnimationFrame(animate);
 }
@@ -567,7 +572,7 @@ async function toggleFullscreen() {
 
 for (const [id, value] of Object.entries({
   theme: preferences.theme, 'background-color': preferences.base, 'glow-color': preferences.glow,
-  artwork: preferences.artwork, density: preferences.density, wind: preferences.wind,
+  artwork: preferences.artwork, density: preferences.density, wind: preferences.wind, speed: preferences.speed,
   track: preferences.track, volume: preferences.volume,
 })) $(id).value = value;
 $('animate-background').checked = preferences.animated;
@@ -576,6 +581,7 @@ $('show-spotlight').checked = preferences.spotlight;
 selectTrack();
 applyScene();
 updateDensity();
+updateSpeed();
 updateWind();
 updateClock();
 setInterval(() => { if (!document.hidden) updateClock(); }, 15000);
@@ -613,6 +619,7 @@ $('show-spotlight').addEventListener('change', () => { updateSpotlight(); savePr
 $('track').addEventListener('change', changeTrack);
 $('artwork').addEventListener('change', () => { savePreferences(); if (catalogue) loadAtlas(); });
 $('density').addEventListener('input', () => { updateDensity(); savePreferences(); });
+$('speed').addEventListener('input', () => { updateSpeed(); savePreferences(); });
 $('wind').addEventListener('input', () => { updateWind(); savePreferences(); });
 $('volume').addEventListener('input', () => {
   const value = Number($('volume').value);

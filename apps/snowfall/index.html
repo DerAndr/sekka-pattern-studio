@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101d35">
   <title>Snowfall · Sekka</title>
   <link rel="stylesheet" href="./snowfall.css?v=20261222g">
-  <script type="module" src="./snowfall.mjs?v=20261222g"></script>
+  <script type="module" src="./snowfall.mjs?v=20261222h"></script>
 </head>
 <body data-theme="midnight" data-animate-background="true">
   <div id="atmosphere" aria-hidden="true"></div>
@@ -67,7 +67,8 @@
         <label class="toggle-setting"><input id="show-clock" type="checkbox" checked> Quiet clock</label>
         <label class="toggle-setting wide-setting"><input id="show-spotlight" type="checkbox"> Crystal of the moment</label>
         <label>Artwork <select id="artwork"><option value="clean">Clean vector</option><option value="historical">Historical ink</option></select></label>
-        <label>Snowfall <output id="density-value">55%</output><input id="density" type="range" min="0.1" max="1" value="0.55" step="0.05"></label>
+        <label>Snow density <output id="density-value">55%</output><input id="density" type="range" min="0.1" max="1" value="0.55" step="0.05"></label>
+        <label>Snowfall speed <output id="speed-value">1×</output><input id="speed" type="range" min="0.25" max="2" value="1" step="0.25"></label>
         <label>Wind <output id="wind-value">Gentle right</output><input id="wind" type="range" min="-1" max="1" value="0.15" step="0.05"></label>
         <label class="wide-setting">Soundtrack <select id="track"><option value="satie">Quiet · Satie, Gymnopédie No. 1</option><option value="bach">Focus · Bach, Prelude in C</option><option value="chopin">Dreamy · Chopin, Nocturne</option><option value="edo">Japan · Edo lullaby</option><option value="shuffle">Shuffle all tracks</option></select></label>
         <label class="volume-setting">Music volume <output id="volume-value">85%</output><input id="volume" type="range" min="0" max="1" value="0.85" step="0.05"></label>

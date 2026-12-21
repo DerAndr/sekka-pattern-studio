@@ -4,6 +4,24 @@
 
 Give `SKILL.md` to an external AI agent that supports Markdown skills. The skill shows how to select verified motif IDs and mixed families, use Japanese shape labels, create or refine a composition, generate attributed SVG output locally, and return a Remix link for the same design in the browser. It also explains the optional AI Art Director and the Snowfall scene controls.
 
+## Install in your agent
+
+From your working project, use GitHub CLI to install the skill automatically.
+
+```sh
+gh skill install DerAndr/sekka-pattern-studio sekka-pattern-studio --agent codex --scope project
+```
+
+Alternatively, if you have Node.js and npm:
+
+```sh
+npx --yes skills add https://github.com/DerAndr/sekka-pattern-studio/tree/main/skills/sekka-pattern-studio --agent codex --copy --yes
+```
+
+For Claude Code, use `--agent claude-code`. For all projects use `--scope user`. [More agents and direct PowerShell/Bash installation](https://github.com/DerAndr/sekka-pattern-studio#install-the-agent-skill) · [Preview the exact instructions](https://github.com/DerAndr/sekka-pattern-studio/blob/main/skills/sekka-pattern-studio/SKILL.md).
+
+Start a new session and ask the agent to use the Sekka Pattern Studio skill to make a pattern, export a tile and return a Remix link.
+
 ## Quick start
 
 ```sh

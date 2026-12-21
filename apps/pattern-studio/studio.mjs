@@ -301,7 +301,7 @@ function buildMotifControls() {
       const caption = element('span', 'motif-japanese');
       const japanese = element('span', '', facet.ja);
       japanese.lang = 'ja';
-      caption.append(japanese, document.createTextNode(' · ' + facet.label.split(' / ')[0]));
+      caption.append(japanese, document.createTextNode(' · ' + facet.reading));
       option.append(caption);
     }
     $('motifs').append(option);

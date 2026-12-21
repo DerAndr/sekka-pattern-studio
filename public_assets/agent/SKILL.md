@@ -22,7 +22,7 @@ Studio is a static site. Retrieve the JSON index to discover approved motif iden
 
 ## Generate a pattern
 
-Use the shared browser composer and collection validation from a pinned public repository checkout. Node.js 20+ and Python 3 (standard library only) are needed to create actual SVG files. No API key, browser UI automation or npm dependency is required.
+Use the shared browser composer and collection validation from a pinned public repository checkout. When the user invokes this installed skill, obtain the checkout in a suitable local working folder if none is already available, record its full commit SHA and perform the requested composition directly. Node.js 20+ and Python 3 (standard library only) are needed to create actual SVG files. No API key, browser UI automation or npm dependency is required.
 
 ```sh
 git clone https://github.com/DerAndr/sekka-pattern-studio.git
@@ -79,7 +79,7 @@ The Studio has an AI Art Director with English examples. `Generate from library`
 
 ## Snowfall
 
-Open [Snowfall](https://derandr.github.io/sekka-pattern-studio/apps/snowfall/) for an ambient scene using the same verified crystals. Settings include eight scene presets (including Kyoto snow, Hokkaido dawn, Alpine night, Nordic winter morning and Vienna at dusk), custom background/glow colors, animated background, snow density, wind, artwork style, local clock, optional rotating crystal spotlight, and four CC0 soundtracks or Shuffle all. Music starts only after Play music. The settings are remembered in the browser; the clock and background motion can be switched off. Hide controls and Full screen provide an immersive view. Stir snow scatters flakes; phone shake is opt-in and depends on sensors and browser permission. The [soundtrack credit list](https://derandr.github.io/sekka-pattern-studio/public_assets/audio/NOTICE.md) records the music sources.
+Open [Snowfall](https://derandr.github.io/sekka-pattern-studio/apps/snowfall/) for an ambient scene using the same verified crystals. Settings include eight scene presets (including Kyoto snow, Hokkaido dawn, Alpine night, Nordic winter morning and Vienna at dusk), custom background/glow colors, animated background, snow density, snowfall speed, wind, artwork style, local clock, optional rotating crystal spotlight, and four CC0 soundtracks or Shuffle all. Music starts only after Play music. The settings are remembered in the browser; the clock and background motion can be switched off. Hide controls and Full screen provide an immersive view. Stir snow scatters flakes; phone shake is opt-in and depends on sensors and browser permission. The [soundtrack credit list](https://derandr.github.io/sekka-pattern-studio/public_assets/audio/NOTICE.md) records the music sources.
 
 ## Share the pattern
 
