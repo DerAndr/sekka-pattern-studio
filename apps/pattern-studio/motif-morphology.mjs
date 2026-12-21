@@ -253,12 +253,12 @@ export function motifFacets(motifId) {
 // A lightweight keyword hint for faceted browsing. It recognizes explicit shape
 // vocabulary; the match does not infer a motif's historical meaning or imagery.
 const FACET_TERMS = {
-  branching: /\b(?:branch(?:es|ed|ing)?|ferns?|dendrit(?:e|es|ic)|feather(?:ed|s)?)\b/i,
+  branching: /\b(?:branch(?:es|ed|ing)?|ferns?|fernlike|dendrit(?:e|es|ic)|feather(?:ed|s)?)\b/i,
   floral: /\b(?:floral|flowers?|flowered|petals?|blossoms?|rosettes?)\b/i,
   star: /\b(?:stars?|starburst|pointed|spikes?|spiky)\b/i,
-  geometric: /\b(?:geometric(?:al)?|polygons?|polygonal|hexagons?|hexagonal|triangles?|triangular|honeycomb)\b/i,
+  geometric: /\b(?:geometry|geometric(?:al)?|polygons?|polygonal|hexagons?|hexagonal|triangles?|triangular|honeycomb)\b/i,
   rings: /\b(?:rings?|circles?|circular|concentric|beaded|beads?)\b/i,
-  ornamental: /\b(?:ornamental|ornate|intricate|complex|lace|lacy)\b/i,
+  ornamental: /\b(?:ornamental|ornate|intricate|complex|lace|lacy|filigree|lacework)\b/i,
   outline: /\b(?:outlines?|silhouettes?|hollow|simple contours?)\b/i,
   spokes: /\b(?:spokes?|rays?|radiating|open arms?)\b/i,
 };

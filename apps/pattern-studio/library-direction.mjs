@@ -1,6 +1,6 @@
 import { analyzeDirection, createReceipt, paletteColors, propose, describeColor } from './creative.mjs?v=20261222a';
 import { artworkStyle, referenceForStyle } from './collection.mjs';
-import { facetsForBrief, motifFacets } from './motif-morphology.mjs?v=20261222a';
+import { facetsForBrief, motifFacets } from './motif-morphology.mjs?v=20261222b';
 
 const hash = text => Array.from(text).reduce((seed, char) => Math.imul(seed ^ char.codePointAt(0), 16777619) >>> 0, 2166136261);
 const lockedPattern = (base, locks) => Object.fromEntries(locks.filter(key => key in base.pattern).map(key => [key, base.pattern[key]]));
@@ -93,7 +93,13 @@ export function libraryDirections(base, prompt, tiles, palettes, locks, attribut
   Object.assign(neutral.pattern, lockedPattern(base, locks));
   if (locks.includes('colors')) neutral.colors = structuredClone(base.colors);
   if (locks.includes('seed')) neutral.seed = base.seed;
-  const poeticBrief = /\b(?:gilded|gold[- ]leaf|bronze|brass)\b/i.test(prompt) ? prompt + ' gold' : prompt;
+  const jewelry = /\b(?:brooch|medallion)\b/i.test(prompt) && /\b(?:glints|sparks|accents)\b/i.test(prompt);
+  const poeticBrief = [
+    prompt,
+    /\b(?:gilded|gold[- ]leaf|bronze|brass)\b/i.test(prompt) ? 'gold' : '',
+    /\b(?:hush|barely touching|breathing room|spare)\b/i.test(prompt) && !/\b(?:dense|packed|compact)\b/i.test(prompt) ? 'airy' : '',
+    jewelry && !/\b(?:grid|flurry|garden|kaleidoscope)\b/i.test(prompt) ? 'hero and sparks' : '',
+  ].filter(Boolean).join(' ');
   const analysis = analyzeDirection(neutral, poeticBrief, palettes, locks, { librarySelection: true, libraryShapeExclusion: excluded.length > 0 });
   if (analysis.guidance) return { candidates: [], matching, wanted, excluded, guidance: analysis.guidance };
   const primary = analysis.direction?.receipt || neutral;
@@ -102,7 +108,7 @@ export function libraryDirections(base, prompt, tiles, palettes, locks, attribut
   const explicitCount = /\b(\d{1,2}|one|two|three|four|five|six)\s+(?:[a-z-]+\s+){0,3}(?:motifs?|crystals?|snowflakes?|shapes?)\b/i.exec(prompt)?.[1]?.toLowerCase();
   const number = ({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 })[explicitCount] || Number(explicitCount);
   const count = Math.min(matching.length, 32, number || Math.max(wanted.length, wanted.length === 1 ? 3 : 4));
-  const templateSpecified = /\b(?:hero|sparks|flurry|snowfall|drifting snow|clusters?|ice garden|winter garden|kaleidoscope|paired motifs|geometric pair|grid|repeat|square|half.?drop|diagonal|hexagonal (?:layout|repeat)|no rotation|regular|aligned)\b/i.test(prompt) || locks.includes('template');
+  const templateSpecified = /\b(?:hero|sparks|centerpiece|centrepiece|flurry|snowfall|drifting snow|clusters?|ice garden|winter garden|kaleidoscope|paired motifs|geometric pair|grid|repeat|square|half.?drop|diagonal|hexagonal (?:layout|repeat)|no rotation|regular|aligned)\b/i.test(poeticBrief) || locks.includes('template');
   const alternativeTemplates = wanted.includes('floral') ? ['ice_garden', 'grid', 'hero_sparks']
     : wanted.includes('geometric') ? ['grid', 'kaleidoscope', 'hero_sparks']
       : ['flurry', 'grid', 'hero_sparks'];
@@ -126,7 +132,8 @@ export function libraryDirections(base, prompt, tiles, palettes, locks, attribut
       seed: hash(seed + ':' + variant) }, locks);
     receipt.collection_release = release;
     receipt.attribution = attributionFor(receipt.motifs);
-    const descriptors = [...new Set(picked.flatMap(tile => motifFacets(tile.id)))];
+    const descriptors = [...new Set(picked.flatMap(tile => motifFacets(tile.id)))].sort((a, b) =>
+      picked.filter(tile => motifFacets(tile.id).includes(b)).length - picked.filter(tile => motifFacets(tile.id).includes(a)).length);
     candidates.push({ title: ['Collection composition', 'Alternative arrangement', 'Another motif combination', 'Variation on the brief'][variant],
       receipt, facets: descriptors, sizeIntent: analysis.direction?.sizeIntent ?? null, spacingIntent: analysis.direction?.spacingIntent ?? null });
   }
@@ -169,10 +176,15 @@ export function densityEdit(receipt, density, requestedRatio = receipt.pattern.s
 
 export function libraryCandidateSummary(item, sizes) {
   const p = item.receipt.pattern;
-  const shapes = item.facets.slice(0, 4).map(facet => facetLabels[facet]).join(', ');
-  const ink = [...new Set(item.receipt.colors.figures.map(describeColor))].join(', ');
-  return [`${item.receipt.motifs.length} ${shapes} crystals`, p.template.replaceAll('_', ' '), p.layout,
-    `${describeColor(item.receipt.colors.background)} background, ${ink} ink`,
-    `${Math.round(sizes.median)}px main motifs, ${p.density < 0.8 ? 'airy' : p.density > 1.2 ? 'dense' : 'moderate'} spacing`,
-    p.placement_jitter > 0.1 ? 'varied placement' : 'regular placement'].join('; ').slice(0, 200);
+  const template = { grid: 'classic geometric textile repeat', hero_sparks: 'large hero medallions and tiny accent sparks',
+    flurry: 'drifting snowfall, scattered varied-size crystals', ice_garden: 'botanical clusters like winter blossoms',
+    kaleidoscope: 'paired geometric crystals with alternating angles' }[p.template ?? 'grid'];
+  const shapes = item.facets.slice(0, 2).map(facet => facetLabels[facet]).join(' and ') || 'mixed';
+  const ink = [...new Set(item.receipt.colors.figures.map(describeColor))].slice(0, 2).join(', ');
+  const pitch = 160 / p.density + p.spacing;
+  const spacing = pitch > 230 ? 'very wide airy gaps' : pitch > 180 ? 'open airy spacing' : pitch < 125 ? 'compact close repeats' : 'moderate spacing';
+  const size = sizes.median > 135 ? 'large crystals' : sizes.median < 65 ? 'fine small crystals' : 'medium crystals';
+  const variation = p.template === 'flurry' ? 'organic drifting placement' : p.placement_jitter > 0.1 ? 'varied placement' : 'regular placement';
+  return [template, `${shapes} snow crystals`, `${describeColor(item.receipt.colors.background)} ground, ${ink} ink`,
+    spacing, size, variation].join('; ').slice(0, 200);
 }
