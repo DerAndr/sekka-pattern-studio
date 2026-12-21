@@ -1,0 +1,101 @@
+// Model loading adapted from Celestial Engine Mk.V, MIT, Copyright (c) 2026 Andrey Holz.
+// Upstream: https://github.com/DerAndr/celestial_engine_project/blob/822b6d30131041960db33b1bbe520b03357d4a83/docs/twin/oracle/worker.js
+import { MODEL_INFO, validateSelection, candidateTokens, bestCandidate } from "./selection.js";
+
+const TRANSFORMERS_CDN = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js";
+let generator = null;
+let busy = false;
+
+async function useWebGpu() {
+  // Celestial's small model takes the WASM path on mobile devices.
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || !navigator.gpu) return false;
+  try {
+    return Boolean(await navigator.gpu.requestAdapter({ powerPreference: "high-performance" }));
+  } catch {
+    return false;
+  }
+}
+
+async function loadModel(report) {
+  report("PROGRESS", { progress: 2, status: "Checking browser acceleration…" });
+  let device = await useWebGpu() ? "webgpu" : "wasm";
+  let dtype = device === "webgpu" ? "q4f16" : "q4";
+
+  report("PROGRESS", { progress: 5, status: `Loading Transformers.js 4.3.2 (${device}, ${dtype})…` });
+  const { pipeline, env } = await import(TRANSFORMERS_CDN);
+  env.allowLocalModels = false;
+  if (env.backends?.onnx?.wasm) env.backends.onnx.wasm.simd = true;
+
+  const initialize = async () => {
+    const files = new Map();
+    return pipeline("text-generation", MODEL_INFO.repo, {
+      revision: MODEL_INFO.revision,
+      device,
+      dtype,
+      progress_callback: (event) => {
+        if (event.status === "progress" && event.file) {
+          files.set(event.file, { loaded: event.loaded || 0, total: event.total || 0 });
+          let loaded = 0;
+          let total = 0;
+          for (const file of files.values()) { loaded += file.loaded; total += file.total; }
+          const progress = total ? Math.min(99, Math.round(100 * loaded / total)) : 5;
+          report("PROGRESS", { progress, status: `Downloading ${device} model files (${(loaded / 1000000).toFixed(1)} MB loaded)…` });
+        } else if (event.status === "ready") {
+          report("PROGRESS", { progress: 99, status: `Preparing ${device} execution graph…` });
+        }
+      },
+    });
+  };
+
+  try {
+    generator = await initialize();
+  } catch (error) {
+    if (device !== "webgpu") throw error;
+    device = "wasm";
+    dtype = "q4";
+    report("PROGRESS", { progress: 5, status: "WebGPU failed. Loading WASM model weights (about 182 MB)…" });
+    generator = await initialize();
+  }
+  report("PROGRESS", { progress: 100, status: "Local model ready" });
+  report("READY", { device, dtype });
+}
+
+async function selectCandidate(message, report) {
+  if (!generator) throw new Error("Local model is not loaded");
+  const { brief, candidates } = validateSelection(message);
+  const { tokenizer, model } = generator;
+  const scores = [];
+  for (const candidate of candidates) {
+    const messages = [
+      { role: "system", content: "Judge how well the design matches the brief. Answer yes or no." },
+      { role: "user", content: "Brief: " + brief + "\nDesign: " + candidate.summary + "\nDoes the design match the brief?" },
+    ];
+    const prompt = tokenizer.apply_chat_template(messages, { tokenize: false, add_generation_prompt: true }) + "Match:";
+    const [yes, no] = candidateTokens(tokenizer, prompt, [{ id: "yes" }, { id: "no" }]);
+    const { logits } = await model(tokenizer(prompt));
+    const offset = logits.data.length - logits.dims.at(-1);
+    scores.push(Number(logits.data[offset + yes]) - Number(logits.data[offset + no]));
+  }
+  const best = bestCandidate(scores);
+  report("DONE", best < 0 ? { text: "", reason: "ambiguous" } : { text: candidates[best].id });
+}
+
+self.addEventListener("message", async ({ data }) => {
+  const { type, requestId } = data || {};
+  if (!Number.isSafeInteger(requestId) || !["INIT", "SELECT"].includes(type)) return;
+  const report = (type, payload) => self.postMessage({ type, requestId, ...payload });
+  if (busy) {
+    report("ERROR", { error: "Local model is busy" });
+    return;
+  }
+  busy = true;
+  try {
+    if (type === "INIT" && !generator) await loadModel(report);
+    else if (type === "SELECT") await selectCandidate(data, report);
+    else throw new Error("Local model is already loaded");
+  } catch (error) {
+    report("ERROR", { error: String(error?.message || "Local worker failed").slice(0, 400) });
+  } finally {
+    busy = false;
+  }
+});

@@ -1,0 +1,365 @@
+{
+  "version": 1,
+  "attribution": {
+    "project": "Sekka Zusetsu pattern toolkit",
+    "processed_assets_by": "Andrey Holz",
+    "original_work": "Sekka Zusetsu",
+    "original_author": "Doi Toshitsura",
+    "source_institution": "National Diet Library",
+    "source_url": "https://dl.ndl.go.jp/pid/2536975/",
+    "required_credit": "Pattern toolkit and processed motif assets by Andrey Holz, based on Sekka Zusetsu by Doi Toshitsura. Source scans: National Diet Library."
+  },
+  "palettes": {
+    "none": {
+      "label": "Black on White",
+      "desc": "Neutral baseline: white paper with black ink (no accent).",
+      "group": "Basic",
+      "bg": "#FFFFFF",
+      "ink": "#111111",
+      "accent": "#111111",
+      "notes": "Good for quick seam checks and crisp linework."
+    },
+    "edo_classic_indigo": {
+      "label": "Edo Classic Indigo",
+      "desc": "Warm paper + sumi ink + indigo accent (classic komon feel).",
+      "group": "Edo",
+      "bg": "#F6F1E6",
+      "ink": "#252321",
+      "accent": "#2C4A77",
+      "notes": "Works well with `mono` and `checker` strategies; great for print."
+    },
+    "edo_harbor_mist": {
+      "label": "Edo Harbor Mist",
+      "desc": "Warm paper + sumi ink + muted teal accent (coastal, airy).",
+      "group": "Edo",
+      "bg": "#F6F1E6",
+      "ink": "#252321",
+      "accent": "#48929B",
+      "notes": "Pairs nicely with `cycle` for subtle variety."
+    },
+    "edo_tea_house": {
+      "label": "Edo Tea House",
+      "desc": "Warm paper + sumi ink + ochre/gold accent (tea, wood, tatami).",
+      "group": "Edo",
+      "bg": "#F6F1E6",
+      "ink": "#252321",
+      "accent": "#8B7D3A",
+      "notes": "Good for traditional/earthy palettes and dense komon repeats."
+    },
+    "edo_ume": {
+      "label": "Edo Ume",
+      "desc": "Warm paper + sumi ink + plum/red accent (ume blossoms).",
+      "group": "Edo",
+      "bg": "#F6F1E6",
+      "ink": "#252321",
+      "accent": "#B23A48",
+      "notes": "Use `accent_every_n` for a restrained festive look."
+    },
+    "monochrome_edo": {
+      "label": "Monochrome Edo",
+      "desc": "Warm paper with sumi ink only (no accent).",
+      "group": "Edo",
+      "bg": "#F6F1E6",
+      "ink": "#252321",
+      "accent": "#252321",
+      "notes": "Most faithful to the original scan vibe."
+    },
+    "modern_minimal": {
+      "label": "Modern Minimal",
+      "desc": "Bright white background with near-black ink (clean, graphic).",
+      "group": "Modern",
+      "bg": "#FFFFFF",
+      "ink": "#111111",
+      "accent": "#111111",
+      "notes": "Best for crisp, modern outputs; excellent for UI backgrounds."
+    },
+    "modern_pop": {
+      "label": "Modern Pop",
+      "desc": "White background with a bold pink accent (high energy).",
+      "group": "Modern",
+      "bg": "#FFFFFF",
+      "ink": "#111111",
+      "accent": "#FF2D55",
+      "notes": "Works well with `random_det` + `hex` for playful confetti looks."
+    },
+    "jp_samurai_indigo_night": {
+      "label": "JP Samurai — Indigo Night",
+      "desc": "Deep indigo-teal ground with warm paper ink and gold accent.",
+      "group": "Japanese Night",
+      "bg": "#06272E",
+      "ink": "#F6F1E6",
+      "accent": "#FFB81B",
+      "notes": "Great for dark-mode patterns; keeps contrast without pure black."
+    },
+    "jp_samurai_iron_blue": {
+      "label": "JP Samurai — Iron Blue",
+      "desc": "Iron-blue ground with warm ink and soft tan accent.",
+      "group": "Japanese Night",
+      "bg": "#0D1B2A",
+      "ink": "#F6F1E6",
+      "accent": "#D8C9A4",
+      "notes": "A restrained, serious palette that reads well at small sizes."
+    },
+    "jp_samurai_cypress_olive": {
+      "label": "JP Samurai — Cypress Olive",
+      "desc": "Dark teal ground with warm ink and cypress/olive accent.",
+      "group": "Japanese Night",
+      "bg": "#06272E",
+      "ink": "#F6F1E6",
+      "accent": "#747B4D",
+      "notes": "Earthy dark theme; good for subtle repeats."
+    },
+    "jp_emperor_purple_gold": {
+      "label": "JP Emperor — Purple & Gold",
+      "desc": "Imperial purple ground with warm ink and gold accent.",
+      "group": "Japanese Night",
+      "bg": "#480E67",
+      "ink": "#F6F1E6",
+      "accent": "#FFB81B",
+      "notes": "High contrast; best for bold motifs and sparse placements."
+    },
+    "jp_emperor_brown_gold": {
+      "label": "JP Emperor — Brown & Gold",
+      "desc": "Deep brown ground with warm ink and gold accent.",
+      "group": "Japanese Night",
+      "bg": "#502C1D",
+      "ink": "#F6F1E6",
+      "accent": "#FFB81B",
+      "notes": "Warm dark; reads like lacquer + gold leaf."
+    },
+    "jp_women_plum_sakura": {
+      "label": "JP Women — Plum & Sakura",
+      "desc": "Dark plum-brown ground with warm ink and sakura accent.",
+      "group": "Japanese Night",
+      "bg": "#351F19",
+      "ink": "#F6F1E6",
+      "accent": "#B23A48",
+      "notes": "Elegant, romantic dark palette."
+    },
+    "jp_women_nezumi_sakura": {
+      "label": "JP Women — Nezumi & Sakura",
+      "desc": "Soft nezumi gray ground with warm ink and sakura accent.",
+      "group": "Japanese Night",
+      "bg": "#63666A",
+      "ink": "#F6F1E6",
+      "accent": "#B23A48",
+      "notes": "A gentle dark-gray theme that stays readable."
+    },
+    "jp_women_ume_indigo": {
+      "label": "JP Women — Ume Indigo",
+      "desc": "Muted teal ground with warm ink and plum accent.",
+      "group": "Japanese Night",
+      "bg": "#264348",
+      "ink": "#F6F1E6",
+      "accent": "#B23A48",
+      "notes": "Pairs nicely with `checker` and `accent_every_n`."
+    },
+    "jp_harbor_teal_night": {
+      "label": "JP Harbor — Teal Night",
+      "desc": "Teal night ground with warm ink and mist accent.",
+      "group": "Japanese Night",
+      "bg": "#264348",
+      "ink": "#F6F1E6",
+      "accent": "#48929B",
+      "notes": "Cool dark background for wintery motifs."
+    },
+    "jp_harbor_shinbashi_night": {
+      "label": "JP Harbor — Shinbashi Night",
+      "desc": "Teal night ground with warm ink and Shinbashi blue accent.",
+      "group": "Japanese Night",
+      "bg": "#264348",
+      "ink": "#F6F1E6",
+      "accent": "#006C7F",
+      "notes": "A slightly stronger blue accent for clearer separation."
+    },
+    "jp_winter_snowfield": {
+      "label": "Winter — Snowfield",
+      "desc": "Warm snow paper with sumi ink and deep teal accent.",
+      "group": "Winter",
+      "bg": "#F7F3EA",
+      "ink": "#252321",
+      "accent": "#264348",
+      "notes": "A calm winter print palette; feels like ink on washi."
+    },
+    "jp_winter_moon_ice": {
+      "label": "Winter — Moon Ice",
+      "desc": "Cold paper tone with iron-blue ink and misty teal accent.",
+      "group": "Winter",
+      "bg": "#EEF3F4",
+      "ink": "#0D1B2A",
+      "accent": "#48929B",
+      "notes": "Sharper, colder winter vibe; nice for geometric repeats."
+    },
+    "jp_spring_sakura_day": {
+      "label": "Spring — Sakura Day",
+      "desc": "Soft pink paper with sumi ink and sakura accent.",
+      "group": "Seasonal",
+      "bg": "#FFF7FA",
+      "ink": "#252321",
+      "accent": "#E06C84",
+      "notes": "Gentle seasonal background; keeps motifs readable."
+    },
+    "jp_summer_asagi_day": {
+      "label": "Summer — Asagi Day",
+      "desc": "Cool pale background with deep teal ink and mist accent.",
+      "group": "Seasonal",
+      "bg": "#F3FBFA",
+      "ink": "#06272E",
+      "accent": "#48929B",
+      "notes": "Light, airy summer palette; works well with `hex`."
+    },
+    "jp_autumn_koke_ochre": {
+      "label": "Autumn — Koke Ochre",
+      "desc": "Warm paper with dark plum ink and ochre accent.",
+      "group": "Seasonal",
+      "bg": "#F6F1E6",
+      "ink": "#351F19",
+      "accent": "#8B7D3A",
+      "notes": "Earthy autumn palette; good for dense komon textures."
+    },
+    "women_kimono_sakura_ink": {
+      "label": "Women — Kimono Sakura Ink",
+      "desc": "Warm paper with sumi ink and sakura-kurenai accent.",
+      "group": "Women Prints",
+      "bg": "#F6F1E6",
+      "ink": "#252321",
+      "accent": "#B23A48",
+      "notes": "A classic feminine print pairing; great for komon and halfdrop."
+    },
+    "women_kimono_sakura_mint": {
+      "label": "Women — Sakura & Mint",
+      "desc": "Pale sakura paper with charcoal ink and mint accent (fresh, modern-yukata).",
+      "group": "Women Prints",
+      "bg": "#FFF7FA",
+      "ink": "#1A1A1A",
+      "accent": "#2DD4BF",
+      "notes": "Good for airy, sparse prints and delicate motifs."
+    },
+    "geisha_nezumi_obi": {
+      "label": "Geisha — Nezumi Obi",
+      "desc": "Nezumi gray ground with warm white ink and kurenai obi accent.",
+      "group": "Geisha Prints",
+      "bg": "#5F6062",
+      "ink": "#F6F1E6",
+      "accent": "#B23A48",
+      "notes": "Inspired by obi contrasts; works well for sparse chirashi layouts."
+    },
+    "geisha_obi_kurenai": {
+      "label": "Geisha — Obi Kurenai",
+      "desc": "Warm paper with sumi ink and deep kurenai red accent (obi highlight).",
+      "group": "Geisha Prints",
+      "bg": "#F6F1E6",
+      "ink": "#252321",
+      "accent": "#C1121F",
+      "notes": "Use `accent_every_n` for a restrained red highlight motif."
+    },
+    "cvd_okabe_ito_orange": {
+      "label": "Accessible — Okabe-Ito Orange",
+      "desc": "High-contrast neutral ink with a vivid orange accent (CVD-friendly).",
+      "group": "Accessible",
+      "bg": "#FFFFFF",
+      "ink": "#1A1A1A",
+      "accent": "#E69F00",
+      "notes": "Designed to stay distinguishable under common color-vision deficiencies."
+    },
+    "cvd_okabe_ito_blue": {
+      "label": "Accessible — Okabe-Ito Blue",
+      "desc": "High-contrast neutral ink with a strong blue accent (CVD-friendly).",
+      "group": "Accessible",
+      "bg": "#FFFFFF",
+      "ink": "#1A1A1A",
+      "accent": "#0072B2",
+      "notes": "Good for UI backgrounds; maintains separation for many viewers."
+    },
+    "cvd_dark_orange": {
+      "label": "Accessible — Dark + Orange",
+      "desc": "Dark ground with bright orange accent for strong luminance separation.",
+      "group": "Accessible",
+      "bg": "#0B0D12",
+      "ink": "#F6F1E6",
+      "accent": "#E69F00",
+      "notes": "A dark-mode accessible palette with a single, clear accent."
+    },
+    "winter_blizzard_night": {
+      "label": "Winter — Blizzard Night",
+      "desc": "Deep night ground with snowy ink and icy blue accent.",
+      "group": "Winter",
+      "bg": "#0D1B2A",
+      "ink": "#F4F7FF",
+      "accent": "#56B4E9",
+      "notes": "Stronger accent for crisp separation on dark backgrounds."
+    },
+    "winter_frosted_pine": {
+      "label": "Winter — Frosted Pine",
+      "desc": "Frosty paper with deep pine ink and muted gold accent.",
+      "group": "Winter",
+      "bg": "#F2F6F2",
+      "ink": "#0B3D2E",
+      "accent": "#C9A227",
+      "notes": "Feels like evergreen + winter sun; good for traditional motifs."
+    },
+    "winter_aurora": {
+      "label": "Winter — Aurora",
+      "desc": "Cold night ground with pale ink and aurora green accent.",
+      "group": "Winter",
+      "bg": "#071A2B",
+      "ink": "#EAF2FF",
+      "accent": "#2DD4BF",
+      "notes": "Modern winter palette; works well with `hex` and `random_det`."
+    },
+    "winter_aurora_day": {
+      "label": "Winter — Aurora (Day)",
+      "desc": "Bright snowy background with aurora teal accent (lighter, print-friendly).",
+      "group": "Winter",
+      "bg": "#F5FAFF",
+      "ink": "#0D1B2A",
+      "accent": "#2DD4BF",
+      "notes": "A lighter aurora option for DIY/origami where dark backgrounds are too heavy."
+    },
+    "kids_pastel_spring": {
+      "label": "Kids — Pastel Spring",
+      "desc": "Warm pastel background with punchy accent (fun and friendly).",
+      "group": "Kids",
+      "bg": "#FFF7E6",
+      "ink": "#111111",
+      "accent": "#FF2D55",
+      "notes": "Great for playful demos; pairs with multi-color figure sets."
+    },
+    "kids_sky_candy": {
+      "label": "Kids — Sky Candy",
+      "desc": "Sky-blue background with clean ink and bright accent.",
+      "group": "Kids",
+      "bg": "#EAF6FF",
+      "ink": "#111111",
+      "accent": "#00BBF9",
+      "notes": "A cheerful, high-clarity palette for screens."
+    },
+    "christmas_classic": {
+      "label": "Holiday — Classic",
+      "desc": "Evergreen + red on warm paper (classic holiday print feel).",
+      "group": "Holiday",
+      "bg": "#F6F1E6",
+      "ink": "#0B3D2E",
+      "accent": "#B23A48",
+      "notes": "Use `checker` or `accent_every_n` for festive restraint."
+    },
+    "christmas_night": {
+      "label": "Holiday — Night",
+      "desc": "Deep green ground with warm ink and gold accent.",
+      "group": "Holiday",
+      "bg": "#0C1F1A",
+      "ink": "#F6F1E6",
+      "accent": "#FFB81B",
+      "notes": "Dark-mode holiday palette; strong contrast."
+    },
+    "christmas_candy": {
+      "label": "Holiday — Candy",
+      "desc": "White background with candy red and holly green accent.",
+      "group": "Holiday",
+      "bg": "#FFFFFF",
+      "ink": "#B23A48",
+      "accent": "#1B5E20",
+      "notes": "Bright and bold; works best with sparse placements."
+    }
+  }
+}

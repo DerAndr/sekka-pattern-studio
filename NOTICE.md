@@ -1,0 +1,40 @@
+# Source notices
+
+Pattern toolkit and processed motif assets by Andrey Holz.
+
+The collection contains cropped, restored and vectorized historical snow-crystal drawings.
+Exact motif-level attribution, source records and checksums are in the collection index.
+Reuse of the historical sources remains subject to each institution's conditions.
+
+## 北越雪譜 (Hokuetsu Seppu), Suzuki Bokushi, 寛裕舎〈東京〉 as registered in catalogue (edition date not given in manifest)
+
+Source institution: National Institute of Japanese Literature
+Record: https://kokusho.nijl.ac.jp/biblio/200020191/
+Source reuse terms: Public Domain Mark 1.0
+Institution guidance: https://kokusho.nijl.ac.jp/page/about.html?ln=en
+
+## 雪華図説 (Sekka Zusetsu), Doi Toshitsura, Tenpō 3 (1832), Shirai collection, NDL call no. 特1-2982
+
+Source institution: National Diet Library, Japan
+Record: https://ndlsearch.ndl.go.jp/books/R100000002-I000007299837
+Source reuse terms: PDM
+Institution guidance: https://www.ndl.go.jp/en/use/reproduction
+
+## 続雪華図説 (Zoku Sekka Zusetsu), Doi Toshitsura, work dated Tenpō 11 (1840.2) in catalogue, printed witness of unverified impression, Kotani collection, NCID BB04193417, catalogue ID 0025361163
+
+Source institution: Shinshu University Library
+Record: https://d-archive.shinshu-u.ac.jp/metadata/0025361163
+Source reuse terms: Collection allows secondary reuse with credit and usage report, no prior application
+Institution guidance: https://d-archive.shinshu-u.ac.jp/collection/sangaku
+Source credit: 『続雪華図説』信州大学附属図書館　所蔵.
+
+## 日本科学古典全書 第6巻 (諸科学篇 理学), ed. Hiroto Saigusa, Asahi Shimbunsha (1942); modern anthology reproduction of both Sekka volumes, section starts frame 323
+
+Source institution: National Diet Library, Japan
+Record: https://ndlsearch.ndl.go.jp/books/R100000039-I1754701
+Source reuse terms: PDM
+Institution guidance: https://www.ndl.go.jp/en/use/reproduction
+
+## Local art director
+
+The local art director includes an [MIT license](packages/local-art-director/LICENSE).

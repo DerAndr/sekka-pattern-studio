@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f6f3eb">
+  <title>Pattern Studio · Sekka Zusetsu</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./studio.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Sekka Pattern Studio"><span class="brand-mark" aria-hidden="true">雪</span><span>Sekka <span class="wordmark-sub">/ Pattern Studio</span></span></a>
+    <div class="top-actions">
+      <button id="remix-open" class="button quiet" type="button">Remix recipe</button>
+      <button id="export-recipe" class="button quiet" type="button" disabled>Recipe JSON</button>
+      <button id="save-history" class="button primary" type="button" disabled>Save to history</button>
+    </div>
+  </header>
+
+  <main class="studio-shell">
+    <div class="intro">
+      <div><p class="eyebrow">SEKKA ZUSETSU</p><h1>Pattern Studio</h1><p class="intro-copy">Compose seamless repeats with historical snow-crystal motifs.</p></div>
+      <p class="fixture-note"><span class="status-dot"></span><span id="collection-note">Loading collection</span></p>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite">Loading motif artwork locally…</p>
+
+    <div id="studio" class="studio-grid" inert>
+      <aside class="controls" aria-label="Pattern settings">
+        <div class="control-heading"><h2>Compose</h2><button id="reset" class="text-action" type="button">Reset</button></div>
+        <section class="control-group template-controls">
+          <h3><label for="template">Pattern template</label></h3>
+          <select id="template" aria-describedby="template-hint"><option value="grid">Classic repeat</option><option value="hero_sparks">Hero and Sparks</option><option value="flurry">Flurry</option><option value="ice_garden">Ice Garden</option><option value="kaleidoscope">Kaleidoscope Pairing</option></select>
+          <p id="template-hint" class="muted"></p>
+          <div id="template-intensity-group" class="sliders" hidden><label for="template-intensity"><span id="template-intensity-label">Template intensity</span><output id="template-intensity-value"></output></label><input id="template-intensity" data-pattern="template_intensity" type="range" min="0" max="1" step="0.01"></div>
+          <div id="hero-motif-group" class="mixing-control" hidden><label for="hero-motif">Main motif</label><select id="hero-motif"></select></div>
+        </section>
+        <section class="control-group">
+          <div class="section-heading"><h3>Motifs</h3><span id="motif-count" class="muted"></span></div>
+          <div class="motif-filters">
+            <label for="motif-search">Search motifs</label><input id="motif-search" type="search" placeholder="Page, row or label">
+            <label for="motif-group">Collection group</label><select id="motif-group"><option value="">All groups</option></select>
+          </div>
+          <div id="artwork-style" class="artwork-style" hidden>
+            <span class="muted">Line style</span>
+            <div class="layout-grid" role="group" aria-label="Line style">
+              <button type="button" data-style="historical" aria-pressed="true" title="Original restored printed contours">Historical ink</button>
+              <button type="button" data-style="clean" aria-pressed="false" title="Smooth vector contours">Clean vector</button>
+            </div>
+          </div>
+          <div id="selected-motifs" class="selected-motifs" aria-label="Selected motifs"></div>
+          <div id="motifs" class="motif-options"></div>
+          <div class="motif-pagination"><button id="motif-prev" type="button" class="button quiet">Previous</button><span id="motif-page" class="muted"></span><button id="motif-next" type="button" class="button quiet">Next</button></div>
+        </section>
+        <section class="control-group">
+          <h3>Repeat</h3>
+          <div id="layouts" class="layout-grid" role="group" aria-label="Repeat layout">
+            <button type="button" data-layout="square"><span class="layout-symbol square" aria-hidden="true"></span>Square</button>
+            <button type="button" data-layout="halfdrop"><span class="layout-symbol halfdrop" aria-hidden="true"></span>Half-drop</button>
+            <button type="button" data-layout="diagonal"><span class="layout-symbol diagonal" aria-hidden="true"></span>Diagonal</button>
+            <button type="button" data-layout="hex"><span class="layout-symbol hex" aria-hidden="true"></span>Hexagonal</button>
+          </div>
+          <div class="mixing-control">
+            <label for="distribution">Motif &amp; color mix</label>
+            <select id="distribution" aria-describedby="mix-hint"><option value="balanced">Balanced shuffle</option><option value="interleaved">Interleaved</option><option value="legacy">Classic bands</option></select>
+            <p id="mix-hint" class="muted">Blend motifs and colors evenly across the repeat.</p>
+          </div>
+        </section>
+        <section class="control-group">
+          <h3><label for="palette">Palette</label></h3>
+          <select id="palette" aria-label="Color palette"></select>
+          <div id="palette-swatches" class="palette-swatches" aria-label="Palette swatches"></div>
+        </section>
+        <section class="control-group sliders">
+          <h3>Composition</h3>
+          <label for="scale">Motif scale <output id="scale-value"></output></label><input id="scale" data-pattern="scale" type="range" min="0.1" max="2" step="0.01">
+          <label for="density">Density <output id="density-value"></output></label><input id="density" data-pattern="density" type="range" min="0.1" max="4" step="0.01">
+          <label for="spacing">Spacing <output id="spacing-value"></output></label><input id="spacing" data-pattern="spacing" type="range" min="0" max="240" step="1">
+          <label for="orientation">Motif angle <output id="orientation-value"></output></label><input id="orientation" data-pattern="orientation_deg" type="range" min="-360" max="360" step="1">
+        </section>
+        <section class="control-group sliders">
+          <div class="section-heading"><h3>Controlled randomness</h3><button id="shuffle-seed" data-testid="shuffle-seed" class="text-action" type="button">Shuffle</button></div>
+          <div class="segment randomness-presets" role="group" aria-label="Randomness presets"><button type="button" data-randomness="regular" aria-pressed="false">Regular</button><button type="button" data-randomness="gentle" aria-pressed="false">Gentle</button><button type="button" data-randomness="playful" aria-pressed="false">Playful</button></div>
+          <label for="seed">Seed</label><input id="seed" type="number" min="0" max="4294967295" step="1">
+          <label for="jitter">Placement variation <output id="jitter-value"></output></label><input id="jitter" data-pattern="placement_jitter" type="range" min="0" max="1" step="0.01">
+          <label for="rotation">Rotation variation <output id="rotation-value"></output></label><input id="rotation" data-pattern="rotation_jitter_deg" type="range" min="0" max="180" step="1">
+          <label for="scale-jitter">Size variation <output id="scale-jitter-value"></output></label><input id="scale-jitter" data-pattern="scale_jitter" type="range" min="0" max="1" step="0.01">
+        </section>
+        <section class="control-group">
+          <h3>Canvas</h3>
+          <div class="size-inputs"><label for="width">Width (px)<input id="width" type="number" min="64" max="8192" step="1"></label><label for="height">Height (px)<input id="height" type="number" min="64" max="8192" step="1"></label></div>
+        </section>
+      </aside>
+
+      <div class="workspace">
+        <section class="preview-panel" aria-label="Live pattern preview">
+          <div class="preview-toolbar">
+            <div class="segment" role="group" aria-label="Preview mode"><button id="mode-surface" type="button" aria-pressed="true">Surface</button><button id="mode-tile" type="button" aria-pressed="false">Repeat tile</button></div>
+            <div class="preview-tools"><button id="browse-presets" type="button" class="button secondary" hidden>Browse presets</button><button id="undo" type="button" class="text-action" disabled>↶ Undo</button></div>
+          </div>
+          <div class="preview-stage" id="preview-stage"><img id="pattern-preview" alt="Current seamless snow-crystal pattern"></div>
+          <div class="preview-footer"><div><strong id="pattern-name">Pattern preview</strong><span id="pattern-details" class="muted"></span></div><div class="export-actions"><button id="export-tile" class="button secondary" type="button">Tile SVG</button><button id="export-surface" class="button primary" type="button">Surface SVG</button></div></div>
+        </section>
+
+        <section class="exploration-panel" aria-label="Explore related patterns">
+          <div class="tab-list" role="tablist" aria-label="Pattern exploration"><button id="preset-tab" type="button" role="tab" aria-selected="false" aria-controls="presets-panel" data-tab="presets" hidden>Presets</button><button id="safari-tab" type="button" role="tab" aria-selected="true" aria-controls="safari-panel" data-tab="safari">Pattern Safari</button><button id="family-tab" type="button" role="tab" aria-selected="false" aria-controls="family-panel" data-tab="family">Pattern family</button><button id="history-tab" type="button" role="tab" aria-selected="false" aria-controls="history-panel" data-tab="history">History <span id="history-count">0</span></button></div>
+          <section id="presets-panel" class="tab-panel" role="tabpanel" aria-labelledby="preset-tab" hidden>
+            <div class="panel-intro"><div><h2>Pattern library</h2><p class="muted">Explore curated compositions and make each one your own.</p></div><div class="preset-pagination"><button id="preset-prev" type="button" class="button quiet" aria-label="Previous presets">‹</button><span id="preset-page" class="muted"></span><button id="preset-next" type="button" class="button quiet" aria-label="Next presets">›</button></div></div>
+            <div id="preset-cards" class="pattern-cards preset-cards" aria-live="polite"></div>
+          </section>
+          <section id="safari-panel" class="tab-panel" role="tabpanel" aria-labelledby="safari-tab">
+            <div class="panel-intro"><div><h2>Explore variations</h2><p class="muted">Lock settings to keep them in the next set of suggestions.</p></div><button id="safari-refresh" type="button" class="button secondary">Explore again</button></div>
+            <fieldset class="locks"><legend>Keep fixed</legend><label><input type="checkbox" value="layout"> Layout</label><label><input type="checkbox" value="colors"> Palette</label><label><input type="checkbox" value="scale"> Scale</label><label><input type="checkbox" value="density"> Density</label><label><input type="checkbox" value="spacing"> Spacing</label><label><input type="checkbox" value="seed"> Seed</label><label><input type="checkbox" value="template"> Template</label><label><input type="checkbox" value="distribution"> Mixing</label><label><input type="checkbox" value="variation"> Variation</label></fieldset>
+            <div id="safari-cards" class="pattern-cards five-cards"></div>
+          </section>
+          <section id="family-panel" class="tab-panel" role="tabpanel" aria-labelledby="family-tab" hidden>
+            <div class="panel-intro"><div><h2>One family, three scales</h2><p class="muted">Keep your chosen motifs and palette across companion patterns.</p></div></div>
+            <div id="family-cards" class="pattern-cards three-cards"></div>
+          </section>
+          <section id="history-panel" class="tab-panel" role="tabpanel" aria-labelledby="history-tab" hidden>
+            <div class="panel-intro"><div><h2>Saved designs</h2><p class="muted">Snapshots are kept in this browser.</p></div><button id="save-history-secondary" type="button" class="button secondary">Save current</button></div>
+            <div id="history-cards" class="pattern-cards history-cards"></div>
+          </section>
+        </section>
+
+        <section class="director-panel" aria-labelledby="director-title">
+          <div class="director-heading"><div><h2 id="director-title">Art director</h2><p class="muted">Describe a mood or composition to explore editable recipes.</p></div><span id="director-mode" class="small-chip">Local · Rules</span></div>
+          <form id="director-form"><label for="director-prompt" class="visually-hidden">Art direction prompt</label><textarea id="director-prompt" maxlength="400" rows="2" placeholder="Quiet indigo, more breathing room…"></textarea><button class="button secondary" type="submit">Suggest changes</button></form>
+          <div class="director-ai"><button id="director-enable" class="text-action" type="button">Enable local AI</button><span id="director-ai-status" class="muted" role="status">SmolLM2-135M (Apache-2.0) · ~120 MB GPU or 182 MB CPU, plus runtime; GPU fallback may download both.</span></div>
+          <div id="director-result" class="director-result" aria-live="polite"></div>
+        </section>
+
+      </div>
+    </div>
+    <footer><span>Pattern toolkit and processed motif assets by Andrey Holz.</span><details><summary>Selected motif sources</summary><div id="source-credits"></div></details></footer>
+  </main>
+
+  <dialog id="remix-dialog"><form method="dialog" class="dialog-header"><h2>Remix recipe</h2><button type="submit" class="icon-button" aria-label="Close remix dialog">×</button></form><p class="muted">Share a reproducible design, or import a recipe for this collection. Imported changes are previewed before you apply them.</p><button id="copy-link" type="button" class="button secondary" disabled>Copy current remix link</button><label for="remix-input">Recipe JSON or remix link</label><textarea id="remix-input" rows="5" maxlength="24000" placeholder="Paste a Pattern Studio recipe or link"></textarea><div class="remix-actions"><button id="remix-preview" type="button" class="button primary" disabled>Preview remix</button></div><p id="remix-message" class="muted" role="status"></p><div id="remix-result" class="director-result"></div></dialog>
+  <noscript>Pattern Studio needs JavaScript to compose patterns from the historical motifs.</noscript>
+</body>
+</html>
