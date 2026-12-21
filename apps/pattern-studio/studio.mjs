@@ -5,7 +5,7 @@ import { availablePresets, presetReceipt } from './presets.mjs';
 import { localModel } from '../../packages/local-art-director/selection.js?v=20261222d';
 import { selectedPlannerFiles, validatePlannerFiles } from '../../packages/local-art-director/planner.js?v=20261222d';
 import { EditQueue, rangeTransactions, readDraft, writeDraft, requestedDesign, consumeDesignRequest } from './studio-state.mjs';
-import { MORPHOLOGY_FACETS, motifFacets, facetForPrompt } from './motif-morphology.mjs?v=20261222f';
+import { MORPHOLOGY_FACETS, motifFacets, facetForPrompt } from './motif-morphology.mjs?v=20261222g';
 import { libraryDirections, renderedMotifSizes, readableComposition, sizeRepair, densityEdit, libraryCandidateSummary } from './library-direction.mjs?v=20261222f';
 
 const CROP = new URL('../../public_assets/crops/crops_110/', import.meta.url);
@@ -276,7 +276,7 @@ function buildMotifControls() {
   const focusedMotif = document.activeElement?.dataset.motif;
   const filtered = assetDetails.filter(m => {
     const facets = motifFacets(m.id);
-    const terms = [m.id, m.group, ...facets, ...MORPHOLOGY_FACETS.filter(item => facets.includes(item.id)).map(item => item.label),
+    const terms = [m.id, m.group, ...facets, ...MORPHOLOGY_FACETS.filter(item => facets.includes(item.id)).flatMap(item => [item.label, item.ja, item.reading]),
       ...(Array.isArray(m.labels) ? m.labels : Object.values(m.labels || {}))];
     return (!selectedOnly || selectedIds.has(m.id)) && (!group || m.group === group) && (!facet || facets.includes(facet)) &&
       (!query || terms.join(' ').toLowerCase().includes(query) || facets.includes(queryFacet));
@@ -287,13 +287,23 @@ function buildMotifControls() {
   for (const tile of filtered.slice(motifPage * PAGE_SIZE, (motifPage + 1) * PAGE_SIZE)) {
     const option = button('', 'motif-option', () => toggleMotif(tile));
     option.dataset.motif = tile.id;
-    const shapes = MORPHOLOGY_FACETS.filter(facet => motifFacets(tile.id).includes(facet.id)).map(facet => facet.label);
+    const shapeFacets = MORPHOLOGY_FACETS.filter(facet => motifFacets(tile.id).includes(facet.id));
+    const shapes = shapeFacets.map(facet => facet.label);
+    option.title = shapeFacets.map(facet => `${facet.ja} (${facet.reading}) · ${facet.label}. ${facet.description}`).join(' / ');
     option.setAttribute('aria-label', `Motif ${tile.id}${shapes.length ? ', ' + shapes.join(', ') : ''}`);
     const image = element('img');
     image.alt = '';
     image.loading = 'lazy';
     image.src = motifThumbnail(tile);
     option.append(image, element('span', '', tile.id.replace('sekka.page-', '').replace('.row-', ' · R').replace('.column-', ' C')));
+    if (shapeFacets.length) {
+      const [facet] = shapeFacets;
+      const caption = element('span', 'motif-japanese');
+      const japanese = element('span', '', facet.ja);
+      japanese.lang = 'ja';
+      caption.append(japanese, document.createTextNode(' · ' + facet.label.split(' / ')[0]));
+      option.append(caption);
+    }
     $('motifs').append(option);
   }
   if (!filtered.length) $('motifs').append(element('p', 'empty-state', 'No motifs match these filters.'));
@@ -1624,7 +1634,7 @@ async function start() {
     for (const facet of MORPHOLOGY_FACETS) {
       const count = assetDetails.filter(motif => motifFacets(motif.id).includes(facet.id)).length;
       if (!count) continue;
-      const option = element('option', '', `${facet.label} (${count})`);
+      const option = element('option', '', `${facet.label} · ${facet.ja} (${count})`);
       option.value = facet.id;
       $('motif-morphology').append(option);
     }

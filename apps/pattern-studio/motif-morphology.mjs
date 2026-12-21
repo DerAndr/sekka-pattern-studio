@@ -1,14 +1,14 @@
 // Visual facets for the 230 released historical motifs. A motif can belong to several
 // groups based on its visible structure. These are descriptive browsing labels.
 export const MORPHOLOGY_FACETS = Object.freeze([
-  Object.freeze({ id: "branching", label: "Branching / fern" }),
-  Object.freeze({ id: "floral", label: "Floral / petals" }),
-  Object.freeze({ id: "star", label: "Star / pointed" }),
-  Object.freeze({ id: "geometric", label: "Geometric / polygon" }),
-  Object.freeze({ id: "rings", label: "Rings / circular" }),
-  Object.freeze({ id: "ornamental", label: "Ornamental / complex" }),
-  Object.freeze({ id: "outline", label: "Simple outlines" }),
-  Object.freeze({ id: "spokes", label: "Spokes / open" }),
+  Object.freeze({ id: "branching", label: "Branching / fern", ja: "枝状", reading: "shijō", description: "Fern-like arms with smaller branches." }),
+  Object.freeze({ id: "floral", label: "Floral / petals", ja: "花形", reading: "hanagata", description: "Rounded petals, lobes or flower-like structures." }),
+  Object.freeze({ id: "star", label: "Star / pointed", ja: "星形", reading: "hoshigata", description: "Pointed or star-shaped silhouettes." }),
+  Object.freeze({ id: "geometric", label: "Geometric / polygon", ja: "幾何学的", reading: "kikagakuteki", description: "Polygonal or regularly constructed forms." }),
+  Object.freeze({ id: "rings", label: "Rings / circular", ja: "輪状", reading: "rinjō", description: "Circular outlines, rings or looped details." }),
+  Object.freeze({ id: "ornamental", label: "Ornamental / complex", ja: "装飾的", reading: "sōshokuteki", description: "Intricate, decorated or layered structures." }),
+  Object.freeze({ id: "outline", label: "Simple outlines", ja: "輪郭", reading: "rinkaku", description: "A clear, relatively simple outer contour." }),
+  Object.freeze({ id: "spokes", label: "Spokes / open", ja: "放射状", reading: "hōshajō", description: "Open arms radiating from a central point." }),
 ]);
 
 export const MOTIF_MORPHOLOGY = Object.freeze({

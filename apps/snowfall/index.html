@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101d35">
   <title>Snowfall · Sekka</title>
-  <link rel="stylesheet" href="./snowfall.css?v=20261221e">
-  <script type="module" src="./snowfall.mjs?v=20261221d"></script>
+  <link rel="stylesheet" href="./snowfall.css?v=20261222g">
+  <script type="module" src="./snowfall.mjs?v=20261222g"></script>
 </head>
-<body data-theme="midnight">
+<body data-theme="midnight" data-animate-background="true">
+  <div id="atmosphere" aria-hidden="true"></div>
   <canvas id="scene" aria-label="Animated snow crystals drifting down and settling into snowbanks"></canvas>
   <header class="top">
     <nav class="page-nav" aria-label="Sekka pages · Snowfall">
@@ -25,6 +26,8 @@
     <p id="status">Preparing snow crystals…</p>
     <p id="loading-announcement" class="sr-only" role="status"></p>
   </main>
+  <aside id="scene-clock" class="scene-clock" aria-label="Local time" hidden><time id="clock-time"></time><span id="clock-date"></span></aside>
+  <a id="crystal-spotlight" class="crystal-spotlight" href="../pattern-studio/" hidden><img id="spotlight-image" alt=""><span><strong id="spotlight-title"></strong><small id="spotlight-detail"></small></span></a>
   <section class="controls" aria-label="Snowfall controls">
     <p id="music-status" class="toolbar-notice" role="status"></p>
     <div class="control-row">
@@ -52,18 +55,29 @@
         <p id="motion-status" class="notice" role="status">Move your phone to scatter snowflakes after enabling shake.</p>
       </div>
       <div class="setting-grid">
-        <label>Scene <select id="theme"><option value="midnight">Midnight</option><option value="aurora">Northern light</option><option value="twilight">Twilight</option></select></label>
+        <label class="wide-setting">Scene preset <select id="theme">
+          <optgroup label="Winter atmosphere"><option value="midnight">Midnight blue</option><option value="aurora">Northern lights</option><option value="twilight">Winter twilight</option></optgroup>
+          <optgroup label="Japan"><option value="kyoto">Kyoto snow · 京都の雪</option><option value="hokkaido">Hokkaido dawn · 北海道の夜明け</option></optgroup>
+          <optgroup label="Europe"><option value="alpine">Alpine night</option><option value="nordic">Nordic winter morning</option><option value="vienna">Vienna at dusk</option></optgroup>
+          <option value="custom">Custom colors</option>
+        </select></label>
+        <label class="color-setting">Background <input id="background-color" type="color" value="#101d35"></label>
+        <label class="color-setting">Atmosphere glow <input id="glow-color" type="color" value="#456a88"></label>
+        <label class="toggle-setting"><input id="animate-background" type="checkbox" checked> Animated background</label>
+        <label class="toggle-setting"><input id="show-clock" type="checkbox" checked> Quiet clock</label>
+        <label class="toggle-setting wide-setting"><input id="show-spotlight" type="checkbox"> Crystal of the moment</label>
         <label>Artwork <select id="artwork"><option value="clean">Clean vector</option><option value="historical">Historical ink</option></select></label>
         <label>Snowfall <output id="density-value">55%</output><input id="density" type="range" min="0.1" max="1" value="0.55" step="0.05"></label>
         <label>Wind <output id="wind-value">Gentle right</output><input id="wind" type="range" min="-1" max="1" value="0.15" step="0.05"></label>
+        <label class="wide-setting">Soundtrack <select id="track"><option value="satie">Quiet · Satie, Gymnopédie No. 1</option><option value="bach">Focus · Bach, Prelude in C</option><option value="chopin">Dreamy · Chopin, Nocturne</option><option value="edo">Japan · Edo lullaby</option><option value="shuffle">Shuffle all tracks</option></select></label>
         <label class="volume-setting">Music volume <output id="volume-value">85%</output><input id="volume" type="range" min="0" max="1" value="0.85" step="0.05"></label>
       </div>
       <p id="volume-note" class="notice" hidden>Use your device’s volume buttons.</p>
-      <p class="notice">Music: Erik Satie, Gymnopédie No. 1 · recording by Teknopazzo · <a href="https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1..ogg" target="_blank" rel="noopener">CC0 source</a>.</p>
+      <p class="notice" id="track-credit">Erik Satie, Gymnopédie No. 1 · Teknopazzo · <a href="https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1..ogg" target="_blank" rel="noopener">CC0 source</a>.</p>
       <p class="notice">Snow crystals from Sekka Zusetsu and related historical works. <a href="../history/">History &amp; tribute</a> · <a href="../case-study/">Restoration</a> · <a href="../../NOTICE.md" target="_blank" rel="noopener">Source notices</a>.</p>
     </section>
   </section>
   <button id="show-controls" type="button" class="reveal" hidden>Show controls</button>
-  <audio id="soundtrack" preload="none" loop src="../../public_assets/audio/gymnopedie-no-1.mp3"></audio>
+  <audio id="soundtrack" preload="none" loop></audio>
 </body>
 </html>

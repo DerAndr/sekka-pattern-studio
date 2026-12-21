@@ -1,6 +1,6 @@
 ---
 name: sekka-pattern-studio
-description: Create deterministic SVG repeats from the verified snow-crystal collection in Sekka Pattern Studio, export tile or surface artwork with source attribution, and send an editable Remix link to the user. Use when an agent needs to select historical motifs, choose colors and composition, or generate a validated pattern without driving the site's UI.
+description: Create deterministic SVG repeats using verified historical snow crystals, select motif families and bilingual shape labels, compose and export attributed artwork, give users editable Remix links, and guide users through the optional AI Art Director or Snowfall scene.
 ---
 
 # Sekka Pattern Studio
@@ -9,6 +9,9 @@ description: Create deterministic SVG repeats from the verified snow-crystal col
 
 - [Open Studio](https://derandr.github.io/sekka-pattern-studio/)
 - [Verified motif collection index](https://derandr.github.io/sekka-pattern-studio/data/processed/revival_collection/local-bundle/studio-index.json)
+- [Motif families and Japanese shape vocabulary](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/motif-morphology.mjs)
+- [Historical Japanese pattern names and translations](https://derandr.github.io/sekka-pattern-studio/apps/history/#snow-vocabulary)
+- [Snowfall](https://derandr.github.io/sekka-pattern-studio/apps/snowfall/)
 - [Palettes](https://derandr.github.io/sekka-pattern-studio/public_assets/palettes.json)
 - [Example v1.2 receipt](https://derandr.github.io/sekka-pattern-studio/public_assets/agent/example-receipt.json)
 - [Receipt JSON schema](https://derandr.github.io/sekka-pattern-studio/packages/contracts/schemas/pattern-receipt.schema.json) and [common schema](https://derandr.github.io/sekka-pattern-studio/packages/contracts/schemas/common.schema.json)
@@ -61,6 +64,22 @@ node public_assets/agent/compose.mjs public_assets/agent/example-receipt.json su
 The `--spec` command accepts 1–32 unique motif IDs with optional line style (default `historical`), a palette ID or explicit `colors` (`background` plus 1–8 hex `figures`), and optional `seed`, `canvas` and `pattern` overrides. It builds a complete current v1.2 recipe with real artwork digests and exact source attribution. Defaults are the ordinary grid, half-drop, balanced mix, and a 1200×900 canvas. The first motif in the ordered list is the hero for `hero_sparks`. Layouts: `square`, `halfdrop`, `diagonal`, `hex`. Templates: `grid`, `hero_sparks`, `flurry`, `ice_garden`, `kaleidoscope`. Mixing: `legacy`, `interleaved`, `balanced`. Numeric bounds follow the linked receipt schema. Earlier v1.0 and v1.1 receipts can also be replayed if their recorded collection release and artwork digests are compatible.
 
 The command returns JSON containing a validated `receipt`, `remix_url`, export mode, dimensions, and placement count. It verifies every selected SVG's exact bytes and SHA-256 digest before parsing or rendering it. When an SVG output path is supplied, the neighboring `*.svg.receipt.json` file preserves the complete recipe and attribution. Without an output path it validates and composes in memory, then returns the recipe and shareable link. This is useful for sending an editable design without writing artwork files.
+
+## Interpret a design brief
+
+- Read the verified collection and its morphology map. The eight families are branching, floral, star, geometric, rings, ornamental, outline, and spokes; they can overlap. Japanese labels, romanizations and English descriptions are supplied for browsing. Historical names such as Sekka moyō (雪華模様) refer to pattern traditions; the page/row/column ID remains the exact identity of each drawing.
+- For mixed families, allocate distinct motif IDs to each requested group. Prefer easily distinguishable representatives, enforce counts and explicit exclusions, and inspect the actual thumbnails. Do not equate every ring-shaped drawing with historical yukiwa.
+- Select an appropriate template: Classic repeat for orderly textiles, Hero and Sparks for a primary motif plus small accents, Flurry for free scattering, Ice Garden for botanical clusters, and Kaleidoscope Pairing for paired geometric forms. The first motif in Hero and Sparks is the large motif.
+- Use balanced or interleaved mixing to break repeating bands. Keep placement, rotation and size variation low for formal patterns and increase them gradually for organic ones. Respect the user's explicit color and scale choices, avoid unintended tiny motifs, and warn when requested thin ink has low contrast. Preview a surface and a repeat tile, then offer a few meaningfully different compositions.
+- Try the 16 curated presets using `--list-presets`. A named preset is a starting point for the user's design spec, which can select its own motifs, colors, layout, template, spacing and seed.
+
+## Browser art direction
+
+The Studio has an AI Art Director with English examples. `Generate from library` works immediately without a model; it assembles candidate patterns using verified motifs. The optional [Sekka Planner 135M](https://huggingface.co/AndrHolz/sekka-planner-135m-onnx) creates a composition plan locally after the user deliberately selects **Enable AI · 179 MB**. The first download and inference have visible progress and elapsed time. The button then reads **Generate with AI**. The smaller and larger SmolLM2 models in Model settings rank existing candidates; Sekka Planner is the specialist composition model. Use **Create from library** for new designs and **Refine current** to modify the current receipt. Results include selectable motif thumbnails and previews; Apply commits the chosen design. External agents can compose directly through the CLI above without any model download. Keep the user's prompt, chosen source artwork and explicit constraints intact.
+
+## Snowfall
+
+Open [Snowfall](https://derandr.github.io/sekka-pattern-studio/apps/snowfall/) for an ambient scene using the same verified crystals. Settings include eight scene presets (including Kyoto snow, Hokkaido dawn, Alpine night, Nordic winter morning and Vienna at dusk), custom background/glow colors, animated background, snow density, wind, artwork style, local clock, optional rotating crystal spotlight, and four CC0 soundtracks or Shuffle all. Music starts only after Play music. The settings are remembered in the browser; the clock and background motion can be switched off. Hide controls and Full screen provide an immersive view. Stir snow scatters flakes; phone shake is opt-in and depends on sensors and browser permission. The [soundtrack credit list](https://derandr.github.io/sekka-pattern-studio/public_assets/audio/NOTICE.md) records the music sources.
 
 ## Share the pattern
 

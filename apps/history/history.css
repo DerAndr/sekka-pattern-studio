@@ -141,3 +141,8 @@
   .history-nav a { font-size:12px; }
   .history-nav .button { padding-inline:7px; }
 }
+
+.snow-vocabulary { display:grid; grid-template-columns:minmax(150px,1fr) minmax(0,2fr); gap:12px 24px; margin:18px 0; }
+.snow-vocabulary dt { color:var(--accent); font-weight:650; }
+.snow-vocabulary dd { margin:0; }
+@media (max-width:540px) { .snow-vocabulary { grid-template-columns:minmax(0,1fr); gap:5px; } .snow-vocabulary dd { margin-bottom:12px; } }

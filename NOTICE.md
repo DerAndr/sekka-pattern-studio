@@ -45,7 +45,7 @@ The [case study](apps/case-study/index.html) contains illustrative registered an
 
 ## Snowfall soundtrack
 
-Erik Satie, Gymnopédie No. 1, recording by Teknopazzo, CC0 1.0. See [audio source notice](public_assets/audio/NOTICE.md).
+Four CC0 1.0 soundtracks: Satie (Teknopazzo), Bach (Kimiko Ishizaka), Chopin (Constantin Stephan), and the Edo lullaby (Peter Gerloff, rendered from MIDI). See [audio source notice](public_assets/audio/NOTICE.md).
 
 ## Local art director
 

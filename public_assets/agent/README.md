@@ -2,7 +2,7 @@
 
 [Download the agent skill](https://derandr.github.io/sekka-pattern-studio/public_assets/agent/SKILL.md) · [Example pattern receipt](https://derandr.github.io/sekka-pattern-studio/public_assets/agent/example-receipt.json) · [Open Pattern Studio](https://derandr.github.io/sekka-pattern-studio/)
 
-Give `SKILL.md` to an external AI agent that supports Markdown skills. The skill shows how to select verified motif IDs, apply a preset or design an editable recipe, generate SVG output locally, and return a Remix link for the same design in the browser.
+Give `SKILL.md` to an external AI agent that supports Markdown skills. The skill shows how to select verified motif IDs and mixed families, use Japanese shape labels, create or refine a composition, generate attributed SVG output locally, and return a Remix link for the same design in the browser. It also explains the optional AI Art Director and the Snowfall scene controls.
 
 ## Quick start
 
@@ -17,3 +17,12 @@ node public_assets/agent/compose.mjs --preset hero-and-sparks pattern.svg
 Record the revision from Git for reproducibility. Use Node.js 20+ and Python 3. No package installation is needed. The command above writes a seamless tile, `pattern.svg.receipt.json` with complete provenance, and prints an editable Remix URL. Add `--mode surface` for a finite canvas. Supply `--spec design.json` to select motifs and composition, or pass an existing receipt's JSON path to replay it.
 
 Read [SKILL.md](./SKILL.md) for the design spec format, pattern controls, public data URLs and source-attribution requirements. The composer uses the same validated recipes as the browser and verifies selected artwork SHA-256 digests. See [source notices](https://derandr.github.io/sekka-pattern-studio/NOTICE.md) for reuse conditions.
+
+## Explore and compose
+
+- [Browse the 230 verified motifs and English/Japanese shape labels](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/)
+- [Historical Japanese snow-pattern vocabulary](https://derandr.github.io/sekka-pattern-studio/apps/history/#snow-vocabulary)
+- [Sekka Planner 135M](https://huggingface.co/AndrHolz/sekka-planner-135m-onnx), an optional on-device AI composition model
+- [Snowfall](https://derandr.github.io/sekka-pattern-studio/apps/snowfall/), customizable animated winter scenes and music
+
+The skill includes examples of exact mixed-family counts, template choice, controlled variation and visual quality checks. Use the shared composer for reproducible artwork and the browser controls for live scene settings.

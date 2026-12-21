@@ -1,4 +1,6 @@
 import { validateIndex, artworkForStyle } from '../pattern-studio/collection.mjs';
+import { SCENES, TRACKS, lightScene, scenePreferences } from './scene-settings.mjs?v=20261222g';
+import { MORPHOLOGY_FACETS, motifFacets } from '../pattern-studio/motif-morphology.mjs?v=20261222g';
 import { SnowfallSimulation } from './physics.mjs';
 import { ShakeDetector, hasMotionData, scatterPlayingSnow } from './motion.mjs?v=20261221d';
 
@@ -7,11 +9,16 @@ const canvas = $('scene');
 const ctx = canvas.getContext('2d');
 const INDEX = new URL('../../data/processed/revival_collection/local-bundle/studio-index.json', import.meta.url);
 const audio = $('soundtrack');
-const themes = {
-  midnight: ['#e6f4ff', '#7594ac'],
-  aurora: ['#e6f8f2', '#82a5a6'],
-  twilight: ['#f5ecff', '#958da6'],
-};
+const preferenceKey = 'sekka-snowfall-settings-v1';
+function readPreferences() {
+  try { return scenePreferences(JSON.parse(localStorage.getItem(preferenceKey)), matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  catch { return scenePreferences({}, matchMedia('(prefers-reduced-motion: reduce)').matches); }
+}
+let preferences = readPreferences();
+let spriteTint = '#ffffff';
+let readyMotifs = [];
+let spotlightIndex = -1;
+let currentTrack = 'satie';
 let catalogue;
 let simulation;
 let sprites = [];
@@ -42,10 +49,93 @@ function message(text, announcement = null) {
 }
 
 function updateBankGradient() {
-  const [light, shadow] = themes[$('theme').value];
+  const [light, shadow] = document.body.dataset.light === 'true' ? ['#e9f1f1', '#a3bac7'] : ['#e6f4ff', '#7594ac'];
   bankGradient = ctx.createLinearGradient(0, height * .83, 0, height);
   bankGradient.addColorStop(0, light);
   bankGradient.addColorStop(1, shadow);
+}
+
+function savePreferences() {
+  preferences = scenePreferences({
+    theme: $('theme').value, base: $('background-color').value, glow: $('glow-color').value,
+    animated: $('animate-background').checked, clock: $('show-clock').checked, spotlight: $('show-spotlight').checked,
+    artwork: $('artwork').value, density: Number($('density').value), wind: Number($('wind').value),
+    track: $('track').value, volume: Number($('volume').value),
+  });
+  try { localStorage.setItem(preferenceKey, JSON.stringify(preferences)); } catch {}
+}
+
+function updateClock() {
+  const clock = $('scene-clock');
+  clock.hidden = !$('show-clock').checked;
+  if (clock.hidden) return;
+  const now = new Date();
+  $('clock-time').dateTime = now.toISOString();
+  $('clock-time').textContent = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  $('clock-date').textContent = now.toLocaleDateString('en-GB', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+function updateSpotlight(advance = false) {
+  const link = $('crystal-spotlight');
+  link.hidden = !$('show-spotlight').checked || !readyMotifs.length;
+  if (link.hidden) return;
+  if (advance || spotlightIndex < 0) spotlightIndex = (spotlightIndex + 1) % readyMotifs.length;
+  spotlightIndex %= readyMotifs.length;
+  const motif = readyMotifs[spotlightIndex];
+  const facet = MORPHOLOGY_FACETS.find(item => motifFacets(motif.id).includes(item.id));
+  $('spotlight-image').src = sprites[spotlightIndex].toDataURL('image/png');
+  link.title = facet ? `${facet.ja} (${facet.reading}) · ${facet.label}. ${facet.description}` : 'Open this historical crystal in Pattern Studio';
+  $('spotlight-title').textContent = facet ? `${facet.ja} · ${facet.label.split(' / ')[0]}` : 'Snow crystal';
+  $('spotlight-detail').textContent = `${motif.id.replace('sekka.page-', '').replace('.row-', ' · R').replace('.column-', ' C')} ↗`;
+  const url = new URL('../pattern-studio/', location.href);
+  url.searchParams.set('motif', motif.id);
+  link.href = url.href;
+}
+
+function applyScene() {
+  const base = $('background-color').value;
+  const glow = $('glow-color').value;
+  const light = lightScene(base, glow);
+  document.body.dataset.theme = $('theme').value;
+  document.body.dataset.light = String(light);
+  document.body.dataset.animateBackground = String($('animate-background').checked);
+  document.body.style.setProperty('--base', base);
+  document.body.style.setProperty('--glow', glow);
+  const nextTint = light ? '#314155' : '#ffffff';
+  if (nextTint !== spriteTint) {
+    spriteTint = nextTint;
+    for (const sprite of sprites) {
+      const surface = sprite.getContext('2d');
+      surface.globalCompositeOperation = 'source-in';
+      surface.fillStyle = spriteTint;
+      surface.fillRect(0, 0, sprite.width, sprite.height);
+      surface.globalCompositeOperation = 'source-over';
+    }
+    updateSpotlight();
+  }
+  updateBankGradient();
+  render();
+}
+
+function updateDensity() {
+  const density = Number($('density').value);
+  $('density-value').textContent = `${Math.round(density * 100)}%`;
+  simulation?.setDensity(density);
+  if (paused) render();
+}
+
+function chooseScene() {
+  const preset = SCENES[$('theme').value];
+  if (preset) {
+    $('background-color').value = preset.base;
+    $('glow-color').value = preset.glow;
+    $('density').value = preset.density;
+    $('wind').value = preset.wind;
+    updateDensity();
+    updateWind();
+  }
+  applyScene();
+  savePreferences();
 }
 
 function resize() {
@@ -111,10 +201,11 @@ async function makeSprite(motif, style, signal) {
   surface.drawImage(bitmap, (size - w) / 2, (size - h) / 2, w, h);
   if (bitmap.close) bitmap.close();
   const data = surface.getImageData(0, 0, size, size);
+  const tint = spriteTint.slice(1).match(/.{2}/g).map(value => parseInt(value, 16));
   for (let i = 0; i < data.data.length; i += 4) {
     const light = (data.data[i] * 77 + data.data[i + 1] * 150 + data.data[i + 2] * 29) / 256;
     data.data[i + 3] *= Math.pow(Math.max(0, 1 - light / 255), .62);
-    data.data[i] = data.data[i + 1] = data.data[i + 2] = 255;
+    data.data[i] = tint[0]; data.data[i + 1] = tint[1]; data.data[i + 2] = tint[2];
   }
   surface.putImageData(data, 0, 0);
   return sprite;
@@ -183,6 +274,8 @@ function animate(time) {
 }
 
 function updatePlayback() {
+  document.body.dataset.paused = String(paused || document.hidden);
+  if (!document.hidden) updateClock();
   $('pause').disabled = !simulation;
   $('reset').disabled = !simulation;
   $('stir').disabled = !simulation || paused;
@@ -211,6 +304,7 @@ async function loadAtlas() {
   const style = $('artwork').value;
   const motifs = orderMotifs(catalogue.motifs.filter(m => style === 'historical' || m.variants?.clean));
   const next = [];
+  const nextMotifs = [];
   readyCount = 0;
   failedCount = 0;
   message('Preparing snow crystals…', 'Preparing snow crystals…');
@@ -219,13 +313,16 @@ async function loadAtlas() {
       if (signal.aborted) return;
       const batch = await Promise.allSettled(motifs.slice(offset, offset + 6).map(m => makeSprite(m, style, signal)));
       if (signal.aborted) return;
-      for (const item of batch) {
-        if (item.status === 'fulfilled') next.push(item.value);
+      for (const [index, item] of batch.entries()) {
+        if (item.status === 'fulfilled') { next.push(item.value); nextMotifs.push(motifs[offset + index]); }
         else failedCount++;
       }
       readyCount = next.length;
       if (next.length && sprites !== next) {
         sprites = next;
+        readyMotifs = nextMotifs;
+        spotlightIndex = -1;
+        updateSpotlight();
         simulation = makeSimulation();
         updatePlayback();
       } else if (simulation && sprites === next) simulation.setMotifCount(next.length);
@@ -336,7 +433,7 @@ function updateWind() {
   $('wind-value').textContent = Math.abs(wind) < .05 ? 'Calm' : `${Math.abs(wind) > .55 ? 'Strong' : 'Gentle'} ${wind < 0 ? 'left' : 'right'}`;
 }
 
-let lastAudibleVolume = Number($('volume').value);
+let lastAudibleVolume = preferences.volume || 0.85;
 let musicError = '';
 
 function updateMusicButton() {
@@ -346,7 +443,8 @@ function updateMusicButton() {
   $('volume').value = audio.volume;
   $('volume-value').textContent = $('volume').disabled ? 'Device control' : `${Math.round(audio.volume * 100)}%`;
   $('volume-note').hidden = !$('volume').disabled;
-  if ($('music-status').textContent !== musicError) $('music-status').textContent = musicError;
+  const notice = musicError || (playing ? `♪ ${TRACKS[currentTrack].credit.split(' · ')[0]}` : '');
+  if ($('music-status').textContent !== notice) $('music-status').textContent = notice;
 }
 
 function setMusicVolume(value) {
@@ -356,22 +454,58 @@ function setMusicVolume(value) {
   updateMusicButton();
 }
 
-async function toggleMusic() {
+function updateTrackCredit() {
+  const track = TRACKS[currentTrack];
+  const source = document.createElement('a');
+  source.href = track.source;
+  source.target = '_blank';
+  source.rel = 'noopener';
+  source.textContent = 'CC0 source';
+  $('track-credit').replaceChildren(document.createTextNode(track.credit + ' · '), source, document.createTextNode('.'));
+}
+
+function selectTrack(advance = false) {
+  const selected = $('track').value;
+  if (selected === 'shuffle') {
+    const choices = Object.keys(TRACKS).filter(id => id !== currentTrack);
+    if (advance) currentTrack = choices[Math.floor(Math.random() * choices.length)];
+  } else currentTrack = selected;
+  audio.loop = selected !== 'shuffle';
+  updateTrackCredit();
+}
+
+async function playMusic() {
   musicError = '';
   try {
-    if (audio.paused || audio.ended || audio.error) {
-      if (audio.error) audio.load();
-      audio.muted = false;
-      if (audio.volume === 0) setMusicVolume(lastAudibleVolume);
-      const playback = audio.play();
-      updateMusicButton();
-      await playback;
-    } else audio.pause();
+    if (audio.dataset.track !== currentTrack) {
+      audio.dataset.track = currentTrack;
+      audio.src = new URL('../../public_assets/audio/' + TRACKS[currentTrack].file, import.meta.url).href;
+    } else if (audio.error) audio.load();
+    audio.muted = false;
+    if (audio.volume === 0) setMusicVolume(lastAudibleVolume);
+    const playback = audio.play();
+    updateMusicButton();
+    await playback;
   } catch (error) {
     if (error.name === 'NotAllowedError') musicError = 'Your browser blocked music. Tap Play music again or check audio permissions.';
     else if (error.name !== 'AbortError') musicError = 'Music could not start. Tap Play music to retry.';
   }
   updateMusicButton();
+}
+
+function toggleMusic() {
+  musicError = '';
+  if (audio.paused || audio.ended || audio.error) playMusic();
+  else { audio.pause(); updateMusicButton(); }
+}
+
+function changeTrack() {
+  const playing = !audio.paused && !audio.ended;
+  selectTrack(true);
+  musicError = '';
+  if (playing) playMusic();
+  else updateMusicButton();
+  savePreferences();
 }
 
 function setSettingsOpen(open) {
@@ -431,6 +565,22 @@ async function toggleFullscreen() {
   }
 }
 
+for (const [id, value] of Object.entries({
+  theme: preferences.theme, 'background-color': preferences.base, 'glow-color': preferences.glow,
+  artwork: preferences.artwork, density: preferences.density, wind: preferences.wind,
+  track: preferences.track, volume: preferences.volume,
+})) $(id).value = value;
+$('animate-background').checked = preferences.animated;
+$('show-clock').checked = preferences.clock;
+$('show-spotlight').checked = preferences.spotlight;
+selectTrack();
+applyScene();
+updateDensity();
+updateWind();
+updateClock();
+setInterval(() => { if (!document.hidden) updateClock(); }, 15000);
+setInterval(() => { if (!document.hidden && !paused) updateSpotlight(true); }, 24000);
+
 $('pause').addEventListener('click', togglePause);
 $('reset').addEventListener('click', resetDrift);
 $('stir').addEventListener('click', stirSnow);
@@ -451,22 +601,28 @@ $('show-controls').addEventListener('click', showControls);
 $('settings-toggle').addEventListener('click', () => setSettingsOpen($('settings').hidden));
 $('settings-close').addEventListener('click', closeSettings);
 updateFullscreenButton();
-$('theme').addEventListener('change', () => { document.body.dataset.theme = $('theme').value; updateBankGradient(); render(); });
-$('artwork').addEventListener('change', () => { if (catalogue) loadAtlas(); });
-$('density').addEventListener('input', () => {
-  const density = Number($('density').value);
-  $('density-value').textContent = `${Math.round(density * 100)}%`;
-  simulation?.setDensity(density);
-  if (paused) render();
+$('theme').addEventListener('change', chooseScene);
+for (const id of ['background-color', 'glow-color']) $(id).addEventListener('input', () => {
+  $('theme').value = 'custom';
+  applyScene();
+  savePreferences();
 });
-$('wind').addEventListener('input', updateWind);
+$('animate-background').addEventListener('change', () => { applyScene(); savePreferences(); });
+$('show-clock').addEventListener('change', () => { updateClock(); savePreferences(); });
+$('show-spotlight').addEventListener('change', () => { updateSpotlight(); savePreferences(); });
+$('track').addEventListener('change', changeTrack);
+$('artwork').addEventListener('change', () => { savePreferences(); if (catalogue) loadAtlas(); });
+$('density').addEventListener('input', () => { updateDensity(); savePreferences(); });
+$('wind').addEventListener('input', () => { updateWind(); savePreferences(); });
 $('volume').addEventListener('input', () => {
   const value = Number($('volume').value);
   if (value > 0) audio.muted = false;
   setMusicVolume(value);
+  savePreferences();
 });
-setMusicVolume(lastAudibleVolume);
+setMusicVolume(preferences.volume);
 for (const event of ['play', 'playing', 'pause', 'waiting', 'stalled', 'volumechange', 'ended']) audio.addEventListener(event, updateMusicButton);
+audio.addEventListener('ended', () => { if ($('track').value === 'shuffle') { selectTrack(true); playMusic(); } });
 audio.addEventListener('error', () => {
   musicError = 'Music could not load. Tap Play music to retry.';
   updateMusicButton();

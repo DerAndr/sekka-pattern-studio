@@ -1319,3 +1319,6 @@ dialog>label {
 @media (max-width:740px) { #director-form { grid-template-columns:minmax(0,1fr); } #director-form .button { width:100%; min-height:44px; } .ai-setup-main .button { width:100%; } .ai-setup .model-options summary, .director-run-feedback .text-action { min-height:44px; } }
 
 .contrast-warning { color:#855423; font-size:12px; line-height:1.4; margin:4px 0 8px; }
+
+.motif-vocabulary { font-size:11px; margin:4px 0 8px; line-height:1.45; }
+.motif-option .motif-japanese { color:var(--muted); font-size:10px; }
