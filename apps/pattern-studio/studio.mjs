@@ -1,15 +1,16 @@
 import { COMPOSER_VERSION, SUPPORTED_DISTRIBUTIONS, SUPPORTED_TEMPLATES, SUPPORTED_LAYOUTS, composePatternSvg } from '../../packages/pattern-composer/index.js';
 import { validateIndex, collectionAttribution, checkCollectionReceipt, VerifiedAssetCache, artworkForStyle, motifForReference, referenceForStyle, artworkStyle } from './collection.mjs';
-import { createReceipt, paletteColors, propose, safari, family, analyzeDirection, directionVariations, describeDirectionCandidate, matchesRenderedSizeIntent, changedFields, encodeRemix, decodeRemix } from './creative.mjs?v=20261221e';
-import { availablePresets, presetReceipt, PRESETS } from './presets.mjs';
+import { createReceipt, paletteColors, propose, safari, family, analyzeDirection, directionVariations, describeDirectionCandidate, matchesRenderedSizeIntent, changedFields, encodeRemix, decodeRemix } from './creative.mjs?v=20261222a';
+import { availablePresets, presetReceipt } from './presets.mjs';
 import { localModel } from '../../packages/local-art-director/selection.js?v=20261221b';
 import { EditQueue, rangeTransactions, readDraft, writeDraft, requestedDesign, consumeDesignRequest } from './studio-state.mjs';
-import { MORPHOLOGY_FACETS, motifFacets, facetForPrompt } from './motif-morphology.mjs';
+import { MORPHOLOGY_FACETS, motifFacets, facetForPrompt } from './motif-morphology.mjs?v=20261222a';
+import { libraryDirections, renderedMotifSizes, readableComposition, sizeRepair, densityEdit, libraryCandidateSummary } from './library-direction.mjs?v=20261222a';
 
 const CROP = new URL('../../public_assets/crops/crops_110/', import.meta.url);
 const LEGACY_STEMS = ['110_r3_c1', '110_r3_c2'];
 const HISTORY_KEY = 'sekka-studio-demo-history-v1';
-const AI_NOTICE = 'Local rules are ready. Enable the selected model to rank suggestions in this browser.';
+const AI_NOTICE = 'Local composition is ready. Enable a model to help select new designs from the motif library.';
 const $ = id => document.getElementById(id);
 const copy = value => structuredClone(value);
 const pretty = value => value.replaceAll('_', ' ').replace('halfdrop', 'half-drop');
@@ -60,6 +61,8 @@ let revision = 0;
 let directorJob = 0;
 let directorPromptJob = 0;
 let directorRanking = null;
+let directorIntent = 'compose';
+let directorGeneration = 0;
 let localSelector;
 let aiEnabled = false;
 let aiLoadJob = 0;
@@ -107,10 +110,11 @@ function consumeRequest() {
 async function fetchLocal(url) {
   // A local static server can briefly reset an idle connection. Retry only
   // a network failure; sizes, digests and HTTP status still validate normally.
-  try { return await fetch(url); }
+  const request = () => fetch(url, typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(10000) } : {});
+  try { return await request(); }
   catch {
     await new Promise(resolve => setTimeout(resolve, 150));
-    return fetch(url);
+    return request();
   }
 }
 
@@ -122,9 +126,15 @@ async function getJson(url) {
 
 async function readVerifiedMotif(tile) {
   const descriptor = tile.assets.svg;
-  const response = await fetchLocal(new URL(descriptor.path, INDEX));
-  if (!response.ok) throw new Error(`Could not load motif ${tile.id}.`);
-  const bytes = await response.arrayBuffer();
+  const url = new URL(descriptor.path, INDEX);
+  const read = async () => {
+    const response = await fetchLocal(url);
+    if (!response.ok) throw new Error(`Could not load motif ${tile.id}.`);
+    return response.arrayBuffer();
+  };
+  let bytes;
+  try { bytes = await read(); }
+  catch { bytes = await read(); }
   if (bytes.byteLength !== descriptor.bytes) throw new Error('Artwork size mismatch.');
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
   const artifact_sha256 = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
@@ -168,8 +178,20 @@ function localPaletteData(data) {
   return Object.fromEntries(Object.entries(data.palettes || {}).filter(([, p]) => typeof p.label === 'string' && validHex(p.bg) && validHex(p.ink) && validHex(p.accent)));
 }
 
+let artworkRequests = 0;
+const artworkWaiters = [];
+async function loadArtwork(tile) {
+  if (artworkRequests >= 4) await new Promise(resolve => artworkWaiters.push(resolve));
+  else artworkRequests += 1;
+  try { return demo ? await readMotif(tile.legacy) : await readVerifiedMotif(tile); }
+  finally {
+    if (artworkWaiters.length) artworkWaiters.shift()();
+    else artworkRequests -= 1;
+  }
+}
+
 const cache = new VerifiedAssetCache(async tile => {
-  const asset = demo ? await readMotif(tile.legacy) : await readVerifiedMotif(tile);
+  const asset = await loadArtwork(tile);
   const key = refKey(asset);
   resolved.delete(key);
   resolved.set(key, asset);
@@ -435,6 +457,11 @@ function refreshControls() {
 
 function renderMain(result = compose(current, mode)) {
   previewRepeatCell = result.repeatCell;
+  const sizes = renderedMotifSizes(previewRepeatCell);
+  if (sizes) {
+    $('rendered-motif-size').textContent = `Rendered main motif ≈ ${Math.round(sizes.median)} px · range ${Math.round(sizes.min)}–${Math.round(sizes.max)} px`;
+    $('enlarge-motifs').hidden = readableComposition(previewRepeatCell, current.canvas);
+  }
   assignSvg($('pattern-preview'), result.svg);
   $('mini-preview').src = $('pattern-preview').src;
   $('desktop-mini-preview').src = $('pattern-preview').src;
@@ -444,7 +471,7 @@ function renderMain(result = compose(current, mode)) {
   const template = patternValue(current, 'template');
   const title = preset?.title || (template === 'grid' ? palette?.label || 'Custom colors' : TEMPLATE_INFO[template].title);
   $('pattern-name').textContent = `${title} · ${pretty(current.pattern.layout)}`;
-  $('pattern-details').textContent = `${Math.round(result.width)} × ${Math.round(result.height)} px · ${result.placementCount} placements per repeat · ${distributionLabel(patternValue(current, 'distribution'))} · Seed ${current.seed} · ${styleLabel(artworkStyle(current.motifs, byId))}`;
+  $('pattern-details').textContent = `${Math.round(result.width)} × ${Math.round(result.height)} px · ${sizes ? 'Main motif ≈ ' + Math.round(sizes.median) + ' px · ' : ''}${result.placementCount} placements per repeat · ${distributionLabel(patternValue(current, 'distribution'))} · Seed ${current.seed} · ${styleLabel(artworkStyle(current.motifs, byId))}`;
   $('mode-surface').setAttribute('aria-pressed', String(mode === 'surface'));
   $('mode-tile').setAttribute('aria-pressed', String(mode === 'tile'));
 }
@@ -523,7 +550,12 @@ function commit(next, { pushUndo = true, message = '', loaded = assets, section 
 const sliderEdits = rangeTransactions({
   enqueue: action => enqueueEdit(action, 'create-pane', true),
   waitForFrame: () => new Promise(resolve => document.hidden ? resolve() : requestAnimationFrame(resolve)),
-  apply: (transaction, value) => commit(propose(current, { pattern: { [transaction.key]: value } }), { transaction, section: 'create-pane' }),
+  apply: (transaction, value) => {
+    if (transaction.key === 'density') transaction.requestedRatio ??= current.pattern.scale / current.pattern.density;
+    const candidate = transaction.key === 'density' ? densityEdit(current, value, transaction.requestedRatio)
+      : propose(current, { pattern: { [transaction.key]: value } });
+    return commit(candidate, { transaction, section: 'create-pane' });
+  },
 });
 
 function undo() {
@@ -548,11 +580,17 @@ function card(item, { subtitle, onApply, onRemove, loaded = null } = {}) {
   const image = element('img', 'card-preview');
   image.alt = `${item.title} pattern preview`;
   let valid = true;
-  try { assignSvg(image, compose(validated(item.receipt), 'surface', loaded).svg); }
+  let sizes;
+  try {
+    const preview = compose(validated(item.receipt), 'surface', loaded);
+    assignSvg(image, preview.svg);
+    sizes = renderedMotifSizes(preview.repeatCell);
+  }
   catch (error) { valid = false; image.hidden = true; subtitle = error.message; }
   const data = element('div', 'card-data');
   const name = element('strong', '', item.title);
-  const details = element('small', '', subtitle || item.subtitle || `${pretty(item.receipt.pattern.layout)} · ${Number(item.receipt.pattern.scale.toFixed(2))}×`);
+  const defaultDetails = [item.subtitle || pretty(item.receipt.pattern.layout), sizes && `Main ≈ ${Math.round(sizes.median)} px`].filter(Boolean).join(' · ');
+  const details = element('small', '', subtitle || defaultDetails);
   const actions = element('div', 'card-actions');
   const apply = button('Apply', 'button secondary', () => (onApply || (() => commitPrepared(item.receipt, { message: `Applied ${item.title}.` })))());
   apply.setAttribute('aria-label', `Apply ${item.title}`);
@@ -618,7 +656,18 @@ async function renderPresets() {
 function renderSafari() {
   const sourceRevision = revision;
   const signatures = new Set([JSON.stringify(current)]);
-  const suggestions = safari(current, palettes, activeLocks(), batch).filter(item => {
+  const locks = activeLocks();
+  const suggestions = safari(current, palettes, locks, batch).filter(item => {
+    if (readableComposition(previewRepeatCell, current.canvas)) {
+      try {
+        let cell = compose(item.receipt, 'tile').repeatCell;
+        for (let attempt = 0; attempt < 3 && !readableComposition(cell, item.receipt.canvas); attempt++) {
+          item.receipt = sizeRepair(item.receipt, locks, attempt);
+          cell = compose(item.receipt, 'tile').repeatCell;
+        }
+        if (!readableComposition(cell, item.receipt.canvas)) return false;
+      } catch { return false; }
+    }
     const signature = JSON.stringify(item.receipt);
     if (signatures.has(signature)) return false;
     signatures.add(signature);
@@ -808,7 +857,7 @@ async function toggleLocalAi() {
         onStatus: event => {
           if (!aiEnabled) return;
           const label = selectedLocalModel().label;
-          if (event.status === 'ready') displayAiStatus(aiReadyDetails || `${label} ready · ranks existing suggestions in this browser`, true);
+          if (event.status === 'ready') displayAiStatus(aiReadyDetails || `${label} ready · compares new compositions in this browser`, true);
           else if (event.status === 'selecting') displayAiStatus(`${label} · Ranking recipe candidates locally…`, true);
           else if (event.status === 'rules') displayAiStatus(MODEL_FALLBACK_MESSAGES[event.reason] || 'Local model unavailable · using rules');
         },
@@ -837,13 +886,52 @@ async function toggleLocalAi() {
   }
 }
 
-function exploratoryDirections(base, locks) {
-  // Reuse distinct, curated pattern compositions with the user's current motif selection.
-  const studies = ['hero-and-sparks', 'flurry', 'ice-garden', 'kaleidoscope-pairing', 'tea-paper', 'electric-snow'];
-  return studies.map(id => PRESETS.find(preset => preset.id === id)).map(preset => ({
-    title: preset.title,
-    receipt: propose(base, { pattern: { template: 'grid', ...preset.pattern }, colors: preset.colors }, locks),
-  }));
+function motifThumbs(tiles, refs = []) {
+  const list = element('div', 'library-thumbs');
+  for (const tile of tiles) {
+    const ref = refs.find(item => item.motif_id === tile.id);
+    const link = element('a', 'library-thumb');
+    const url = new URL(location.pathname, location.href);
+    url.searchParams.set('motif', tile.id);
+    link.href = url.href;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    const shapes = motifFacets(tile.id);
+    link.title = [tile.id, ...shapes].join(' · ');
+    link.setAttribute('aria-label', `Open motif ${tile.id} in a new tab`);
+    const image = element('img');
+    image.alt = '';
+    image.loading = 'lazy';
+    image.src = ref && !demo ? new URL(motifForReference(tile, ref).assets.thumb.path, INDEX).href : motifThumbnail(tile);
+    const label = tile.id.replace('sekka.page-', '').replace('.row-', ' · R').replace('.column-', ' C');
+    link.append(image, element('span', '', label));
+    list.append(link);
+  }
+  return list;
+}
+
+function showLibraryMatches(study) {
+  const panel = $('director-library');
+  panel.replaceChildren();
+  panel.hidden = false;
+  const names = MORPHOLOGY_FACETS.filter(item => study.wanted.includes(item.id)).map(item => item.label).join(' · ');
+  const label = names ? `${study.matching.length} matching motifs · ${names}` : `${study.matching.length} motifs available in the library`;
+  panel.append(element('p', 'muted', label));
+  // Show motifs used in different candidates as well as other available matches.
+  const ids = [...new Set(study.candidates.flatMap(item => item.receipt.motifs.map(ref => ref.motif_id)))];
+  const matches = [...ids.map(id => byId.get(id)), ...study.matching.filter(tile => !ids.includes(tile.id))].slice(0, 12);
+  if (matches.length) panel.append(motifThumbs(matches));
+}
+
+function browseLibrary(facet = '') {
+  $('motif-morphology').value = facet;
+  $('motif-search').value = '';
+  $('motif-group').value = '';
+  $('motif-selected-only').checked = false;
+  motifPage = 0;
+  buildMotifControls();
+  if (mobileLayout()) selectTool('motifs');
+  else { selectSidebar('motifs'); $('motifs-pane').scrollIntoView({ block: 'start' }); }
 }
 
 function updateMotifHint() {
@@ -872,50 +960,97 @@ async function renderDirection(event) {
   const stillCurrent = () => job === directorJob && sourceRevision === revision && submittedPrompt === directorPromptJob;
   const locks = activeLocks();
   const motifHint = updateMotifHint();
-  const { direction, recognized, guidance, advice } = analyzeDirection(current, brief, palettes, locks);
+  const fromLibrary = directorIntent === 'compose';
+  const analysis = fromLibrary ? {} : analyzeDirection(current, brief, palettes, locks);
+  const { direction, recognized, guidance, advice } = analysis;
   const showAdvice = () => { if (advice) $('director-result').append(element('p', 'muted', advice)); };
-  if (!brief || guidance || (!direction && (motifHint || recognized || advice || !localSelector?.isReady))) {
+  if (!brief || (!fromLibrary && (guidance || !direction))) {
     const message = guidance || (motifHint && !direction ? 'Browse matching motifs to choose the shapes you want in your pattern.' : recognized ? 'No changes for this direction with the current settings and locks.'
       : 'Try a color, layout, motif scale, spacing or mood such as “quiet indigo” or “small geometric repeat”. Existing locks may prevent some changes.');
     $('director-result').append(element('p', 'muted', message));
     showAdvice();
     return;
   }
-  const variations = direction ? directionVariations(current, direction, locks) : exploratoryDirections(current, locks);
+  const result = $('director-result');
+  const progress = element('p', 'muted', fromLibrary ? 'Finding motifs and assembling new compositions…' : 'Preparing variations…');
+  result.append(progress);
+  let variations;
+  let failedArtwork = 0;
+  let firstFailure = '';
+  try {
+    if (fromLibrary) {
+      const study = libraryDirections(current, brief, assetDetails, palettes, locks, receiptAttribution, collectionVersion, directorGeneration);
+      showLibraryMatches(study);
+      if (study.guidance) { progress.textContent = study.guidance; return; }
+      variations = study.candidates;
+    } else variations = directionVariations(current, direction, locks);
+  } catch (error) {
+    progress.textContent = error.message;
+    return;
+  }
   const signatures = new Set([JSON.stringify(current)]);
   const candidates = [];
   let constrainedSizes = 0;
-  for (const item of variations) {
-    const signature = JSON.stringify(item.receipt);
-    if (signatures.has(signature)) continue;
+  const preparations = fromLibrary ? await Promise.allSettled(variations.map(item => prepare(item.receipt))) : null;
+  if (!stillCurrent()) return;
+  for (const [index, item] of variations.entries()) {
+    let receipt = item.receipt;
     try {
-      validated(item.receipt);
-      compose(item.receipt, 'surface');
-      const { repeatCell } = compose(item.receipt, 'tile');
-      if (!matchesRenderedSizeIntent(previewRepeatCell, repeatCell, direction?.sizeIntent)) {
+      if (preparations?.[index].status === 'rejected') throw preparations[index].reason;
+      const prepared = fromLibrary ? preparations[index].value : { receipt: validated(receipt), loaded: assets };
+      const loaded = prepared.loaded;
+      receipt = prepared.receipt;
+      let repeatCell = compose(receipt, 'tile', loaded).repeatCell;
+      if (fromLibrary) {
+        // Check the actual packing result, including tiny accents, rather than
+        // trusting the nominal slider values. Preserve explicit small motifs.
+        const repairLocks = [...locks, ...(['dense', 'keep'].includes(item.spacingIntent) ? ['density', 'spacing'] : [])];
+        for (let attempt = 0; attempt < 3 && !readableComposition(repeatCell, receipt.canvas, item.sizeIntent); attempt++) {
+          receipt = sizeRepair(receipt, repairLocks, attempt);
+          repeatCell = compose(receipt, 'tile', loaded).repeatCell;
+        }
+      }
+      if ((!fromLibrary && !matchesRenderedSizeIntent(previewRepeatCell, repeatCell, direction?.sizeIntent)) ||
+          ((fromLibrary || direction?.sizeIntent !== 'small') && !readableComposition(repeatCell, receipt.canvas, fromLibrary ? item.sizeIntent : null))) {
         constrainedSizes += 1;
         continue;
       }
+      const signature = JSON.stringify(receipt);
+      if (signatures.has(signature)) continue;
+      compose(receipt, 'surface', loaded);
+      signatures.add(signature);
+      candidates.push({ ...item, receipt, loaded, sizes: renderedMotifSizes(repeatCell), id: String.fromCharCode(65 + candidates.length) });
     }
-    catch { continue; }
-    signatures.add(signature);
-    candidates.push({ ...item, id: String.fromCharCode(65 + candidates.length) });
+    catch (error) {
+      failedArtwork += 1;
+      firstFailure ||= error.message;
+      continue;
+    }
   }
+  if (!stillCurrent()) return;
+  progress.remove();
   if (!candidates.length) {
     const message = constrainedSizes ? 'The repeat geometry limits your requested motif size. Try changing the spacing or template and request the size again.'
-      : 'No valid changes with these settings and locks. Try another brief or unlock a setting.';
+      : failedArtwork ? `Could not load or render the selected artwork. ${firstFailure} Retry this brief.` : 'No valid changes with these settings and locks. Try another brief or unlock a setting.';
     $('director-result').append(element('p', 'muted', message));
     showAdvice();
     return;
   }
-  const result = $('director-result');
   showAdvice();
   if (constrainedSizes) result.append(element('p', 'muted', 'Repeat packing limited the available variations for your requested motif size.'));
-  if (!direction) result.append(element('p', 'muted', 'No specific art-direction rule matched. These are exploratory variations of the current design.'));
+  if (failedArtwork) result.append(element('p', 'muted', 'Some variants could not load their artwork. You can apply the verified previews or try new combinations.'));
+  if (fromLibrary) {
+    const note = element('p', 'muted', 'New compositions from verified collection artwork. Each preview includes the exact motifs used. ');
+    note.append(button('New combinations ↻', 'text-action', () => {
+      directorGeneration += 1;
+      $('director-form').requestSubmit();
+    }));
+    result.append(note);
+  }
   const distinctDescriptions = new Set();
   const modelCandidates = candidates.map(item => ({
     id: item.id,
-    summary: describeDirectionCandidate(item.receipt, current, styleLabel(artworkStyle(item.receipt.motifs, byId))),
+    summary: fromLibrary ? libraryCandidateSummary(item, item.sizes) : describeDirectionCandidate(item.receipt, current, styleLabel(artworkStyle(item.receipt.motifs, byId))),
   })).filter(item => {
     if (distinctDescriptions.has(item.summary)) return false;
     distinctDescriptions.add(item.summary);
@@ -933,15 +1068,20 @@ async function renderDirection(event) {
   const cards = new Map();
   for (const item of candidates) {
     const node = card(item, {
-      subtitle: changeSummary(current, item.receipt),
+      loaded: item.loaded,
+      subtitle: fromLibrary ? `${TEMPLATE_INFO[item.receipt.pattern.template || 'grid'].title} · ${palettes[selectedPalette(item.receipt)]?.label || 'Custom colors'} · main ≈ ${Math.round(item.sizes.median)} px` : changeSummary(current, item.receipt),
       onApply: async () => {
         const applied = await commitEdit(() => {
           if (!stillCurrent()) throw new Error('The pattern or brief has changed. Generate fresh art direction.');
           return item.receipt;
-        }, { message: 'Applied art direction.', section: 'director-pane' });
+        }, { loaded: item.loaded, message: 'Applied art direction.', section: 'director-pane' });
         if (applied) $('director-prompt').focus({ preventScroll: true });
       },
     });
+    const motifs = element('div', 'card-motif-list');
+    motifs.append(element('span', 'muted', `${item.receipt.motifs.length} library motifs · ${styleLabel(artworkStyle(item.receipt.motifs, byId))}`),
+      motifThumbs(item.receipt.motifs.map(ref => byId.get(ref.motif_id)), item.receipt.motifs));
+    node.querySelector('.card-data').insertBefore(motifs, node.querySelector('.card-actions'));
     cards.set(item.id, node);
     result.append(node);
   }
@@ -1185,23 +1325,35 @@ function addListeners() {
   for (const lock of document.querySelectorAll('.locks input')) lock.addEventListener('change', () => { directorJob += 1; clearContent($('director-result')); renderSafari(); });
   $('safari-refresh').addEventListener('click', () => { batch += 1; renderSafari(); });
   $('director-form').addEventListener('submit', renderDirection);
-  $('director-prompt').addEventListener('input', () => {
+  for (const control of document.querySelectorAll('[data-director-intent]')) control.addEventListener('click', () => {
+    directorIntent = control.dataset.directorIntent;
+    for (const button of document.querySelectorAll('[data-director-intent]')) button.setAttribute('aria-pressed', String(button === control));
+    $('director-submit').textContent = directorIntent === 'compose' ? 'Compose pattern' : 'Suggest changes';
     directorPromptJob += 1;
     directorJob += 1;
     clearContent($('director-result'));
+    $('director-library').hidden = true;
+  });
+  $('director-prompt').addEventListener('input', () => {
+    directorGeneration = 0;
+    directorPromptJob += 1;
+    directorJob += 1;
+    clearContent($('director-result'));
+    $('director-library').hidden = true;
     updateMotifHint();
   });
-  $('director-find-motifs').addEventListener('click', event => {
-    $('motif-morphology').value = event.currentTarget.dataset.facet;
-    $('motif-search').value = '';
-    $('motif-group').value = '';
-    $('motif-selected-only').checked = false;
-    motifPage = 0;
-    buildMotifControls();
-    if (mobileLayout()) selectTool('motifs');
-    else { selectSidebar('motifs'); $('motifs-pane').scrollIntoView({ block: 'start' }); }
-  });
+  $('director-find-motifs').addEventListener('click', event => browseLibrary(event.currentTarget.dataset.facet));
+  $('director-browse-all').addEventListener('click', () => browseLibrary());
+  $('enlarge-motifs').addEventListener('click', () => commitEdit(base => {
+    let receipt = base;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      receipt = sizeRepair(receipt, [], attempt);
+      if (readableComposition(compose(receipt, 'tile').repeatCell, receipt.canvas)) break;
+    }
+    return receipt;
+  }, { message: 'Increased motif size for this repeat.', section: 'create-pane' }));
   for (const button of document.querySelectorAll('[data-director-prompt]')) button.addEventListener('click', () => {
+    directorGeneration = 0;
     $('director-prompt').value = button.dataset.directorPrompt;
     $('director-form').requestSubmit();
   });
@@ -1255,6 +1407,7 @@ async function start() {
       $('collection-note').textContent = `Verified collection · ${assetDetails.length} motifs${cleanCount === assetDetails.length ? ' · two line styles' : ''}`;
     }
     byId = new Map(assetDetails.map(m => [m.id, m]));
+    $('director-browse-all').textContent = `Browse all ${assetDetails.length} motifs`;
     curatedPresets = demo ? [] : availablePresets(byId);
     $('preset-tab').hidden = !curatedPresets.length;
     $('browse-presets').hidden = !curatedPresets.length;

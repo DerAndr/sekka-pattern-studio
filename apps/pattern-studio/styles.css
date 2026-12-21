@@ -661,6 +661,21 @@ textarea {
   padding:6px 6px 6px 0;
 }
 
+.director-intent { margin: 12px 0 8px; }
+.director-intent button { flex: 1; }
+.director-library-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.director-library { margin-top: 12px; }
+.director-library[hidden] { display: none; }
+.director-library p { margin: 0 0 6px; }
+.library-thumbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)); gap: 6px; }
+.library-thumb { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; color: inherit; text-decoration: none; text-align: center; font-size: 10px; line-height: 1.15; }
+.library-thumb img { display: block; width: 100%; max-width: 66px; aspect-ratio: 1; object-fit: contain; background: #fff; border: 1px solid var(--line, #d8d1c5); border-radius: 6px; }
+.library-thumb:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.card-motif-list { margin: 8px 0; }
+.card-motif-list .library-thumbs { grid-template-columns: repeat(auto-fill, minmax(47px, 1fr)); }
+.card-motif-list > span { display: block; margin-bottom: 5px; font-size: 11px; }
+.motif-size-readout { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 11px; }
+
 .exploration-panel {
   overflow:hidden;
 }
@@ -1123,10 +1138,10 @@ dialog>label {
 }
 
 @media (min-width:741px) {
-  #director-result { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #director-result { grid-template-columns:repeat(2,minmax(0,1fr)); }
   #director-result > p { grid-column:1/-1; }
   #director-result .pattern-card { display:flex; flex-direction:column; align-items:stretch; gap:0; }
-  #director-result .card-preview { height:110px; object-fit:cover; }
+  #director-result .card-preview { height:auto; aspect-ratio:4/3; object-fit:contain; }
   #director-result .card-data { padding:9px; display:flex; flex:1; flex-direction:column; }
   #director-result .card-actions { margin-top:auto; }
 }
@@ -1250,7 +1265,7 @@ dialog>label {
   .motif-filters label { font-size:13px; }
   #director-prompt { min-height:104px; line-height:1.45; }
   #director-result .pattern-card { display:flex; flex-direction:column; align-items:stretch; gap:0; }
-  #director-result .card-preview { height:clamp(156px,44vw,210px); object-fit:contain; }
+  #director-result .card-preview { height:auto; aspect-ratio:4/3; object-fit:contain; }
   #director-result .card-data { padding:10px; }
   #director-result .card-data small { font-size:12px; }
 }

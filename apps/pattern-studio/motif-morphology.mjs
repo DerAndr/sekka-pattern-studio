@@ -267,3 +267,17 @@ export function facetForPrompt(prompt) {
   if (typeof prompt !== 'string') return null;
   return MORPHOLOGY_FACETS.find(({ id }) => FACET_TERMS[id].test(prompt))?.id ?? null;
 }
+
+export function facetsForBrief(prompt) {
+  const wanted = [], excluded = [];
+  for (const { id } of MORPHOLOGY_FACETS) {
+    const matches = [...prompt.matchAll(new RegExp(FACET_TERMS[id].source, 'gi'))];
+    for (const match of matches) {
+      const prefix = prompt.slice(0, match.index);
+      const negative = /\b(?:no|without|avoid|exclude|omit|not)\s+(?:(?:any|the|all|very|other|and|or)\s+|[\w-]+\s+and\s+){0,3}$/i.test(prefix);
+      const target = negative ? excluded : wanted;
+      if (!target.includes(id)) target.push(id);
+    }
+  }
+  return { wanted: wanted.filter(id => !excluded.includes(id)), excluded };
+}

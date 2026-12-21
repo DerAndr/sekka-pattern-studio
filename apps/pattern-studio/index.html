@@ -6,8 +6,8 @@
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#f6f3eb">
   <title>Pattern Studio · Sekka Zusetsu</title>
-  <link rel="stylesheet" href="./styles.css?v=20261221h">
-  <script type="module" src="./studio.mjs?v=20261221e"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261222a">
+  <script type="module" src="./studio.mjs?v=20261222a"></script>
 </head>
 <body>
   <header class="topbar">
@@ -88,6 +88,7 @@
           <h3>Composition</h3>
           <label for="scale">Motif scale <output id="scale-value"></output></label><input id="scale" data-pattern="scale" type="range" min="0.1" max="2" step="0.01">
           <label for="density">Density <output id="density-value"></output></label><input id="density" data-pattern="density" type="range" min="0.1" max="4" step="0.01">
+          <div class="motif-size-readout"><span id="rendered-motif-size" class="muted"></span><button id="enlarge-motifs" type="button" class="text-action" hidden>Enlarge motifs</button></div>
           <label for="spacing">Spacing <output id="spacing-value"></output></label><input id="spacing" data-pattern="spacing" type="range" min="0" max="240" step="1">
           <label for="orientation">Motif angle <output id="orientation-value"></output></label><input id="orientation" data-pattern="orientation_deg" type="range" min="-360" max="360" step="1">
         </section>
@@ -132,24 +133,26 @@
           <button id="desktop-undo" type="button" class="button quiet" disabled>Undo</button>
         </div>
         <section id="director-pane" class="director-panel" aria-labelledby="director-title">
-          <div class="director-heading"><div><h2 id="director-title">AI Art Director</h2><p class="muted">Describe a mood, palette, motif size or arrangement. Review suggested edits to your current motif selection.</p></div><span id="director-mode" class="small-chip">Local · Rules</span></div>
-          <form id="director-form"><label for="director-prompt" class="visually-hidden">Art direction prompt</label><textarea id="director-prompt" maxlength="400" rows="2" placeholder="Describe a mood, palette or arrangement…"></textarea><button class="button primary" type="submit">Suggest changes</button></form>
+          <div class="director-heading"><div><h2 id="director-title">AI Art Director</h2><p class="muted">Describe the pattern you want. Compose with real snow crystals from the historical library, or refine your current design.</p></div><span id="director-mode" class="small-chip">Local · Rules</span></div>
+          <details class="model-options"><summary>Load a local AI model (optional)</summary>
+          <div class="model-picker" aria-label="Local AI model">
+            <div class="model-picker-intro"><strong>Run AI on your device</strong><span>Library search and composition work immediately. The model helps choose among newly assembled designs using your brief and their visual descriptions.</span></div>
+            <div class="model-picker-controls"><label for="director-model">Choose a model</label><div class="model-picker-inputs"><select id="director-model" aria-describedby="director-model-detail"><option value="light">SmolLM2 135M · recommended</option><option value="recommended">SmolLM2 360M · larger</option></select><button id="director-enable" class="button primary" type="button">Download &amp; enable</button></div></div>
+            <div class="model-picker-details"><span id="director-model-detail">~118 MB GPU or 182 MB CPU, plus runtime.</span><span id="director-ai-status" role="status">Local rules ready.</span></div>
+          </div>
+          </details>
+          <div class="director-intent segment" role="group" aria-label="Art direction mode"><button type="button" data-director-intent="compose" aria-pressed="true">Create from library</button><button type="button" data-director-intent="refine" aria-pressed="false">Refine current</button></div>
+          <form id="director-form"><label for="director-prompt" class="visually-hidden">Art direction prompt</label><textarea id="director-prompt" maxlength="400" rows="2" placeholder="e.g. Three fern-like crystals on indigo, large and airy"></textarea><button id="director-submit" class="button primary" type="submit">Compose pattern</button></form>
           <div class="prompt-examples" role="group" aria-label="Example prompts">
             <button type="button" data-director-prompt="Flurry on a dark blue background, spacious and gently varied">Midnight snowfall</button>
             <button type="button" data-director-prompt="Hero and Sparks, bold motifs with warm gold accents and gentle handmade variation">Hero &amp; sparks</button>
             <button type="button" data-director-prompt="Small geometric square repeat, interleaved colors, regular placement">Geometric print</button>
             <button type="button" data-director-prompt="Ice Garden, botanical clusters in sage green and generous spacing">Ice garden</button>
           </div>
-          <button id="director-find-motifs" class="button secondary" type="button" hidden>Find matching motifs</button>
+          <div class="director-library-actions"><button id="director-find-motifs" class="button secondary" type="button" hidden>Find matching motifs</button><button id="director-browse-all" class="button quiet" type="button">Browse motif library</button></div>
+          <div id="director-library" class="director-library" hidden></div>
           <div id="director-result" class="director-result" aria-live="polite"></div>
           <p id="director-feedback" class="section-feedback"></p>
-          <details class="model-options"><summary>Load a local AI model (optional)</summary>
-          <div class="model-picker" aria-label="Local AI model">
-            <div class="model-picker-intro"><strong>Run AI on your device</strong><span>Suggestions work immediately. The selected model ranks candidate recipes locally when enabled.</span></div>
-            <div class="model-picker-controls"><label for="director-model">Choose a model</label><div class="model-picker-inputs"><select id="director-model" aria-describedby="director-model-detail"><option value="light">SmolLM2 135M · recommended</option><option value="recommended">SmolLM2 360M · larger</option></select><button id="director-enable" class="button primary" type="button">Download &amp; enable</button></div></div>
-            <div class="model-picker-details"><span id="director-model-detail">~118 MB GPU or 182 MB CPU, plus runtime.</span><span id="director-ai-status" role="status">Local rules ready.</span></div>
-          </div>
-          </details>
           <details class="agent-options"><summary>External AI agents</summary>
           <div class="agent-actions"><span>For external AI agents</span><a class="text-action" href="../../public_assets/agent/SKILL.md" download="sekka-pattern-studio-SKILL.md">Download agent skill (.md) ↓</a><a class="text-action" href="../../public_assets/agent/README.md" target="_blank" rel="noopener">Agent guide ↗</a></div>
           </details>
@@ -163,7 +166,7 @@
           </section>
           <section id="safari-panel" class="tab-panel" role="tabpanel" aria-labelledby="safari-tab">
             <div class="panel-intro"><div><h2>Explore variations</h2><p class="muted">Lock settings to keep them in the next set of suggestions.</p></div><button id="safari-refresh" type="button" class="button secondary">Explore again</button></div>
-            <fieldset class="locks"><legend>Keep fixed</legend><label><input type="checkbox" value="layout"> Layout</label><label><input type="checkbox" value="colors"> Palette</label><label><input type="checkbox" value="scale"> Scale</label><label><input type="checkbox" value="density"> Density</label><label><input type="checkbox" value="spacing"> Spacing</label><label><input type="checkbox" value="seed"> Seed</label><label><input type="checkbox" value="template"> Template</label><label><input type="checkbox" value="distribution"> Mixing</label><label><input type="checkbox" value="variation"> Variation</label></fieldset>
+            <fieldset class="locks"><legend>Keep fixed</legend><label><input type="checkbox" value="motifs"> Motifs</label><label><input type="checkbox" value="layout"> Layout</label><label><input type="checkbox" value="colors"> Palette</label><label><input type="checkbox" value="scale"> Scale</label><label><input type="checkbox" value="density"> Density</label><label><input type="checkbox" value="spacing"> Spacing</label><label><input type="checkbox" value="seed"> Seed</label><label><input type="checkbox" value="template"> Template</label><label><input type="checkbox" value="distribution"> Mixing</label><label><input type="checkbox" value="variation"> Variation</label></fieldset>
             <div id="safari-cards" class="pattern-cards five-cards"></div>
           </section>
           <section id="family-panel" class="tab-panel" role="tabpanel" aria-labelledby="family-tab" hidden>

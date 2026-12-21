@@ -248,12 +248,12 @@ export function describeDirectionCandidate(receipt, base, artwork) {
 }
 
 /** A bounded local rules engine. It proposes changes and never applies them. */
-export function analyzeDirection(base, prompt, palettes, locks = []) {
+export function analyzeDirection(base, prompt, palettes, locks = [], { librarySelection = false, libraryShapeExclusion = false } = {}) {
   let text = prompt.trim().toLowerCase();
   const change = { pattern: {} };
   const reasons = [];
   let recognized = false;
-  let recognizedExclusion = false;
+  let recognizedExclusion = librarySelection && libraryShapeExclusion;
   let advice = null;
   const result = (direction = null, guidance = null) => ({ direction, recognized, guidance, advice });
   const match = regex => {
@@ -267,18 +267,19 @@ export function analyzeDirection(base, prompt, palettes, locks = []) {
   const cleanStyle = match(cleanStylePattern);
   const historicalStyle = match(historicalStylePattern);
   if (cleanStyle.positive || cleanStyle.negative || historicalStyle.positive || historicalStyle.negative) {
-    advice = 'Line style is set in Motifs. Choose Clean vector or Historical ink there. These suggestions keep your current artwork and motif selection.';
+    if (!librarySelection) advice = 'Line style is set in Motifs. Choose Clean vector or Historical ink there. These suggestions keep your current artwork and motif selection.';
     // An artwork line-style request must not be interpreted as layout regularity or ink color.
     for (const pattern of [cleanStylePattern, historicalStylePattern]) text = text.replace(new RegExp(pattern.source, 'giu'), ' ');
   }
-  if (/\b(?:replace|swap|substitute) (?:the |current |existing )?(?:snowflakes?|crystals?|motifs?|artwork) (?:with|for)\b|\b(?:photorealistic|photo-realistic|photographic image)\b/.test(text)) {
+  if ((!librarySelection && /\b(?:replace|swap|substitute) (?:the |current |existing )?(?:snowflakes?|crystals?|motifs?|artwork) (?:with|for)\b/.test(text)) || /\b(?:photorealistic|photo-realistic|photographic image)\b/.test(text)) {
     recognized = true;
     return result(null, 'Pattern Studio arranges restored historical snow-crystal drawings. Choose existing motifs in Motifs, or describe a palette and repeat arrangement.');
   }
   const shapeExclusion = mentions(text, /\b(?:triangles?|stars?|starbursts?|rings?|flowers?|petals?|ferns?|branches?|spokes?|(?:triangular|hexagonal|square|geometric|branching|floral|pointed|circular|ornamental) (?:motifs?|crystals?|flakes?|shapes?))\b/);
   if (shapeExclusion.negative) {
     recognized = true;
-    return result(null, 'Motif-shape exclusions require manual selection. Use Motifs to remove unwanted shapes before generating art direction.');
+    if (!librarySelection) return result(null, 'Motif-shape exclusions require manual selection. Use Motifs to remove unwanted shapes before generating art direction.');
+    recognizedExclusion = true;
   }
   const colorRules = [
     [/голуб|лазур|\b(?:light|pale|ice|sky) blue\b/, 'jp_winter_moon_ice'],
