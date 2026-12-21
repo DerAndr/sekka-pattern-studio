@@ -108,7 +108,7 @@ export function libraryDirections(base, prompt, tiles, palettes, locks, attribut
   let primary = analysis.direction?.receipt || neutral;
   const directedColors = requestedColors(prompt, primary.colors);
   if (directedColors && !locks.includes('colors')) primary.colors = directedColors;
-  const explicitCount = /\b(\d{1,2}|one|two|three|four|five|six)\s+(?:[a-z-]+\s+){0,3}(?:motifs?|crystals?|snowflakes?|shapes?)\b/i.exec(prompt)?.[1]?.toLowerCase();
+  const explicitCount = /\b(\d{1,2}|one|two|three|four|five|six)\s+(?:[a-z-]+\s+){0,3}(?:motifs?|crystals?|snowflakes?|flakes?|shapes?|stars?|flowers?|hexagons?)\b/i.exec(prompt)?.[1]?.toLowerCase();
   const number = ({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 })[explicitCount] || Number(explicitCount);
   const count = Math.min(matching.length, 32, number || Math.max(wanted.length, wanted.length === 1 ? 3 : 4));
   const templateSpecified = /\b(?:hero|sparks|centerpiece|centrepiece|flurry|snowfall|drifting snow|clusters?|ice garden|winter garden|kaleidoscope|paired motifs|geometric pair|grid|repeat|square|half.?drop|diagonal|hexagonal (?:layout|repeat)|no rotation|regular|aligned)\b/i.test(poeticBrief) || locks.includes('template');
