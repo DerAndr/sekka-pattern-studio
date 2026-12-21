@@ -1,8 +1,8 @@
 // Worker lifecycle adapted from Celestial Engine Mk.V, MIT, Copyright (c) 2026 Andrey Holz.
 // Upstream: https://github.com/DerAndr/celestial_engine_project/blob/822b6d30131041960db33b1bbe520b03357d4a83/docs/twin/oracle/llm.js
-import { MODEL_INFO, validateSelection } from "./selection.js";
+import { DEFAULT_MODEL_ID, LOCAL_MODELS, MODEL_INFO, localModel, validateSelection } from "./selection.js";
 
-export { MODEL_INFO };
+export { DEFAULT_MODEL_ID, LOCAL_MODELS, MODEL_INFO };
 
 const SELECTION_TIMEOUT_MS = 60000;
 
@@ -24,6 +24,7 @@ export class LocalArtDirector {
 
   get isReady() { return this.#model !== null && this.#worker !== null; }
   get status() { return this.#status; }
+  get modelId() { return this.#model?.modelId ?? null; }
 
   #setStatus(status, reason) {
     this.#status = status;
@@ -87,12 +88,12 @@ export class LocalArtDirector {
     }
     if (message.type === "READY" && pending.kind === "load") {
       const { device, dtype } = message;
-      if (!((device === "webgpu" && dtype === "q4f16") || (device === "wasm" && dtype === "q4"))) {
+      if ((message.modelId ?? DEFAULT_MODEL_ID) !== pending.modelId || !((device === "webgpu" && dtype === "q4f16") || (device === "wasm" && dtype === "q4"))) {
         this.#fail("Unexpected local model configuration");
         return;
       }
-      this.#model = { device, dtype };
-      this.#takePending().resolve({ ...this.#model });
+      this.#model = { modelId: pending.modelId, device, dtype };
+      this.#takePending().resolve({ device, dtype });
       this.#setStatus("ready");
       return;
     }
@@ -106,19 +107,19 @@ export class LocalArtDirector {
     }
   }
 
-  #start(kind, selection) {
+  #start(kind, selection, modelId) {
     const id = ++this.#nextRequestId;
     let resolve;
     let reject;
     const promise = new Promise((accept, decline) => { resolve = accept; reject = decline; });
-    const pending = { id, kind, resolve, reject, promise, selection };
+    const pending = { id, kind, resolve, reject, promise, selection, modelId };
     this.#pending = pending;
     this.#setStatus(kind === "load" ? "loading" : "selecting");
     if (this.#pending !== pending) return promise;
     try {
       this.#ensureWorker();
       this.#worker.postMessage(kind === "load"
-        ? { type: "INIT", requestId: id }
+        ? { type: "INIT", requestId: id, modelId }
         : { type: "SELECT", requestId: id, brief: selection.brief, candidates: selection.candidates });
       if (kind === "select" && this.#pending === pending) {
         pending.timer = setTimeout(() => {
@@ -131,10 +132,15 @@ export class LocalArtDirector {
     return promise;
   }
 
-  async load() {
-    if (this.isReady) return { ...this.#model };
-    if (this.#pending?.kind === "load") return this.#pending.promise;
-    return this.#start("load");
+  async load(modelId = DEFAULT_MODEL_ID) {
+    localModel(modelId);
+    if (this.isReady && this.#model.modelId === modelId) {
+      const { device, dtype } = this.#model;
+      return { device, dtype };
+    }
+    if (this.#pending?.kind === "load" && this.#pending.modelId === modelId) return this.#pending.promise;
+    if (this.#worker || this.#pending) this.#abort("idle");
+    return this.#start("load", undefined, modelId);
   }
 
   async select(options) {

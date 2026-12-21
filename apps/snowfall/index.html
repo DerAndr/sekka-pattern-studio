@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101d35">
+  <title>Snowfall · Sekka</title>
+  <link rel="stylesheet" href="./snowfall.css">
+  <script type="module" src="./snowfall.mjs"></script>
+</head>
+<body data-theme="midnight">
+  <canvas id="scene" aria-label="Animated snow crystals drifting down and settling into snowbanks"></canvas>
+  <header class="top">
+    <a class="back" href="../pattern-studio/">← Pattern Studio</a>
+    <span class="brand" aria-label="Sekka">雪</span>
+  </header>
+  <main class="scene-title">
+    <p class="eyebrow">Sekka Zusetsu</p>
+    <h1>Snowfall</h1>
+    <p class="scene-caption">A quiet winter scene, drawn from historical snow crystals.</p>
+    <p id="status" role="status">Preparing snow crystals…</p>
+  </main>
+  <section class="controls" aria-label="Snowfall controls">
+    <div class="control-row">
+      <button id="pause" type="button" class="primary" disabled>Pause</button>
+      <button id="reset" type="button" disabled>New drift</button>
+      <button id="stir" type="button" disabled>Stir snow</button>
+      <button id="shake-enable" type="button" aria-pressed="false" hidden>Enable shake</button>
+      <button id="music" type="button" aria-pressed="false">Play music</button>
+      <button id="fullscreen" type="button">Full screen</button>
+      <button id="hide-controls" type="button">Hide controls</button>
+    </div>
+    <details id="settings" class="settings">
+      <summary>Scene settings</summary>
+      <div class="setting-grid">
+        <label>Scene <select id="theme"><option value="midnight">Midnight</option><option value="aurora">Northern light</option><option value="twilight">Twilight</option></select></label>
+        <label>Artwork <select id="artwork"><option value="clean">Clean vector</option><option value="historical">Historical ink</option></select></label>
+        <label>Snowfall <output id="density-value">55%</output><input id="density" type="range" min="0.1" max="1" value="0.55" step="0.05"></label>
+        <label>Wind <output id="wind-value">Gentle right</output><input id="wind" type="range" min="-1" max="1" value="0.15" step="0.05"></label>
+        <label>Music volume <output id="volume-value">35%</output><input id="volume" type="range" min="0" max="1" value="0.35" step="0.05"></label>
+      </div>
+      <p id="motion-status" class="notice" role="status" hidden>Enable shake to scatter snowflakes when you move your phone.</p>
+      <p class="notice">Music: Erik Satie, Gymnopédie No. 1 · recording by Teknopazzo · <a href="https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1..ogg" target="_blank" rel="noopener">CC0 source</a>.</p>
+      <p class="notice">Snow crystals from Sekka Zusetsu and related historical works. <a href="../../NOTICE.md" target="_blank" rel="noopener">Source notices</a>.</p>
+    </details>
+  </section>
+  <button id="show-controls" type="button" class="reveal" hidden>Show controls</button>
+  <audio id="soundtrack" preload="none" loop src="../../public_assets/audio/gymnopedie-no-1.mp3"></audio>
+</body>
+</html>

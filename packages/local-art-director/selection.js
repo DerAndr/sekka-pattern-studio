@@ -1,12 +1,39 @@
-export const MODEL_INFO = Object.freeze({
-  label: "SmolLM2-135M-Instruct",
-  repo: "HuggingFaceTB/SmolLM2-135M-Instruct",
-  revision: "12fd25f77366fa6b3b4b768ec3050bf629380bac",
-  license: "Apache-2.0",
-  approxWebgpuDownloadMb: 120,
-  approxWasmDownloadMb: 182,
-  downloadNotice: "First use downloads about 120 MB (WebGPU) or 182 MB (WASM) of model weights, plus runtime files. A WebGPU fallback can download both.",
+export const DEFAULT_MODEL_ID = "light";
+
+export const LOCAL_MODELS = Object.freeze({
+  light: Object.freeze({
+    id: "light",
+    label: "SmolLM2-135M-Instruct",
+    repo: "HuggingFaceTB/SmolLM2-135M-Instruct",
+    revision: "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+    license: "Apache-2.0",
+    description: "Smallest model, lower memory use.",
+    approxWebgpuDownloadMb: 120,
+    approxWasmDownloadMb: 182,
+    downloadNotice: "First use downloads about 120 MB (WebGPU) or 182 MB (WASM) of model weights, plus runtime files. A WebGPU fallback can download both.",
+  }),
+  recommended: Object.freeze({
+    id: "recommended",
+    label: "SmolLM2-360M-Instruct",
+    repo: "HuggingFaceTB/SmolLM2-360M-Instruct",
+    revision: "a10cc1512eabd3dde888204e902eca88bddb4951",
+    license: "Apache-2.0",
+    description: "More capable instruction-following model, larger download.",
+    approxWebgpuDownloadMb: 273,
+    approxWasmDownloadMb: 388,
+    downloadNotice: "First use downloads about 273 MB (WebGPU) or 388 MB (WASM) of model weights, plus runtime files. A WebGPU fallback can download both.",
+  }),
 });
+
+// The original public export and load() default remain the lightweight model.
+export const MODEL_INFO = LOCAL_MODELS[DEFAULT_MODEL_ID];
+
+export function localModel(modelId = DEFAULT_MODEL_ID) {
+  if (typeof modelId !== "string" || !Object.hasOwn(LOCAL_MODELS, modelId)) {
+    throw new TypeError("Unknown local model option");
+  }
+  return LOCAL_MODELS[modelId];
+}
 
 /** Limit model context and keep all possible results within prevalidated candidates. */
 export function validateSelection({ brief, candidates, fallbackId } = {}) {

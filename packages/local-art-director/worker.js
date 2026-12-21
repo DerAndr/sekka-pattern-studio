@@ -1,6 +1,6 @@
 // Model loading adapted from Celestial Engine Mk.V, MIT, Copyright (c) 2026 Andrey Holz.
 // Upstream: https://github.com/DerAndr/celestial_engine_project/blob/822b6d30131041960db33b1bbe520b03357d4a83/docs/twin/oracle/worker.js
-import { MODEL_INFO, validateSelection, candidateTokens, bestCandidate } from "./selection.js";
+import { localModel, validateSelection, candidateTokens, bestCandidate } from "./selection.js";
 
 const TRANSFORMERS_CDN = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js";
 let generator = null;
@@ -16,20 +16,21 @@ async function useWebGpu() {
   }
 }
 
-async function loadModel(report) {
+async function loadModel(modelId, report) {
+  const modelInfo = localModel(modelId);
   report("PROGRESS", { progress: 2, status: "Checking browser acceleration…" });
   let device = await useWebGpu() ? "webgpu" : "wasm";
   let dtype = device === "webgpu" ? "q4f16" : "q4";
 
-  report("PROGRESS", { progress: 5, status: `Loading Transformers.js 4.3.2 (${device}, ${dtype})…` });
+  report("PROGRESS", { progress: 5, status: `Loading ${modelInfo.label} (${device}, ${dtype})…` });
   const { pipeline, env } = await import(TRANSFORMERS_CDN);
   env.allowLocalModels = false;
   if (env.backends?.onnx?.wasm) env.backends.onnx.wasm.simd = true;
 
   const initialize = async () => {
     const files = new Map();
-    return pipeline("text-generation", MODEL_INFO.repo, {
-      revision: MODEL_INFO.revision,
+    return pipeline("text-generation", modelInfo.repo, {
+      revision: modelInfo.revision,
       device,
       dtype,
       progress_callback: (event) => {
@@ -39,7 +40,7 @@ async function loadModel(report) {
           let total = 0;
           for (const file of files.values()) { loaded += file.loaded; total += file.total; }
           const progress = total ? Math.min(99, Math.round(100 * loaded / total)) : 5;
-          report("PROGRESS", { progress, status: `Downloading ${device} model files (${(loaded / 1000000).toFixed(1)} MB loaded)…` });
+          report("PROGRESS", { progress, status: `Downloading ${modelInfo.label} ${device} files (${(loaded / 1000000).toFixed(1)} MB loaded)…` });
         } else if (event.status === "ready") {
           report("PROGRESS", { progress: 99, status: `Preparing ${device} execution graph…` });
         }
@@ -53,11 +54,11 @@ async function loadModel(report) {
     if (device !== "webgpu") throw error;
     device = "wasm";
     dtype = "q4";
-    report("PROGRESS", { progress: 5, status: "WebGPU failed. Loading WASM model weights (about 182 MB)…" });
+    report("PROGRESS", { progress: 5, status: `WebGPU failed. Loading ${modelInfo.label} WASM weights (about ${modelInfo.approxWasmDownloadMb} MB)…` });
     generator = await initialize();
   }
-  report("PROGRESS", { progress: 100, status: "Local model ready" });
-  report("READY", { device, dtype });
+  report("PROGRESS", { progress: 100, status: `${modelInfo.label} ready` });
+  report("READY", { modelId: modelInfo.id, device, dtype });
 }
 
 async function selectCandidate(message, report) {
@@ -67,7 +68,7 @@ async function selectCandidate(message, report) {
   const scores = [];
   for (const candidate of candidates) {
     const messages = [
-      { role: "system", content: "Judge how well the design matches the brief. Answer yes or no." },
+      { role: "system", content: "Review this textile pattern for the requested template, colors, layout, motif size, spacing and variation. Lower density and larger gaps are more spacious; smaller scale means smaller motifs. Answer yes if the design fits the brief, or no if it conflicts. Answer only yes or no." },
       { role: "user", content: "Brief: " + brief + "\nDesign: " + candidate.summary + "\nDoes the design match the brief?" },
     ];
     const prompt = tokenizer.apply_chat_template(messages, { tokenize: false, add_generation_prompt: true }) + "Match:";
@@ -90,7 +91,7 @@ self.addEventListener("message", async ({ data }) => {
   }
   busy = true;
   try {
-    if (type === "INIT" && !generator) await loadModel(report);
+    if (type === "INIT" && !generator) await loadModel(data.modelId, report);
     else if (type === "SELECT") await selectCandidate(data, report);
     else throw new Error("Local model is already loaded");
   } catch (error) {

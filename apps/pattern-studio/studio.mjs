@@ -1,12 +1,13 @@
 import { COMPOSER_VERSION, SUPPORTED_DISTRIBUTIONS, SUPPORTED_TEMPLATES, SUPPORTED_LAYOUTS, composePatternSvg } from '../../packages/pattern-composer/index.js';
 import { validateIndex, collectionAttribution, checkCollectionReceipt, VerifiedAssetCache, artworkForStyle, motifForReference, referenceForStyle, artworkStyle } from './collection.mjs';
-import { createReceipt, paletteColors, propose, safari, family, direct, changedFields, encodeRemix, decodeRemix } from './creative.mjs';
+import { createReceipt, paletteColors, propose, safari, family, analyzeDirection, changedFields, encodeRemix, decodeRemix } from './creative.mjs';
 import { availablePresets, presetReceipt } from './presets.mjs';
+import { localModel } from '../../packages/local-art-director/selection.js';
 
 const CROP = new URL('../../public_assets/crops/crops_110/', import.meta.url);
 const LEGACY_STEMS = ['110_r3_c1', '110_r3_c2'];
 const HISTORY_KEY = 'sekka-studio-demo-history-v1';
-const AI_NOTICE = 'SmolLM2-135M (Apache-2.0) · ~120 MB GPU or 182 MB CPU, plus runtime; GPU fallback may download both.';
+const AI_NOTICE = 'Local rules are ready. Enable the selected model to rank suggestions in this browser.';
 const $ = id => document.getElementById(id);
 const copy = value => structuredClone(value);
 const pretty = value => value.replaceAll('_', ' ').replace('halfdrop', 'half-drop');
@@ -57,6 +58,7 @@ let directorJob = 0;
 let localSelector;
 let aiEnabled = false;
 let aiLoadJob = 0;
+let aiReadyDetails = '';
 
 function status(message = '', error = false) {
   $('status').textContent = message;
@@ -661,21 +663,45 @@ const MODEL_FALLBACK_MESSAGES = {
   timeout: 'Local ranking timed out. Using rules.',
 };
 
+function selectedLocalModel() {
+  return localModel($('director-model')?.value || undefined);
+}
+
+function updateModelDetail() {
+  const model = selectedLocalModel();
+  const detail = $('director-model-detail');
+  if (detail) detail.textContent = `${model.description} ${model.downloadNotice} ${model.license}.`;
+}
+
+function disableLocalAi(message = AI_NOTICE) {
+  aiEnabled = false;
+  aiReadyDetails = '';
+  aiLoadJob += 1;
+  directorJob += 1;
+  localSelector?.unload();
+  clearContent($('director-result'));
+  $('director-enable').textContent = 'Download & enable';
+  displayAiStatus(message);
+}
+
+function changeLocalModel() {
+  updateModelDetail();
+  const message = `${selectedLocalModel().label} selected. Enable local AI to load it. Rules are ready.`;
+  if (aiEnabled) disableLocalAi(message);
+  else displayAiStatus(message);
+}
+
 async function toggleLocalAi() {
   if (aiEnabled) {
-    aiEnabled = false;
-    aiLoadJob += 1;
-    directorJob += 1;
-    localSelector?.unload();
-    clearContent($('director-result'));
-    $('director-enable').textContent = 'Enable local AI';
-    displayAiStatus(AI_NOTICE);
+    disableLocalAi();
     return;
   }
+  const model = selectedLocalModel();
   aiEnabled = true;
+  aiReadyDetails = '';
   const loadJob = ++aiLoadJob;
   $('director-enable').textContent = 'Unload local AI';
-  displayAiStatus('Initializing optional local model…');
+  displayAiStatus(`Initializing ${model.label}. Rules remain available…`);
   try {
     if (!localSelector) {
       const { LocalArtDirector } = await import('../../packages/local-art-director/index.js');
@@ -683,27 +709,67 @@ async function toggleLocalAi() {
       localSelector = new LocalArtDirector({
         onStatus: event => {
           if (!aiEnabled) return;
-          if (event.status === 'ready') displayAiStatus('Ready · ranks existing suggestions in this browser', true);
-          else if (event.status === 'selecting') displayAiStatus('Ranking recipe candidates locally…', true);
+          const label = selectedLocalModel().label;
+          if (event.status === 'ready') displayAiStatus(aiReadyDetails || `${label} ready · ranks existing suggestions in this browser`, true);
+          else if (event.status === 'selecting') displayAiStatus(`${label} · Ranking recipe candidates locally…`, true);
           else if (event.status === 'rules') displayAiStatus(MODEL_FALLBACK_MESSAGES[event.reason] || 'Local model unavailable · using rules');
         },
         onProgress: (percent, message) => { if (aiEnabled) displayAiStatus(`${Math.round(percent)}% · ${message}`); },
-        onError: message => { if (aiEnabled) displayAiStatus(`Local model unavailable · ${message}`); },
+        onError: message => {
+          if (!aiEnabled) return;
+          aiEnabled = false;
+          aiReadyDetails = '';
+          aiLoadJob += 1;
+          $('director-enable').textContent = 'Download & enable';
+          displayAiStatus(`${selectedLocalModel().label} unavailable · ${message}`);
+        },
       });
     }
-    const info = await localSelector.load();
-    if (loadJob === aiLoadJob && aiEnabled) displayAiStatus(`Ready · ${info.device.toUpperCase()} (${info.dtype})`, true);
+    const info = await localSelector.load(model.id);
+    if (loadJob === aiLoadJob && aiEnabled) {
+      aiReadyDetails = `Ready · ${model.label} · ${info.device.toUpperCase()} (${info.dtype})`;
+      displayAiStatus(aiReadyDetails, true);
+    }
   } catch (error) {
     if (loadJob !== aiLoadJob || !aiEnabled) return;
     aiEnabled = false;
-    $('director-enable').textContent = 'Enable local AI';
-    displayAiStatus(`Local model unavailable · ${error.message}`);
+    aiReadyDetails = '';
+    $('director-enable').textContent = 'Download & enable';
+    displayAiStatus(`${model.label} unavailable · ${error.message}`);
   }
+}
+
+function describeColor(hex) {
+  const [red, green, blue] = hex.slice(1).match(/.{2}/g).map(channel => parseInt(channel, 16));
+  const max = Math.max(red, green, blue);
+  const min = Math.min(red, green, blue);
+  const lightness = (max + min) / 2;
+  const tone = lightness < 85 ? 'dark' : lightness > 185 ? 'light' : 'medium';
+  if (max - min < 20) return `${tone} neutral`;
+  const hue = 60 * (max === red ? (green - blue) / (max - min)
+    : max === green ? 2 + (blue - red) / (max - min) : 4 + (red - green) / (max - min));
+  const hueName = ['red', 'gold', 'green', 'teal', 'blue', 'purple'][Math.round((hue + 360) % 360 / 60) % 6];
+  return `${tone} ${hueName}`;
 }
 
 function candidateSummary(receipt) {
   const p = receipt.pattern;
-  return `${palettes[selectedPalette(receipt)]?.label || 'Custom colors'}, ${TEMPLATE_INFO[patternValue(receipt, 'template')].title}, ${pretty(p.layout)}, ${patternValue(receipt, 'distribution')} mix, scale ${p.scale}, density ${p.density}, spacing ${p.spacing}, variation ${p.placement_jitter}, rotation ${p.rotation_jitter_deg}, scale jitter ${patternValue(receipt, 'scale_jitter')}, seed ${receipt.seed}`.slice(0, 200);
+  const template = patternValue(receipt, 'template');
+  const templateName = TEMPLATE_INFO[template].title;
+  const style = styleLabel(artworkStyle(receipt.motifs, byId));
+  const background = describeColor(receipt.colors.background);
+  const inks = [...new Set(receipt.colors.figures.map(describeColor))].slice(0, 3).join('/');
+  const sizeJitter = patternValue(receipt, 'scale_jitter');
+  const variation = p.placement_jitter === 0 && p.rotation_jitter_deg === 0 && sizeJitter === 0
+    ? 'regular placement' : p.placement_jitter <= 0.2 && p.rotation_jitter_deg <= 10 && sizeJitter <= 0.15
+      ? 'gentle variation' : 'varied placement';
+  return [
+    template === 'grid' ? templateName : `${templateName} ${patternValue(receipt, 'template_intensity')}`,
+    `${background} background, ${inks} ink`,
+    `${pretty(p.layout)} ${patternValue(receipt, 'distribution')}`,
+    `${variation}, density ${p.density}, gap ${p.spacing}, motif scale ${p.scale}`,
+    `${receipt.motifs.length} ${style} motifs`,
+  ].join('; ').slice(0, 200);
 }
 
 async function renderDirection(event) {
@@ -713,9 +779,11 @@ async function renderDirection(event) {
   clearContent($('director-result'));
   const locks = activeLocks();
   const brief = $('director-prompt').value.trim();
-  const direction = direct(current, brief, palettes, locks);
-  if (!brief || (!direction && !localSelector?.isReady)) {
-    $('director-result').append(element('p', 'muted', 'Try a color, layout, motif scale, spacing or mood such as “quiet indigo” or “small geometric repeat”. Existing locks may prevent some changes.'));
+  const { direction, recognized, guidance } = analyzeDirection(current, brief, palettes, locks);
+  if (!brief || guidance || (!direction && (recognized || !localSelector?.isReady))) {
+    const message = guidance || (recognized ? 'No changes for this direction with the current settings and locks.'
+      : 'Try a color, layout, motif scale, spacing or mood such as “quiet indigo” or “small geometric repeat”. Existing locks may prevent some changes.');
+    $('director-result').append(element('p', 'muted', message));
     return;
   }
   const primary = direction?.receipt;
@@ -749,10 +817,11 @@ async function renderDirection(event) {
   }
   if (job !== directorJob || sourceRevision !== revision) return;
   clearContent($('director-result'));
+  if (!direction) $('director-result').append(element('p', 'muted', 'No specific art-direction rule matched. These are exploratory variations of the current design.'));
   if (choice?.mode === 'local-ai' && candidates.some(item => item.id === choice.id)) {
     candidates.sort((a, b) => Number(b.id === choice.id) - Number(a.id === choice.id));
     $('director-result').append(element('p', 'muted', 'Local AI selected a preferred recipe. Review these variants before applying.'));
-  } else if (aiEnabled && choice?.mode === 'rules') {
+  } else if (choice?.mode === 'rules') {
     $('director-result').append(element('p', 'muted', choice.reason === 'ambiguous' ? 'AI uncertain — choose a proposed variation.' : 'Local ranking unavailable; showing rules-based suggestions.'));
   }
   for (const item of candidates) {
@@ -761,7 +830,9 @@ async function renderDirection(event) {
       subtitle: changeSummary(current, item.receipt),
       onApply: () => {
         if (sourceRevision !== revision) { status('The pattern has changed. Generate fresh art direction.', true); return; }
-        commit(item.receipt, { message: 'Applied art direction.' });
+        if (commit(item.receipt, { message: 'Applied art direction.' }) && matchMedia('(max-width: 740px)').matches) {
+          $('preview-stage').scrollIntoView({ block: 'start' });
+        }
       },
     }));
   }
@@ -864,7 +935,13 @@ function addListeners() {
   for (const lock of document.querySelectorAll('.locks input')) lock.addEventListener('change', () => { directorJob += 1; clearContent($('director-result')); renderSafari(); });
   $('safari-refresh').addEventListener('click', () => { batch += 1; renderSafari(); });
   $('director-form').addEventListener('submit', renderDirection);
+  for (const button of document.querySelectorAll('[data-director-prompt]')) button.addEventListener('click', () => {
+    $('director-prompt').value = button.dataset.directorPrompt;
+    $('director-form').requestSubmit();
+  });
   $('director-enable').addEventListener('click', toggleLocalAi);
+  $('director-model')?.addEventListener('change', changeLocalModel);
+  updateModelDetail();
   $('save-history').addEventListener('click', saveHistory);
   $('save-history-secondary').addEventListener('click', saveHistory);
   $('export-tile').addEventListener('click', () => exportSvg('tile'));

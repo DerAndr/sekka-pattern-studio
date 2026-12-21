@@ -35,6 +35,14 @@ Record: https://ndlsearch.ndl.go.jp/books/R100000039-I1754701
 Source reuse terms: PDM
 Institution guidance: https://www.ndl.go.jp/en/use/reproduction
 
+## Snowfall soundtrack
+
+Erik Satie, Gymnopédie No. 1, recording by Teknopazzo, CC0 1.0. See [audio source notice](public_assets/audio/NOTICE.md).
+
 ## Local art director
 
 The local art director includes an [MIT license](packages/local-art-director/LICENSE).
+
+Optional models are SmolLM2-135M-Instruct and SmolLM2-360M-Instruct (Apache-2.0), downloaded from pinned Hugging Face revisions after an explicit user action.
+- [Light model](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/tree/12fd25f77366fa6b3b4b768ec3050bf629380bac)
+- [Recommended model](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct/tree/a10cc1512eabd3dde888204e902eca88bddb4951)
