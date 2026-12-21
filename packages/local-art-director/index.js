@@ -1,6 +1,7 @@
 // Worker lifecycle adapted from Celestial Engine Mk.V, MIT, Copyright (c) 2026 Andrey Holz.
 // Upstream: https://github.com/DerAndr/celestial_engine_project/blob/822b6d30131041960db33b1bbe520b03357d4a83/docs/twin/oracle/llm.js
-import { DEFAULT_MODEL_ID, LOCAL_MODELS, MODEL_INFO, localModel, validateSelection } from "./selection.js?v=20261221b";
+import { DEFAULT_MODEL_ID, LOCAL_MODELS, MODEL_INFO, localModel, validateSelection } from "./selection.js?v=20261222d";
+import { parsePlan, validatePlannerFiles, validatePlanBrief } from "./planner.js?v=20261222d";
 
 export { DEFAULT_MODEL_ID, LOCAL_MODELS, MODEL_INFO };
 
@@ -15,7 +16,7 @@ export class LocalArtDirector {
   #status = "idle";
 
   constructor({ onStatus = () => {}, onProgress = () => {}, onError = () => {},
-    workerFactory = () => new Worker(new URL("./worker.js?v=20261221b", import.meta.url), { type: "module" }) } = {}) {
+    workerFactory = () => new Worker(new URL("./worker.js?v=20261222d", import.meta.url), { type: "module" }) } = {}) {
     this.onStatus = onStatus;
     this.onProgress = onProgress;
     this.onError = onError;
@@ -69,6 +70,7 @@ export class LocalArtDirector {
     this.#terminateWorker();
     if (pending?.kind === "load") pending.reject(new Error(message));
     if (pending?.kind === "select") pending.resolve(this.#fallback(pending.selection, reason));
+    if (pending?.kind === "plan") pending.resolve({ plan: null, mode: "rules", reason });
     this.#setStatus("rules", reason);
     this.onError(message);
   }
@@ -105,9 +107,15 @@ export class LocalArtDirector {
       pending.resolve(valid ? { id, mode: "local-ai" } : this.#fallback(pending.selection, reason));
       this.#setStatus(valid ? "ready" : "rules", valid ? undefined : reason);
     }
+    if (message.type === "DONE" && pending.kind === "plan") {
+      const plan = parsePlan(message.text);
+      this.#takePending();
+      pending.resolve(plan ? { plan, mode: "local-ai" } : { plan: null, mode: "rules", reason: "invalid-response" });
+      this.#setStatus(plan ? "ready" : "rules", plan ? undefined : "invalid-response");
+    }
   }
 
-  #start(kind, selection, modelId) {
+  #start(kind, selection, modelId, files = null) {
     const id = ++this.#nextRequestId;
     let resolve;
     let reject;
@@ -119,9 +127,10 @@ export class LocalArtDirector {
     try {
       this.#ensureWorker();
       this.#worker.postMessage(kind === "load"
-        ? { type: "INIT", requestId: id, modelId }
-        : { type: "SELECT", requestId: id, brief: selection.brief, candidates: selection.candidates });
-      if (kind === "select" && this.#pending === pending) {
+        ? { type: "INIT", requestId: id, modelId, ...(files ? { files } : {}) }
+        : kind === "plan" ? { type: "PLAN", requestId: id, brief: selection.brief }
+          : { type: "SELECT", requestId: id, brief: selection.brief, candidates: selection.candidates });
+      if (kind !== "load" && this.#pending === pending) {
         pending.timer = setTimeout(() => {
           if (this.#pending === pending) this.#fail("Local selection timed out", "timeout");
         }, SELECTION_TIMEOUT_MS);
@@ -132,15 +141,16 @@ export class LocalArtDirector {
     return promise;
   }
 
-  async load(modelId = DEFAULT_MODEL_ID) {
-    localModel(modelId);
+  async load(modelId = DEFAULT_MODEL_ID, files = null) {
+    const model = localModel(modelId);
+    if (model.localFiles) validatePlannerFiles(files);
     if (this.isReady && this.#model.modelId === modelId) {
       const { device, dtype } = this.#model;
       return { device, dtype };
     }
     if (this.#pending?.kind === "load" && this.#pending.modelId === modelId) return this.#pending.promise;
     if (this.#worker || this.#pending) this.#abort("idle");
-    return this.#start("load", undefined, modelId);
+    return this.#start("load", undefined, modelId, model.localFiles ? files : null);
   }
 
   async select(options) {
@@ -151,6 +161,13 @@ export class LocalArtDirector {
       return this.#fallback(selection, "not-ready");
     }
     return this.#start("select", selection);
+  }
+
+  async plan(brief) {
+    const request = { brief: validatePlanBrief(brief) };
+    if (this.#pending) return { plan: null, mode: "rules", reason: "busy" };
+    if (!this.isReady || !localModel(this.modelId).planner) return { plan: null, mode: "rules", reason: "not-ready" };
+    return this.#start("plan", request);
   }
 
   #abort(status, reason) {

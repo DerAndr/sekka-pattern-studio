@@ -6,8 +6,8 @@
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#f6f3eb">
   <title>Pattern Studio · Sekka Zusetsu</title>
-  <link rel="stylesheet" href="./styles.css?v=20261222a">
-  <script type="module" src="./studio.mjs?v=20261222b"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261222d">
+  <script type="module" src="./studio.mjs?v=20261222d"></script>
 </head>
 <body>
   <header class="topbar">
@@ -136,18 +136,22 @@
           <div class="director-heading"><div><h2 id="director-title">AI Art Director</h2><p class="muted">Describe the pattern you want. Compose with real snow crystals from the historical library, or refine your current design.</p></div><span id="director-mode" class="small-chip">Local · Rules</span></div>
           <details class="model-options"><summary>Load a local AI model (optional)</summary>
           <div class="model-picker" aria-label="Local AI model">
-            <div class="model-picker-intro"><strong>Run AI on your device</strong><span>Library search and composition work immediately. The model helps choose among newly assembled designs using your brief and their visual descriptions.</span></div>
-            <div class="model-picker-controls"><label for="director-model">Choose a model</label><div class="model-picker-inputs"><select id="director-model" aria-describedby="director-model-detail"><option value="light">SmolLM2 135M · recommended</option><option value="recommended">SmolLM2 360M · larger</option></select><button id="director-enable" class="button primary" type="button">Download &amp; enable</button></div></div>
-            <div class="model-picker-details"><span id="director-model-detail">~118 MB GPU or 182 MB CPU, plus runtime.</span><span id="director-ai-status" role="status">Local rules ready.</span></div>
+            <div class="model-picker-intro"><strong>Run AI on your device</strong><span>Sekka Planner was trained to turn a design brief into a new composition using motifs in the historical collection. The model downloads only when you enable it. Your prompts stay in your browser.</span></div>
+            <div class="model-picker-controls"><label for="director-model">Choose a model</label><div class="model-picker-inputs"><select id="director-model" aria-describedby="director-model-detail"><option value="planner">Sekka Planner 135M · recommended</option><option value="light">SmolLM2 135M · recipe ranking</option><option value="recommended">SmolLM2 360M · recipe ranking</option><option value="planner-local">Sekka Planner 135M · local folder</option></select><button id="director-enable" class="button primary" type="button">Download &amp; enable</button></div></div>
+            <label id="planner-files-group" hidden>Choose the exported planner model folder<input id="planner-files" type="file" webkitdirectory multiple></label>
+            <div class="model-picker-details"><span id="director-model-detail">179 MB from Hugging Face on first enable.</span><a id="planner-model-card" href="https://huggingface.co/AndrHolz/sekka-planner-135m-onnx" target="_blank" rel="noopener">Model card &amp; license ↗</a><span id="director-ai-status" role="status">Local rules ready.</span></div>
           </div>
           </details>
           <div class="director-intent segment" role="group" aria-label="Art direction mode"><button type="button" data-director-intent="compose" aria-pressed="true">Create from library</button><button type="button" data-director-intent="refine" aria-pressed="false">Refine current</button></div>
           <form id="director-form"><label for="director-prompt" class="visually-hidden">Art direction prompt</label><textarea id="director-prompt" maxlength="400" rows="2" placeholder="e.g. Three fern-like crystals on indigo, large and airy"></textarea><button id="director-submit" class="button primary" type="submit">Compose pattern</button></form>
           <div class="prompt-examples" role="group" aria-label="Example prompts">
-            <button type="button" data-director-prompt="Flurry on a dark blue background, spacious and gently varied">Midnight snowfall</button>
-            <button type="button" data-director-prompt="Hero and Sparks, bold motifs with warm gold accents and gentle handmade variation">Hero &amp; sparks</button>
-            <button type="button" data-director-prompt="Small geometric square repeat, interleaved colors, regular placement">Geometric print</button>
-            <button type="button" data-director-prompt="Ice Garden, botanical clusters in sage green and generous spacing">Ice garden</button>
+            <p class="prompt-guide">Try a brief about atmosphere, a motif family, color, size or placement.</p>
+            <button type="button" data-director-prompt="Like a hush falling over a frozen pond, barely touching"><strong>Quiet snowfall</strong><span>Like a hush falling over a frozen pond, barely touching.</span></button>
+            <button type="button" data-director-prompt="Five fern-like crystals on indigo, large and airy"><strong>Specific motifs</strong><span>Five fern-like crystals on indigo, large and airy.</span></button>
+            <button type="button" data-director-prompt="Spare geometry on ivory paper inspired by a Japanese woodblock"><strong>Historical print</strong><span>Spare geometry on ivory paper inspired by a Japanese woodblock.</span></button>
+            <button type="button" data-director-prompt="Hero and Sparks, bold motifs with warm gold accents and gentle handmade variation"><strong>Hero &amp; sparks</strong><span>Bold Hero and Sparks motifs with warm gold and gentle handmade variation.</span></button>
+            <button type="button" data-director-prompt="Ice Garden, botanical clusters in sage green and generous spacing"><strong>Ice garden</strong><span>Botanical clusters in sage green with generous spacing.</span></button>
+            <button type="button" data-director-prompt="Small geometric square repeat, interleaved colors, regular placement"><strong>Geometric print</strong><span>Small geometric square repeat, interleaved colors, regular placement.</span></button>
           </div>
           <div class="director-library-actions"><button id="director-find-motifs" class="button secondary" type="button" hidden>Find matching motifs</button><button id="director-browse-all" class="button quiet" type="button">Browse motif library</button></div>
           <div id="director-library" class="director-library" hidden></div>

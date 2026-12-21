@@ -1129,9 +1129,13 @@ dialog>label {
 .director-heading h2 { font-size:clamp(22px,2.1vw,27px); color:var(--accent); }
 .director-heading { margin-bottom:10px; }
 .director-ai #director-enable { min-height:34px; padding:7px 12px; }
-.prompt-examples { display:flex; flex-wrap:wrap; gap:6px; margin:9px 0 5px; }
-.prompt-examples button { min-height:32px; border:1px solid #c6d4cc; padding:5px 10px; border-radius:20px; font-size:12px; background:white; color:#315158; font-weight:550; }
+.prompt-examples { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:9px 0 8px; }
+.prompt-guide { grid-column:1/-1; margin:0 0 2px; font-size:12px; color:var(--muted); }
+.prompt-examples button { min-height:44px; display:flex; flex-direction:column; gap:3px; align-items:flex-start; text-align:left; border:1px solid #c6d4cc; padding:8px 10px; border-radius:8px; font-size:12px; line-height:1.35; background:white; color:#315158; }
+.prompt-examples button strong { font-size:12px; }
+.prompt-examples button span { color:var(--muted); }
 .prompt-examples button:hover { background:var(--accent-soft); border-color:#8faeab; }
+@media (max-width:430px) { .prompt-examples { grid-template-columns:minmax(0,1fr); } }
 .director-ai .muted { color:#565e55; }
 @media (max-width:740px) {
   .prompt-examples button, .director-ai #director-enable { min-height:44px; }

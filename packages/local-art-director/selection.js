@@ -1,6 +1,17 @@
 export const DEFAULT_MODEL_ID = "light";
 
 export const LOCAL_MODELS = Object.freeze({
+  planner: Object.freeze({
+    id: "planner",
+    label: "Sekka Planner 135M",
+    repo: "AndrHolz/sekka-planner-135m-onnx",
+    revision: "df0e9813839c2185d96453d8e33cf61e0149e2a7",
+    planner: true,
+    modelWeightBytes: 175739793,
+    license: "Apache-2.0",
+    description: "Specialist model trained to compose new patterns from a brief.",
+    downloadNotice: "179 MB from Hugging Face on first enable, plus runtime files; runs locally and can be reused from the browser cache.",
+  }),
   light: Object.freeze({
     id: "light",
     label: "SmolLM2-135M-Instruct",
@@ -22,6 +33,16 @@ export const LOCAL_MODELS = Object.freeze({
     approxWebgpuDownloadMb: 273,
     approxWasmDownloadMb: 388,
     downloadNotice: "First use downloads about 273 MB (WebGPU) or 388 MB (WASM) of model weights, plus runtime files. A WebGPU fallback can download both.",
+  }),
+  "planner-local": Object.freeze({
+    id: "planner-local",
+    label: "Sekka Planner 135M · local folder",
+    repo: "sekka-planner",
+    planner: true,
+    localFiles: true,
+    license: "Apache-2.0 base model",
+    description: "Optional specialized pattern planner.",
+    downloadNotice: "Choose an exported Q4 ONNX model folder. Model weights stay on this device.",
   }),
 });
 

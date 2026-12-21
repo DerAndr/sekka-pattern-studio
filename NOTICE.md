@@ -51,6 +51,7 @@ Erik Satie, Gymnopédie No. 1, recording by Teknopazzo, CC0 1.0. See [audio sour
 
 The local art director includes an [MIT license](packages/local-art-director/LICENSE).
 
-Optional models are SmolLM2-135M-Instruct and SmolLM2-360M-Instruct (Apache-2.0), downloaded from pinned Hugging Face revisions after an explicit user action.
+Optional models are Sekka Planner 135M, SmolLM2-135M-Instruct, and SmolLM2-360M-Instruct (Apache-2.0), downloaded from pinned Hugging Face revisions after an explicit user action. The specialist planner is a LoRA fine-tune of SmolLM2-135M-Instruct, merged and exported to Q4 ONNX.
+- [Sekka Planner](https://huggingface.co/AndrHolz/sekka-planner-135m-onnx/tree/df0e9813839c2185d96453d8e33cf61e0149e2a7)
 - [Light model](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/tree/12fd25f77366fa6b3b4b768ec3050bf629380bac)
-- [Recommended model](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct/tree/a10cc1512eabd3dde888204e902eca88bddb4951)
+- [Larger ranking model](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct/tree/a10cc1512eabd3dde888204e902eca88bddb4951)

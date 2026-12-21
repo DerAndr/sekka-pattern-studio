@@ -1,6 +1,7 @@
 import { analyzeDirection, createReceipt, paletteColors, propose, describeColor } from './creative.mjs?v=20261222a';
 import { artworkStyle, referenceForStyle } from './collection.mjs';
 import { facetsForBrief, motifFacets } from './motif-morphology.mjs?v=20261222b';
+import { PLAN_FIELDS, parsePlan } from '../../packages/local-art-director/planner.js?v=20261222d';
 
 const hash = text => Array.from(text).reduce((seed, char) => Math.imul(seed ^ char.codePointAt(0), 16777619) >>> 0, 2166136261);
 const lockedPattern = (base, locks) => Object.fromEntries(locks.filter(key => key in base.pattern).map(key => [key, base.pattern[key]]));
@@ -62,11 +63,13 @@ function chooseMotifs(pool, wanted, count, seed, variant) {
 /** Search real collection records and create fresh, bounded compositions.
  * The small language model can compare the generated recipes after rendering.
  */
-export function libraryDirections(base, prompt, tiles, palettes, locks, attributionFor, release, generation = 0) {
+export function libraryDirections(base, prompt, tiles, palettes, locks, attributionFor, release, generation = 0, modelPlan = null) {
+  const plan = modelPlan && parsePlan(Object.keys(PLAN_FIELDS).map(field => modelPlan[field]).join(' '));
   const shapeBrief = prompt.replace(cleanLines, ' ').replace(historicalLines, ' ');
   const { wanted, excluded } = facetsForBrief(shapeBrief);
   if (!wanted.length && /\b(?:botanical|garden|bouquet|leaves|leafy)\b/i.test(prompt) && !excluded.includes('floral')) wanted.push('floral');
   if (!wanted.length && /\b(?:delicate|lacework|filigree|jewelled|brooch)\b/i.test(prompt) && !excluded.includes('ornamental')) wanted.push('ornamental');
+  if (!wanted.length && plan && !excluded.includes(plan.shape)) wanted.push(plan.shape);
   const pool = tiles.filter(tile => !excluded.some(facet => motifFacets(tile.id).includes(facet)));
   const matching = pool.filter(tile => !wanted.length || wanted.some(facet => motifFacets(tile.id).includes(facet)));
   const keepMotifs = locks.includes('motifs') || /\b(?:keep|reuse|retain|use) (?:my |the |these |current |selected |existing )+(?:motifs|crystals|snowflakes|selection)\b/i.test(prompt);
@@ -102,7 +105,7 @@ export function libraryDirections(base, prompt, tiles, palettes, locks, attribut
   ].filter(Boolean).join(' ');
   const analysis = analyzeDirection(neutral, poeticBrief, palettes, locks, { librarySelection: true, libraryShapeExclusion: excluded.length > 0 });
   if (analysis.guidance) return { candidates: [], matching, wanted, excluded, guidance: analysis.guidance };
-  const primary = analysis.direction?.receipt || neutral;
+  let primary = analysis.direction?.receipt || neutral;
   const directedColors = requestedColors(prompt, primary.colors);
   if (directedColors && !locks.includes('colors')) primary.colors = directedColors;
   const explicitCount = /\b(\d{1,2}|one|two|three|four|five|six)\s+(?:[a-z-]+\s+){0,3}(?:motifs?|crystals?|snowflakes?|shapes?)\b/i.exec(prompt)?.[1]?.toLowerCase();
@@ -114,10 +117,38 @@ export function libraryDirections(base, prompt, tiles, palettes, locks, attribut
       : ['flurry', 'grid', 'hero_sparks'];
   const colorWasSpecified = !!directedColors || JSON.stringify(primary.colors) !== JSON.stringify(neutral.colors) ||
     /\b(?:indigo|navy|blue|red|pink|gold|green|sage|white|black|mono|teal|plum|purple|dark|night|ink|mist|earth|tea|color|colour|palette)\b/i.test(prompt);
+  let plannedSize = analysis.direction?.sizeIntent ?? null;
+  let plannedSpacing = analysis.direction?.spacingIntent ?? null;
+  if (plan) {
+    const p = primary.pattern;
+    const pattern = {};
+    if (!templateSpecified) pattern.template = ({ grid: 'grid', hero: 'hero_sparks', flurry: 'flurry', garden: 'ice_garden', pair: 'kaleidoscope' })[plan.template];
+    if (!plannedSpacing && !/\b(?:moderate|balanced|even) (?:spacing|gaps)\b/i.test(prompt)) {
+      if (plan.spacing === 'airy') { pattern.density = 0.72; pattern.spacing = 44; plannedSpacing = 'open'; }
+      if (plan.spacing === 'dense') { pattern.density = 1.35; pattern.spacing = 16; plannedSpacing = 'dense'; }
+    }
+    const density = locks.includes('density') ? p.density : pattern.density ?? p.density;
+    const explicitMedium = /\b(?:medium|moderate|mid-sized) (?:motifs?|crystals?|snowflakes?)\b/i.test(prompt);
+    if (!plannedSize && !explicitMedium) {
+      pattern.scale = ({ small: 0.63, medium: 0.9, large: 1.25 })[plan.size] * density;
+      plannedSize = plan.size === 'medium' ? null : plan.size;
+    } else if (pattern.density !== undefined) pattern.scale = p.scale * density / p.density;
+    if (!/\b(?:regular|aligned|random|randomness|jitter|variation|varied|organic|irregular|rotation)\b|hand.?made|hand.?print/i.test(prompt)) {
+      Object.assign(pattern, ({
+        regular: { placement_jitter: 0, rotation_jitter_deg: 0, scale_jitter: 0 },
+        gentle: { placement_jitter: 0.16, rotation_jitter_deg: 6, scale_jitter: 0.1 },
+        playful: { placement_jitter: 0.42, rotation_jitter_deg: 25, scale_jitter: 0.22 },
+      })[plan.variation]);
+    }
+    const paletteId = ({ navy: 'winter_blizzard_night', ice: 'jp_winter_moon_ice', sage: 'winter_frosted_pine',
+      gold: 'edo_tea_house', indigo: 'edo_classic_indigo', ivory: 'monochrome_edo', rose: 'jp_women_plum_sakura', mint: 'kids_pastel_spring' })[plan.palette];
+    const colors = !colorWasSpecified && palettes[paletteId] ? paletteColors(palettes[paletteId]) : undefined;
+    primary = propose(primary, { pattern, colors }, locks);
+  }
   const alternateColors = ['jp_winter_moon_ice', 'edo_tea_house', 'winter_frosted_pine'];
   const visualGroups = [['branching', 'spokes'], ['floral', 'rings'], ['geometric', 'outline'], ['ornamental', 'star']];
   const candidates = [];
-  for (let variant = 0; variant < 4; variant++) {
+  for (let variant = 0; variant < (plan ? 1 : 4); variant++) {
     const available = style === 'clean' ? matching.filter(tile => tile.variants?.clean) : matching;
     const preferred = wanted.length ? wanted : visualGroups[variant].filter(facet => available.some(tile => motifFacets(tile.id).includes(facet)));
     const picked = keepMotifs ? base.motifs.map(ref => byId.get(ref.motif_id)) : chooseMotifs(available, preferred, count, seed, variant);
@@ -134,8 +165,8 @@ export function libraryDirections(base, prompt, tiles, palettes, locks, attribut
     receipt.attribution = attributionFor(receipt.motifs);
     const descriptors = [...new Set(picked.flatMap(tile => motifFacets(tile.id)))].sort((a, b) =>
       picked.filter(tile => motifFacets(tile.id).includes(b)).length - picked.filter(tile => motifFacets(tile.id).includes(a)).length);
-    candidates.push({ title: ['Collection composition', 'Alternative arrangement', 'Another motif combination', 'Variation on the brief'][variant],
-      receipt, facets: descriptors, sizeIntent: analysis.direction?.sizeIntent ?? null, spacingIntent: analysis.direction?.spacingIntent ?? null });
+    candidates.push({ title: plan ? 'AI-planned composition' : ['Collection composition', 'Alternative arrangement', 'Another motif combination', 'Variation on the brief'][variant],
+      receipt, facets: descriptors, sizeIntent: plannedSize, spacingIntent: plannedSpacing });
   }
   return { candidates, matching, wanted, excluded, guidance: candidates.length ? null : 'Choose fewer motifs or broaden the shape request.' };
 }
