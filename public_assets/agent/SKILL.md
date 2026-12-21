@@ -71,7 +71,7 @@ The command returns JSON containing a validated `receipt`, `remix_url`, export m
 - For mixed families, allocate distinct motif IDs to each requested group. Prefer easily distinguishable representatives, enforce counts and explicit exclusions, and inspect the actual thumbnails. Do not equate every ring-shaped drawing with historical yukiwa.
 - Select an appropriate template: Classic repeat for orderly textiles, Hero and Sparks for a primary motif plus small accents, Flurry for free scattering, Ice Garden for botanical clusters, and Kaleidoscope Pairing for paired geometric forms. The first motif in Hero and Sparks is the large motif.
 - Use balanced or interleaved mixing to break repeating bands. Keep placement, rotation and size variation low for formal patterns and increase them gradually for organic ones. Respect the user's explicit color and scale choices, avoid unintended tiny motifs, and warn when requested thin ink has low contrast. Preview a surface and a repeat tile, then offer a few meaningfully different compositions.
-- Try the 16 curated presets using `--list-presets`. A named preset is a starting point for the user's design spec, which can select its own motifs, colors, layout, template, spacing and seed.
+- Discover curated presets using `--list-presets`, including `winter-lace-2027` and `midnight-aqua-2027`. A named preset is a starting point for the user's design spec, which can select its own motifs, colors, layout, template, spacing and seed.
 
 ## Browser art direction
 

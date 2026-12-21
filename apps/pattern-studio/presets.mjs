@@ -44,6 +44,34 @@ export const PRESETS = [
       template: "kaleidoscope", template_intensity: 0.55 },
   },
   {
+    id: "winter-lace-2027", title: "Winter Lace 2027", family: "Aqua Splash",
+    description: "Historical crystal medallions in navy, cream and teal on an Aqua Splash ground.",
+    colors: { background: "#85CED1", figures: ["#153A53", "#F8F5EC", "#236D73"] },
+    style: "historical", seed: 2027, canvas: { width: 1080, height: 1080 },
+    motif_ids: [
+      "sekka.page-120.row-1.column-1", "sekka.page-111.row-2.column-1",
+      "sekka.page-116.row-3.column-1", "sekka.page-118.row-1.column-1",
+      "sekka.page-114.row-2.column-1",
+    ],
+    pattern: { layout: "halfdrop", scale: 2, density: 0.81, spacing: 18, orientation_deg: 0,
+      placement_jitter: 0.32, rotation_jitter_deg: 17, distribution: "balanced", scale_jitter: 0.14,
+      template: "hero_sparks", template_intensity: 0.67 },
+  },
+  {
+    id: "midnight-aqua-2027", title: "Midnight Aqua 2027", family: "Aqua Splash",
+    description: "A loose flurry of ornate aqua and ivory snow crystals on deep midnight blue.",
+    colors: { background: "#112A40", figures: ["#85CED1", "#F8F4E8", "#B8E9E8"] },
+    style: "clean", seed: 2027, canvas: { width: 1080, height: 1080 },
+    motif_ids: [
+      "sekka.page-117.row-1.column-1", "sekka.page-121.row-2.column-1",
+      "sekka.page-120.row-1.column-1", "sekka.page-111.row-2.column-1",
+      "sekka.page-114.row-2.column-1", "sekka.page-128.row-2.column-2",
+    ],
+    pattern: { layout: "hex", scale: 2, density: 0.8, spacing: 10, orientation_deg: 0,
+      placement_jitter: 0.63, rotation_jitter_deg: 40, distribution: "balanced", scale_jitter: 0.35,
+      template: "flurry", template_intensity: 0.84 },
+  },
+  {
     id: "cedar-frost", title: "Cedar Frost", family: "Fern",
     description: "Fine branching forms in an evergreen and misty winter textile.",
     colors: { background: "#EEF3E8", figures: ["#184635", "#476D65", "#835B17"] },
@@ -264,7 +292,7 @@ export function availablePresets(byId) {
 }
 
 /** Bind a design to the current collection, including its exact source attribution. */
-export function presetReceipt(preset, byId, collectionVersion, canvas = { width: 1200, height: 900 }) {
+export function presetReceipt(preset, byId, collectionVersion, canvas = preset.canvas ?? { width: 1200, height: 900 }) {
   const selected = preset.motif_ids.map(id => artworkForStyle(byId.get(id), preset.style));
   const motifs = preset.motif_ids.map(id => referenceForStyle(byId.get(id), preset.style));
   const receipt = {

@@ -7,6 +7,8 @@ artwork, then export an SVG tile, a surface or a reproducible pattern recipe.
 
 The browser composes patterns from 230 verified historical motifs using static artwork and JavaScript. An optional [Sekka Planner 135M model](https://huggingface.co/AndrHolz/sekka-planner-135m-onnx) runs inference on the user's device after a deliberate download. Snowfall offers an animated desktop or mobile background with color presets, adjustable snowfall speed, music and an optional clock.
 
+Try the two 2027 Aqua Splash-inspired presets and customize them in Pattern Studio. [Winter Lace](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/?preset=winter-lace-2027) · [Midnight Aqua](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/?preset=midnight-aqua-2027).
+
 The [collection index](data/processed/revival_collection/local-bundle/studio-index.json) records individual motif credits and checksums. See [source notices](NOTICE.md) for institution-specific reuse terms.
 
 ## Install the agent skill

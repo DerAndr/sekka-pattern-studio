@@ -38,6 +38,7 @@ Read [SKILL.md](./SKILL.md) for the design spec format, pattern controls, public
 
 ## Explore and compose
 
+- Open the 2027 Aqua Splash-inspired [Winter Lace](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/?preset=winter-lace-2027) and [Midnight Aqua](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/?preset=midnight-aqua-2027) patterns in the browser or use their preset IDs with `--preset`.
 - [Browse the 230 verified motifs and English/Japanese shape labels](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/)
 - [Historical Japanese snow-pattern vocabulary](https://derandr.github.io/sekka-pattern-studio/apps/history/#snow-vocabulary)
 - [Sekka Planner 135M](https://huggingface.co/AndrHolz/sekka-planner-135m-onnx), an optional on-device AI composition model

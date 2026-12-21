@@ -360,6 +360,7 @@ function selectedPalette(receipt) {
 
 function matchesPreset(receipt, preset) {
   if (patternValue(receipt, 'template') !== (preset.pattern.template ?? 'grid')) return false;
+  if (preset.canvas && (receipt.canvas.width !== preset.canvas.width || receipt.canvas.height !== preset.canvas.height)) return false;
   if (receipt.seed !== preset.seed || receipt.motifs.length !== preset.motif_ids.length) return false;
   if (JSON.stringify(receipt.colors) !== JSON.stringify(preset.colors)) return false;
   if (!preset.motif_ids.every((id, index) => receipt.motifs[index].motif_id === id)) return false;
@@ -648,7 +649,7 @@ async function renderPresets() {
         loaded,
         subtitle: `${preset.family} · ${preset.description}`,
         onApply: async () => {
-          await commitPrepared(base => presetReceipt(preset, byId, collectionVersion, base.canvas), { message: `Applied ${preset.title}.`, section: 'exploration-pane' });
+          await commitPrepared(base => presetReceipt(preset, byId, collectionVersion, preset.canvas ?? base.canvas), { message: `Applied ${preset.title}.`, section: 'exploration-pane' });
         },
       });
     } catch (error) {
