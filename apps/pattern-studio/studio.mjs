@@ -1,8 +1,8 @@
 import { COMPOSER_VERSION, SUPPORTED_DISTRIBUTIONS, SUPPORTED_TEMPLATES, SUPPORTED_LAYOUTS, composePatternSvg } from '../../packages/pattern-composer/index.js';
 import { validateIndex, collectionAttribution, checkCollectionReceipt, VerifiedAssetCache, artworkForStyle, motifForReference, referenceForStyle, artworkStyle } from './collection.mjs';
-import { createReceipt, paletteColors, propose, safari, family, analyzeDirection, changedFields, encodeRemix, decodeRemix } from './creative.mjs';
-import { availablePresets, presetReceipt } from './presets.mjs';
-import { localModel } from '../../packages/local-art-director/selection.js';
+import { createReceipt, paletteColors, propose, safari, family, analyzeDirection, directionVariations, describeDirectionCandidate, changedFields, encodeRemix, decodeRemix } from './creative.mjs?v=20261221b';
+import { availablePresets, presetReceipt, PRESETS } from './presets.mjs';
+import { localModel } from '../../packages/local-art-director/selection.js?v=20261221b';
 
 const CROP = new URL('../../public_assets/crops/crops_110/', import.meta.url);
 const LEGACY_STEMS = ['110_r3_c1', '110_r3_c2'];
@@ -704,7 +704,7 @@ async function toggleLocalAi() {
   displayAiStatus(`Initializing ${model.label}. Rules remain available…`);
   try {
     if (!localSelector) {
-      const { LocalArtDirector } = await import('../../packages/local-art-director/index.js');
+      const { LocalArtDirector } = await import('../../packages/local-art-director/index.js?v=20261221b');
       if (loadJob !== aiLoadJob || !aiEnabled) return;
       localSelector = new LocalArtDirector({
         onStatus: event => {
@@ -739,37 +739,13 @@ async function toggleLocalAi() {
   }
 }
 
-function describeColor(hex) {
-  const [red, green, blue] = hex.slice(1).match(/.{2}/g).map(channel => parseInt(channel, 16));
-  const max = Math.max(red, green, blue);
-  const min = Math.min(red, green, blue);
-  const lightness = (max + min) / 2;
-  const tone = lightness < 85 ? 'dark' : lightness > 185 ? 'light' : 'medium';
-  if (max - min < 20) return `${tone} neutral`;
-  const hue = 60 * (max === red ? (green - blue) / (max - min)
-    : max === green ? 2 + (blue - red) / (max - min) : 4 + (red - green) / (max - min));
-  const hueName = ['red', 'gold', 'green', 'teal', 'blue', 'purple'][Math.round((hue + 360) % 360 / 60) % 6];
-  return `${tone} ${hueName}`;
-}
-
-function candidateSummary(receipt) {
-  const p = receipt.pattern;
-  const template = patternValue(receipt, 'template');
-  const templateName = TEMPLATE_INFO[template].title;
-  const style = styleLabel(artworkStyle(receipt.motifs, byId));
-  const background = describeColor(receipt.colors.background);
-  const inks = [...new Set(receipt.colors.figures.map(describeColor))].slice(0, 3).join('/');
-  const sizeJitter = patternValue(receipt, 'scale_jitter');
-  const variation = p.placement_jitter === 0 && p.rotation_jitter_deg === 0 && sizeJitter === 0
-    ? 'regular placement' : p.placement_jitter <= 0.2 && p.rotation_jitter_deg <= 10 && sizeJitter <= 0.15
-      ? 'gentle variation' : 'varied placement';
-  return [
-    template === 'grid' ? templateName : `${templateName} ${patternValue(receipt, 'template_intensity')}`,
-    `${background} background, ${inks} ink`,
-    `${pretty(p.layout)} ${patternValue(receipt, 'distribution')}`,
-    `${variation}, density ${p.density}, gap ${p.spacing}, motif scale ${p.scale}`,
-    `${receipt.motifs.length} ${style} motifs`,
-  ].join('; ').slice(0, 200);
+function exploratoryDirections(base, locks) {
+  // Reuse distinct, curated pattern compositions with the user's current motif selection.
+  const studies = ['hero-and-sparks', 'flurry', 'ice-garden', 'kaleidoscope-pairing', 'tea-paper', 'electric-snow'];
+  return studies.map(id => PRESETS.find(preset => preset.id === id)).map(preset => ({
+    title: preset.title,
+    receipt: propose(base, { pattern: { template: 'grid', ...preset.pattern }, colors: preset.colors }, locks),
+  }));
 }
 
 async function renderDirection(event) {
@@ -786,12 +762,7 @@ async function renderDirection(event) {
     $('director-result').append(element('p', 'muted', message));
     return;
   }
-  const primary = direction?.receipt;
-  const variations = primary ? [
-    { title: 'Suggested direction', receipt: primary },
-    { title: 'A little more open', receipt: propose(primary, { pattern: { density: primary.pattern.density * 0.9, spacing: primary.pattern.spacing + 8 } }, locks) },
-    { title: 'Subtle scale variation', receipt: propose(primary, { pattern: { scale: primary.pattern.scale * 0.91 } }, locks) },
-  ] : safari(current, palettes, locks, batch);
+  const variations = direction ? directionVariations(current, direction, locks) : exploratoryDirections(current, locks);
   const signatures = new Set([JSON.stringify(current)]);
   const candidates = [];
   for (const item of variations) {
@@ -807,10 +778,19 @@ async function renderDirection(event) {
     return;
   }
   let choice = null;
-  if (aiEnabled && localSelector?.isReady && candidates.length >= 2) {
+  const distinctDescriptions = new Set();
+  const modelCandidates = candidates.map(item => ({
+    id: item.id,
+    summary: describeDirectionCandidate(item.receipt, current, styleLabel(artworkStyle(item.receipt.motifs, byId))),
+  })).filter(item => {
+    if (distinctDescriptions.has(item.summary)) return false;
+    distinctDescriptions.add(item.summary);
+    return true;
+  });
+  if (aiEnabled && localSelector?.isReady && modelCandidates.length >= 2) {
     $('director-result').append(element('p', 'muted', 'Ranking recipe choices with the local model…'));
     try {
-      choice = await localSelector.select({ brief, candidates: candidates.map(item => ({ id: item.id, summary: candidateSummary(item.receipt) })), fallbackId: candidates[0].id });
+      choice = await localSelector.select({ brief, candidates: modelCandidates, fallbackId: modelCandidates[0].id });
     } catch (error) {
       if (job === directorJob) displayAiStatus(`Local ranking failed · using rules. ${error.message}`);
     }
@@ -823,6 +803,9 @@ async function renderDirection(event) {
     $('director-result').append(element('p', 'muted', 'Local AI selected a preferred recipe. Review these variants before applying.'));
   } else if (choice?.mode === 'rules') {
     $('director-result').append(element('p', 'muted', choice.reason === 'ambiguous' ? 'AI uncertain — choose a proposed variation.' : 'Local ranking unavailable; showing rules-based suggestions.'));
+  } else if (aiEnabled && localSelector?.isReady && modelCandidates.length < 2) {
+    displayAiStatus(aiReadyDetails, true);
+    $('director-result').append(element('p', 'muted', 'These variations have similar visual descriptions. Compare the previews to choose.'));
   }
   for (const item of candidates) {
     const displayedItem = choice?.mode === 'local-ai' && item.id === choice.id ? { ...item, title: `${item.title} · AI pick` } : item;

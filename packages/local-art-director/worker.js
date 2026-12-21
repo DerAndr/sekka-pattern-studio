@@ -1,6 +1,6 @@
 // Model loading adapted from Celestial Engine Mk.V, MIT, Copyright (c) 2026 Andrey Holz.
 // Upstream: https://github.com/DerAndr/celestial_engine_project/blob/822b6d30131041960db33b1bbe520b03357d4a83/docs/twin/oracle/worker.js
-import { localModel, validateSelection, candidateTokens, bestCandidate } from "./selection.js";
+import { localModel, validateSelection, continuationTokens, meanContinuationLogProbability, bestCandidate } from "./selection.js?v=20261221b";
 
 const TRANSFORMERS_CDN = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js";
 let generator = null;
@@ -66,18 +66,27 @@ async function selectCandidate(message, report) {
   const { brief, candidates } = validateSelection(message);
   const { tokenizer, model } = generator;
   const scores = [];
+  let targetTokens;
   for (const candidate of candidates) {
     const messages = [
-      { role: "system", content: "Review this textile pattern for the requested template, colors, layout, motif size, spacing and variation. Lower density and larger gaps are more spacious; smaller scale means smaller motifs. Answer yes if the design fits the brief, or no if it conflicts. Answer only yes or no." },
-      { role: "user", content: "Brief: " + brief + "\nDesign: " + candidate.summary + "\nDoes the design match the brief?" },
+      { role: "system", content: "You write concise creative briefs for textile designs. Describe the requested visual style, colors, arrangement, size, spacing and variation." },
+      { role: "user", content: "Write a request that could produce this design.\nDesign: " + candidate.summary },
     ];
-    const prompt = tokenizer.apply_chat_template(messages, { tokenize: false, add_generation_prompt: true }) + "Match:";
-    const [yes, no] = candidateTokens(tokenizer, prompt, [{ id: "yes" }, { id: "no" }]);
-    const { logits } = await model(tokenizer(prompt));
-    const offset = logits.data.length - logits.dims.at(-1);
-    scores.push(Number(logits.data[offset + yes]) - Number(logits.data[offset + no]));
+    const prefix = tokenizer.apply_chat_template(messages, { tokenize: false, add_generation_prompt: true }) + "Brief:";
+    const { text, full, prefixLength } = continuationTokens(tokenizer, prefix, brief);
+    const target = full.slice(prefixLength);
+    if (targetTokens && (target.length !== targetTokens.length || target.some((token, i) => token !== targetTokens[i]))) {
+      report("DONE", { text: "", reason: "ambiguous" });
+      return;
+    }
+    targetTokens = target;
+    const inputs = tokenizer(text, { add_special_tokens: false });
+    const { logits } = await model(inputs);
+    try { scores.push(meanContinuationLogProbability(logits, prefixLength, full)); }
+    finally { logits.dispose?.(); }
   }
-  const best = bestCandidate(scores);
+  // The margin is in mean log-probability units per brief token. Similar candidates can remain tied.
+  const best = bestCandidate(scores, 0.25);
   report("DONE", best < 0 ? { text: "", reason: "ambiguous" } : { text: candidates[best].id });
 }
 

@@ -75,10 +75,47 @@ export function candidateTokens(tokenizer, prompt, candidates) {
 }
 
 /** Return -1 when the top two scores are too close for a useful preference. */
-export function bestCandidate(scores) {
+export function bestCandidate(scores, minimumMargin = 0.1) {
   if (scores.length < 2 || !scores.every(Number.isFinite)) throw new Error("Invalid candidate scores");
   const ranked = scores.map((score, index) => ({ score, index })).sort((a, b) => b.score - a.score);
   // A conservative heuristic in logit units, not a calibrated probability.
-  if (ranked[0].score - ranked[1].score < 0.1) return -1;
+  if (ranked[0].score - ranked[1].score < minimumMargin) return -1;
   return ranked[0].index;
+}
+
+/** Prepare a known continuation, checking that the token boundary is unambiguous. */
+export function continuationTokens(tokenizer, prefix, brief) {
+  const options = { add_special_tokens: false };
+  const text = prefix + " " + brief;
+  const context = tokenizer.encode(prefix, options);
+  const full = tokenizer.encode(text, options);
+  if (!context.length || full.length <= context.length || context.some((token, i) => token !== full[i])) {
+    throw new Error("Brief is not an exact token continuation");
+  }
+  return { text, full, prefixLength: context.length };
+}
+
+/** Mean causal log probability of a known brief, normalized over the vocabulary. */
+export function meanContinuationLogProbability(logits, prefixLength, fullTokens) {
+  const [batch, rows, vocabulary] = logits.dims;
+  if (logits.dims.length !== 3 || batch !== 1 || rows < fullTokens.length - 1 ||
+      !Number.isSafeInteger(prefixLength) || prefixLength < 1 || prefixLength >= fullTokens.length ||
+      !Number.isSafeInteger(vocabulary) || vocabulary < 1 || logits.data.length !== rows * vocabulary) {
+    throw new Error("Invalid causal logits or continuation");
+  }
+  let total = 0;
+  for (let i = prefixLength; i < fullTokens.length; i++) {
+    const offset = (i - 1) * vocabulary;
+    const token = Number(fullTokens[i]);
+    if (!Number.isSafeInteger(token) || token < 0 || token >= vocabulary) throw new Error("Invalid token");
+    let peak = -Infinity;
+    for (let j = 0; j < vocabulary; j++) peak = Math.max(peak, logits.data[offset + j]);
+    if (!Number.isFinite(peak)) throw new Error("Invalid logits");
+    let sum = 0;
+    for (let j = 0; j < vocabulary; j++) sum += Math.exp(logits.data[offset + j] - peak);
+    const score = logits.data[offset + token] - peak - Math.log(sum);
+    if (!Number.isFinite(score)) throw new Error("Invalid continuation score");
+    total += score;
+  }
+  return total / (fullTokens.length - prefixLength);
 }

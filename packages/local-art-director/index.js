@@ -1,6 +1,6 @@
 // Worker lifecycle adapted from Celestial Engine Mk.V, MIT, Copyright (c) 2026 Andrey Holz.
 // Upstream: https://github.com/DerAndr/celestial_engine_project/blob/822b6d30131041960db33b1bbe520b03357d4a83/docs/twin/oracle/llm.js
-import { DEFAULT_MODEL_ID, LOCAL_MODELS, MODEL_INFO, localModel, validateSelection } from "./selection.js";
+import { DEFAULT_MODEL_ID, LOCAL_MODELS, MODEL_INFO, localModel, validateSelection } from "./selection.js?v=20261221b";
 
 export { DEFAULT_MODEL_ID, LOCAL_MODELS, MODEL_INFO };
 
@@ -15,7 +15,7 @@ export class LocalArtDirector {
   #status = "idle";
 
   constructor({ onStatus = () => {}, onProgress = () => {}, onError = () => {},
-    workerFactory = () => new Worker(new URL("./worker.js", import.meta.url), { type: "module" }) } = {}) {
+    workerFactory = () => new Worker(new URL("./worker.js?v=20261221b", import.meta.url), { type: "module" }) } = {}) {
     this.onStatus = onStatus;
     this.onProgress = onProgress;
     this.onError = onError;

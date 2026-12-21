@@ -1,6 +1,6 @@
 import { validateIndex, artworkForStyle } from '../pattern-studio/collection.mjs';
 import { SnowfallSimulation } from './physics.mjs';
-import { ShakeDetector } from './motion.mjs';
+import { ShakeDetector, hasMotionData } from './motion.mjs?v=20261221b';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scene');
@@ -28,6 +28,10 @@ let readyCount = 0;
 let failedCount = 0;
 let shakeEnabled = false;
 let detector;
+let motionTimer = 0;
+let motionSeen = false;
+let shakeRequestPending = false;
+let resumeShake = false;
 
 function message(text) { $('status').textContent = text; }
 
@@ -247,41 +251,79 @@ function stirSnow() {
 }
 
 function receiveMotion(event) {
-  if (paused || document.hidden || !simulation || !detector) return;
+  if (document.hidden || !detector) return;
+  if (!motionSeen && hasMotionData(event)) {
+    motionSeen = true;
+    clearTimeout(motionTimer);
+    $('shake-enable').textContent = 'Shake enabled';
+    $('motion-status').textContent = 'Motion sensor ready. Shake your phone to scatter snowflakes.';
+  }
   const orientation = window.screen.orientation?.angle ?? window.orientation ?? 0;
   const impulse = detector.update(event, performance.now(), Number(orientation) || 0);
-  if (impulse) simulation.shake(impulse);
+  if (impulse && simulation) {
+    simulation.shake(impulse);
+    if (paused) { paused = false; updatePlayback(); }
+    $('motion-status').textContent = 'Shake detected! Snowflakes scattered.';
+  }
 }
 
 function stopShake() {
   window.removeEventListener('devicemotion', receiveMotion);
+  clearTimeout(motionTimer);
   shakeEnabled = false;
+  motionSeen = false;
   detector = null;
   $('shake-enable').setAttribute('aria-pressed', 'false');
   $('shake-enable').textContent = 'Enable shake';
 }
 
-async function toggleShake() {
-  if (shakeEnabled) {
-    stopShake();
-    $('motion-status').textContent = 'Phone shake is off. Stir snow is always available.';
-    return;
-  }
+function beginShake() {
+  detector = new ShakeDetector();
+  motionSeen = false;
+  window.addEventListener('devicemotion', receiveMotion, { passive: true });
+  shakeEnabled = true;
+  $('shake-enable').setAttribute('aria-pressed', 'true');
+  $('shake-enable').textContent = 'Checking motion…';
+  $('motion-status').textContent = 'Move your phone gently to check its motion sensor.';
+  motionTimer = setTimeout(() => {
+    if (!shakeEnabled || motionSeen) return;
+    $('shake-enable').textContent = 'Retry shake';
+    $('motion-status').textContent = 'No motion data yet. In Chrome, allow Motion sensors in Site settings, then retry. You can also tap Stir snow.';
+  }, 4500);
+}
+
+async function enableShake() {
+  if (shakeRequestPending) return;
+  shakeRequestPending = true;
+  $('shake-enable').disabled = true;
   try {
     const motion = window.DeviceMotionEvent;
-    if (!motion) throw new Error('Motion detection unavailable');
-    if (typeof motion.requestPermission === 'function' && await motion.requestPermission() !== 'granted') throw new Error('Permission not granted');
-    detector = new ShakeDetector();
-    window.addEventListener('devicemotion', receiveMotion, { passive: true });
-    shakeEnabled = true;
-    $('shake-enable').setAttribute('aria-pressed', 'true');
-    $('shake-enable').textContent = 'Shake enabled';
-    $('motion-status').textContent = 'Shake your phone to scatter snowflakes. Motion is processed only on this device.';
+    if (!motion && !('ondevicemotion' in window)) {
+      $('motion-status').textContent = 'Motion sensors are unavailable in this browser. Open Snowfall in Chrome or Safari, or tap Stir snow.';
+      return;
+    }
+    if (typeof motion?.requestPermission === 'function' && await motion.requestPermission() !== 'granted') throw new Error('Permission not granted');
+    beginShake();
   } catch {
     stopShake();
-    $('motion-status').textContent = 'Motion permission unavailable. You can still use Stir snow.';
-    message('Motion permission unavailable. Use Stir snow instead.');
+    $('motion-status').textContent = 'Motion permission was not granted. Check the browser’s site permissions and tap Enable shake again.';
+  } finally {
+    shakeRequestPending = false;
+    $('shake-enable').disabled = false;
   }
+}
+
+function toggleShake() {
+  if (shakeRequestPending) return;
+  if (shakeEnabled) {
+    const retry = !motionSeen && $('motion-status').textContent.startsWith('No motion data');
+    stopShake();
+    // When data never arrived or is blocked, the next tap retries the sensor.
+    if (retry) { enableShake(); return; }
+    $('motion-status').textContent = 'Phone shake is off. Tap Enable shake to turn it on again.';
+    return;
+  }
+  enableShake();
 }
 
 function updateWind() {
@@ -290,18 +332,47 @@ function updateWind() {
   $('wind-value').textContent = Math.abs(wind) < .05 ? 'Calm' : `${Math.abs(wind) > .55 ? 'Strong' : 'Gentle'} ${wind < 0 ? 'left' : 'right'}`;
 }
 
+let lastAudibleVolume = Number($('volume').value);
+let musicError = '';
+
 function updateMusicButton() {
-  const playing = !audio.paused && !audio.ended;
+  const playing = !audio.paused && !audio.ended && !audio.error;
   $('music').textContent = playing ? 'Pause music' : 'Play music';
   $('music').setAttribute('aria-pressed', String(playing));
+  $('volume').value = audio.volume;
+  $('volume-value').textContent = $('volume').disabled ? 'Device control' : `${Math.round(audio.volume * 100)}%`;
+  if (!$('music-status')) return;
+  if (musicError) $('music-status').textContent = musicError;
+  else if (playing && audio.readyState < 3) $('music-status').textContent = 'Loading music…';
+  else if ($('volume').disabled) $('music-status').textContent = 'Use your device’s volume buttons.';
+  else if (playing && (audio.volume === 0 || audio.muted)) $('music-status').textContent = 'Music is muted. Raise the volume to listen.';
+  else if (playing) $('music-status').textContent = 'If music is inaudible, check your tab and device volume.';
+  else $('music-status').textContent = '';
+}
+
+function setMusicVolume(value) {
+  try { audio.volume = value; } catch { /* Some mobile browsers use hardware volume only. */ }
+  $('volume').disabled = Math.abs(audio.volume - value) > .005;
+  if (audio.volume > 0) lastAudibleVolume = audio.volume;
+  updateMusicButton();
 }
 
 async function toggleMusic() {
+  musicError = '';
   try {
-    if (audio.paused) await audio.play();
-    else audio.pause();
-    updateMusicButton();
-  } catch { message('Music could not start. Try Play music again.'); }
+    if (audio.paused || audio.ended || audio.error) {
+      if (audio.error) audio.load();
+      audio.muted = false;
+      if (audio.volume === 0) setMusicVolume(lastAudibleVolume);
+      const playback = audio.play();
+      updateMusicButton();
+      await playback;
+    } else audio.pause();
+  } catch (error) {
+    if (error.name === 'NotAllowedError') musicError = 'Your browser blocked music. Tap Play music again or check audio permissions.';
+    else if (error.name !== 'AbortError') musicError = 'Music could not start. Tap Play music to retry.';
+  }
+  updateMusicButton();
 }
 
 function showControls() {
@@ -340,9 +411,13 @@ $('pause').addEventListener('click', togglePause);
 $('reset').addEventListener('click', resetDrift);
 $('stir').addEventListener('click', stirSnow);
 $('shake-enable').addEventListener('click', toggleShake);
-if ('DeviceMotionEvent' in window && (navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches)) {
+const phoneControls = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || navigator.maxTouchPoints > 0 || matchMedia('(any-pointer:coarse), (max-width: 700px)').matches;
+if (phoneControls) {
   $('shake-enable').hidden = false;
   $('motion-status').hidden = false;
+  // Android permits direct subscription when site permissions allow accelerometer access.
+  // Browsers that require a permission prompt must wait for the user to tap the button.
+  if ((window.DeviceMotionEvent || 'ondevicemotion' in window) && typeof window.DeviceMotionEvent?.requestPermission !== 'function') enableShake();
 }
 $('music').addEventListener('click', toggleMusic);
 $('fullscreen').addEventListener('click', toggleFullscreen);
@@ -359,13 +434,15 @@ $('density').addEventListener('input', () => {
 $('wind').addEventListener('input', updateWind);
 $('volume').addEventListener('input', () => {
   const value = Number($('volume').value);
-  audio.volume = value;
-  $('volume-value').textContent = `${Math.round(value * 100)}%`;
+  if (value > 0) audio.muted = false;
+  setMusicVolume(value);
 });
-audio.volume = Number($('volume').value);
-audio.addEventListener('play', updateMusicButton);
-audio.addEventListener('pause', updateMusicButton);
-audio.addEventListener('error', () => message('Music could not load.'));
+setMusicVolume(lastAudibleVolume);
+for (const event of ['play', 'playing', 'pause', 'waiting', 'stalled', 'volumechange', 'ended']) audio.addEventListener(event, updateMusicButton);
+audio.addEventListener('error', () => {
+  musicError = 'Music could not load. Tap Play music to retry.';
+  updateMusicButton();
+});
 window.addEventListener('resize', resize);
 document.addEventListener('visibilitychange', updatePlayback);
 document.addEventListener('fullscreenchange', () => {
@@ -379,8 +456,19 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && document.body.dataset.focus === 'true') showControls();
   else if (e.code === 'Space' && e.target === document.body && simulation) { e.preventDefault(); togglePause(); }
 });
-window.addEventListener('pagehide', () => { if (frame) cancelAnimationFrame(frame); atlasRequest?.abort(); stopShake(); audio.pause(); });
-window.addEventListener('pageshow', event => { if (event.persisted && catalogue) loadAtlas(); });
+window.addEventListener('pagehide', () => {
+  if (frame) cancelAnimationFrame(frame);
+  atlasRequest?.abort();
+  resumeShake = shakeEnabled;
+  stopShake();
+  $('motion-status').textContent = 'Enable shake to scatter snowflakes when you move your phone.';
+  audio.pause();
+});
+window.addEventListener('pageshow', event => {
+  if (!event.persisted) return;
+  if (resumeShake) beginShake();
+  if (catalogue) loadAtlas();
+});
 
 async function start() {
   resize();

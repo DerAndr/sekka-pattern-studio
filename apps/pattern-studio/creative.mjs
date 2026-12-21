@@ -141,6 +141,72 @@ function mentions(text, regex) {
   return { positive: matches.some(match => !negated(match)), negative: matches.some(negated) };
 }
 
+export function describeColor(hex) {
+  const [red, green, blue] = hex.slice(1).match(/.{2}/g).map(channel => parseInt(channel, 16));
+  const high = Math.max(red, green, blue);
+  const low = Math.min(red, green, blue);
+  const lightness = (high + low) / 2;
+  const tone = lightness < 85 ? 'dark' : lightness > 185 ? 'light' : 'medium';
+  if (high - low < 20) return lightness < 65 ? 'charcoal neutral' : lightness > 215 ? 'white neutral' : `${tone} neutral`;
+  const hue = 60 * (high === red ? (green - blue) / (high - low)
+    : high === green ? 2 + (blue - red) / (high - low) : 4 + (red - green) / (high - low));
+  const hueName = ['red', 'gold', 'green', 'teal', 'blue', 'purple'][Math.round((hue + 360) % 360 / 60) % 6];
+  return `${tone} ${hueName}`;
+}
+
+const visualSize = pattern => pattern.scale / pattern.density;
+
+function matchesSizeIntent(pattern, base, sizeIntent) {
+  const ratio = visualSize(pattern) / visualSize(base);
+  if (sizeIntent === 'small') return ratio < 0.99;
+  if (sizeIntent === 'large') return ratio > 1.01;
+  if (sizeIntent === 'keep') return Math.abs(ratio - 1) <= 0.025;
+  return true;
+}
+
+/** Proposals keep explicit size and spacing directions while offering useful visual alternatives. */
+export function directionVariations(base, direction, locks = []) {
+  const primary = direction.receipt;
+  const p = primary.pattern;
+  const density = locks.includes('density') || locks.includes('scale') ? p.density : round(clamp(p.density * 0.85, ...PATTERN_LIMITS.density));
+  const open = propose(primary, { pattern: { density, scale: round(p.scale * density / p.density), spacing: p.spacing + 12 } }, locks);
+  const alternatives = [{ title: 'Suggested direction', receipt: primary }];
+  if (direction.spacingIntent !== 'keep') alternatives.push({ title: 'A little more open', receipt: open });
+  if (direction.sizeIntent !== 'keep') {
+    if (direction.sizeIntent !== 'large') alternatives.push({ title: 'Finer motifs', receipt: propose(primary, { pattern: { scale: p.scale * 0.8 } }, locks) });
+    if (direction.sizeIntent !== 'small') alternatives.push({ title: 'Bolder motifs', receipt: propose(primary, { pattern: { scale: p.scale * 1.2 } }, locks) });
+  }
+  return alternatives.filter(({ receipt }) => matchesSizeIntent(receipt.pattern, base.pattern, direction.sizeIntent) &&
+    (direction.spacingIntent !== 'dense' || (receipt.pattern.density >= base.pattern.density && receipt.pattern.spacing <= base.pattern.spacing)));
+}
+
+/** Natural-language descriptions of the rendered design, relative to the current receipt. */
+export function describeDirectionCandidate(receipt, base, artwork) {
+  const p = receipt.pattern;
+  const template = {
+    grid: 'classic geometric repeat', hero_sparks: 'hero medallions and small sparks',
+    flurry: 'drifting snowfall', ice_garden: 'botanical ice garden clusters', kaleidoscope: 'kaleidoscope geometric pairing',
+  }[p.template ?? 'grid'];
+  const relativeSize = visualSize(p) / visualSize(base.pattern);
+  const size = relativeSize < 0.62 ? 'much smaller crystals' : relativeSize < 0.88 ? 'smaller crystals'
+    : relativeSize > 1.45 ? 'much larger crystals' : relativeSize > 1.12 ? 'larger crystals' : 'same-size crystals';
+  const pitch = 160 / p.density + p.spacing;
+  const basePitch = 160 / base.pattern.density + base.pattern.spacing;
+  const spacing = pitch > basePitch * 1.5 ? 'very wide airy gaps' : pitch > basePitch * 1.1 ? 'airy wide gaps'
+    : pitch < basePitch * 0.7 ? 'very close repeats' : pitch < basePitch * 0.9 ? 'compact close repeats' : 'moderate spacing';
+  const background = describeColor(receipt.colors.background);
+  const inks = [...new Set(receipt.colors.figures.map(describeColor))].slice(0, 3).join(', ');
+  const regular = p.placement_jitter === 0 && p.rotation_jitter_deg === 0 && (p.scale_jitter ?? 0) === 0;
+  const structured = ['ice_garden', 'kaleidoscope'].includes(p.template);
+  const variation = regular ? (structured ? 'fixed template angles' : 'regular aligned')
+    : p.rotation_jitter_deg === 0 ? 'varied placement, no random rotation' : 'varied placement and rotation';
+  const layout = p.layout === 'halfdrop' ? 'staggered half-drop' : p.layout;
+  const fields = [template, `${background} background; ${inks} ink`, `${layout} ${p.distribution ?? 'classic'} layout`, size, spacing, variation, artwork];
+  // Keep the text bounded without cutting a word or silently dropping the main visual traits.
+  while (fields.join('; ').length > 200 && fields.length > 6) fields.pop();
+  return fields.join('; ').slice(0, 200);
+}
+
 /** A bounded local rules engine. It proposes changes and never applies them. */
 export function analyzeDirection(base, prompt, palettes, locks = []) {
   const text = prompt.trim().toLowerCase();
@@ -159,36 +225,61 @@ export function analyzeDirection(base, prompt, palettes, locks = []) {
     [/\b(?:blue|navy|indigo) (?:background|ground)\b|син[а-яё]*\s+фон|фон[а-яё]*\s+син[а-яё]*/, 'jp_samurai_iron_blue'],
     [/\b(?:warm gold|gold(?:en)? accents?)\b/, 'jp_emperor_brown_gold'],
     [/\b(?:night|dark|midnight)\b|ночн|т[её]мн/, 'jp_samurai_indigo_night'],
+    [/\b(?:dark tones|dark palette)\b/, 'jp_samurai_cypress_olive'],
     [/\b(?:indigo|navy|blue)\b|индиго|син(?:ий|яя|ее|ие|его|ей|ем|юю|им|их|ими|яя)/, 'edo_classic_indigo'],
     [/\b(?:teal|mist|sea|coastal)\b|бирюз|морск|туман/, 'edo_harbor_mist'],
-    [/\bgreen\b|зел[её]н|хвойн/, 'winter_frosted_pine'],
+    [/\b(?:green|sage|evergreen)\b|зел[её]н|хвойн/, 'winter_frosted_pine'],
     [/\b(?:earth|earthy|ochre|tea|gold|golden)\b|золот|охр|землист|чай/, 'edo_tea_house'],
     [/\b(?:plum|red|ume|blossom)\b|сливов|красн|бордов/, 'edo_ume'],
     [/\b(?:mono|monochrome|black|sumi|ink)\b|монохром|ч[её]рн|туш[ьи]|чернил/, 'monochrome_edo'],
     [/\b(?:pink|pop|bright|playful)\b|розов|ярк|игрив/, 'modern_pop'],
   ].map(([regex, id]) => ({ id, ...match(regex) }));
   const excludedPalettes = new Set(colorRules.filter(rule => rule.negative).map(rule => rule.id));
-  const color = colorRules.find(rule => rule.positive && !excludedPalettes.has(rule.id) && palettes[rule.id]);
+  const excludedHues = [
+    ['blue', /\b(?:blue|navy|indigo)\b|син[а-яё]*|индиго/], ['red', /\b(?:red|pink)\b|красн|розов/],
+    ['teal', /\bteal\b|бирюз/], ['green', /\bgreen\b|зел[её]н/], ['gold', /\b(?:gold|golden|yellow)\b|золот/],
+    ['purple', /\b(?:purple|violet|plum)\b|фиолет|сливов/],
+  ].filter(([, regex]) => mentions(text, regex).negative).map(([hue]) => hue);
+  if (excludedHues.includes('blue') && !mentions(text, /\bteal\b|бирюз/).positive) excludedHues.push('teal');
+  const allowedColors = colors => ![colors.background, ...colors.figures].some(hex => excludedHues.some(hue => describeColor(hex).endsWith(` ${hue}`)));
+  const color = colorRules.find(rule => rule.positive && !excludedPalettes.has(rule.id) && palettes[rule.id] && allowedColors(paletteColors(palettes[rule.id])));
   // Without an affirmative replacement, a color exclusion cannot safely be
   // resolved by a limited palette library. Avoid presenting unrelated picks.
-  if (excludedPalettes.size && !color) {
+  const existingColorsAllowed = excludedHues.length > 0 && allowedColors(base.colors);
+  if ((excludedPalettes.size || excludedHues.length) && ((!color && !existingColorsAllowed) || (locks.includes('colors') && !existingColorsAllowed))) {
     return { direction: null, recognized, guidance: 'Choose a specific alternative palette to satisfy the color exclusion.' };
   }
   if (color) { change.colors = paletteColors(palettes[color.id]); reasons.push(palettes[color.id].label); }
   const p = base.pattern;
-  const dense = match(/\b(?:dense|denser|tight|compact|close-knit|komon|textiles?)\b|плотн|тесн|компакт/);
-  const open = match(/\b(?:breath\w*|air(?:y|ier)?|open|spacious|sparse|quiet|calm)\b|воздух|простор|свободн|разреж|спокойн|\b(?:more|generous|ample|wide) spacing\b|реже/);
-  if (open.positive || dense.negative) {
+  const dense = match(/\b(?:dense|denser|tight|compact|close-knit|komon|crowded|crowding)\b|плотн|тесн|компакт/);
+  const open = match(/\b(?:breath\w*|air(?:y|ier)?|open|spacious|sparse|quiet|calm)\b|воздух|простор|свободн|разреж|спокойн|\b(?:more|generous|ample|wide) (?:spacing|space|gaps)\b|реже/);
+  const sameSpacing = /\b(?:(?:keep|preserve|retain|maintain) (?:the )?(?:same )?(?:spacing|density|gaps)|(?:spacing|density|gaps) unchanged|same spacing)\b/.test(text);
+  let spacingIntent = null;
+  if (sameSpacing) { recognized = true; spacingIntent = 'keep'; }
+  else if (open.positive || dense.negative) {
     Object.assign(change.pattern, { density: p.density * 0.72, spacing: p.spacing + 18, placement_jitter: 0, rotation_jitter_deg: 0 });
+    spacingIntent = 'open';
     reasons.push('more open spacing');
   } else if (dense.positive || open.negative) {
     Object.assign(change.pattern, { density: p.density * 1.35, spacing: Math.max(0, p.spacing - 10) });
+    spacingIntent = 'dense';
     reasons.push('closer repeats');
   }
-  const large = match(/\b(?:larger|bold|hero|big|scale up)\b|крупн|больш(?:ой|ие|их)\s+мотив|увелич(?:ь|ите|ить)\s+(?:размер|мотив)/);
-  const small = match(/\b(?:small|smaller|tiny|micro|finer|scale down)\b|мелк|маленьк|меньше\s+мотивы|уменьш(?:и|ите|ить)\s+(?:размер|мотив)/);
-  if (large.positive || small.negative) { change.pattern.scale = p.scale * 1.28; reasons.push('larger motifs'); }
-  else if (small.positive || large.negative) { change.pattern.scale = p.scale * 0.7; reasons.push('smaller motifs'); }
+  const large = match(/\b(?:large|larger|bigger|big|scale up)\b|крупн|больш(?:ой|ие|их)\s+мотив|увелич(?:ь|ите|ить)\s+(?:размер|мотив)/);
+  const bold = match(/\b(?:bold|hero)\b/);
+  const small = match(/\b(?:small|smaller|tiny|micro|finer)(?!\s+(?:decorative\s+)?(?:accents?|sparks?)\b)\b|\bscale down\b|мелк|маленьк|меньше\s+мотивы|уменьш(?:и|ите|ить)\s+(?:размер|мотив)/);
+  const sameSize = /\b(?:(?:keep|preserve|retain|maintain) (?:the )?(?:motif |crystal |flake )?sizes?|same (?:motif |crystal |flake )?size|without (?:making|changing) (?:the )?(?:motifs?|crystals?|flakes?|sizes?)|(?:motif |crystal |flake )?sizes? unchanged)\b/i.test(text);
+  if (sameSize) recognized = true;
+  if (sameSize) recognizedExclusion = true;
+  if (!sameSize && large.positive && small.positive) return { direction: null, recognized, guidance: 'Choose whether the main motifs should be smaller or larger.' };
+  const sizeIntent = sameSize ? 'keep' : small.positive || large.negative ? 'small' : large.positive || small.negative || bold.positive ? 'large' : null;
+  if (sizeIntent) {
+    if (sizeIntent === 'keep' && locks.includes('scale')) delete change.pattern.density;
+    const density = locks.includes('density') ? p.density : round(clamp(change.pattern.density ?? p.density, ...PATTERN_LIMITS.density));
+    const factor = { keep: 1, large: 1.28, small: 0.7 }[sizeIntent];
+    change.pattern.scale = p.scale * density / p.density * factor;
+    reasons.push({ keep: 'same motif size', large: 'larger motifs', small: 'smaller motifs' }[sizeIntent]);
+  }
   const layouts = [
     [/half.?drop|stagger|полу.?сдвиг|смещ[её]нн/, 'halfdrop'],
     [/\b(?:hex|hexagonal|honeycomb)\b|соты|шестиуголь|гексагон/, 'hex'],
@@ -200,17 +291,37 @@ export function analyzeDirection(base, prompt, palettes, locks = []) {
     return { direction: null, recognized, guidance: 'Choose an alternative repeat layout.' };
   }
   if (layout) { change.pattern.layout = layout; reasons.push(`${layout} layout`); }
-  const organic = match(/hand.?made|hand.?print|\b(?:organic|jitter|imperfect|gently varied|gentle variation|subtle variation)\b|органич|рукотворн|ручн.{0,8}печат|джиттер|неидеальн/);
+  const organic = match(/hand.?made|hand.?print|\b(?:organic|(?<!rotation )jitter|imperfect|gently varied|gentle variation|subtle variation)\b|органич|рукотворн|ручн.{0,8}печат|джиттер|неидеальн/);
   const regular = match(/\b(?:regular|precise|clean|formal)\b|регуляр|ровн|строг|чист|упорядоч/);
-  if (organic.negative || regular.positive) {
+  const noRandomness = /\b(?:do not increase|don't increase|no|avoid|without) (?:any )?randomness\b/.test(text);
+  if (noRandomness) { recognized = true; recognizedExclusion = true; }
+  if (organic.negative || regular.positive || noRandomness) {
     Object.assign(change.pattern, { placement_jitter: 0, rotation_jitter_deg: 0, scale_jitter: 0 }); reasons.push('regular placement');
   } else if (organic.positive || regular.negative) {
     Object.assign(change.pattern, { placement_jitter: 0.16, rotation_jitter_deg: 5, scale_jitter: 0.10 }); reasons.push('subtle variation');
   }
+  const randomRotation = match(/\b(?:random rotation|rotation jitter|random (?:motif )?angles?|rotate (?:the )?(?:motifs|crystals|flakes))\b/);
+  const fixedRotation = /\b(?:no rotation|without rotation|rotate nothing|keep (?:the )?(?:motifs?|crystals?) aligned)\b/.test(text);
+  const noRotation = randomRotation.negative || fixedRotation;
+  const noRandomPlacement = match(/\brandom (?:placement|positions?)\b/).negative;
+  if (noRotation) {
+    recognized = true;
+    recognizedExclusion = true;
+    change.pattern.rotation_jitter_deg = 0;
+    if (fixedRotation) change.pattern.orientation_deg = 0;
+    reasons.push('aligned motif rotation');
+  } else if (randomRotation.positive && !regular.positive && !organic.negative && !noRandomness) {
+    change.pattern.rotation_jitter_deg = 5;
+    reasons.push('gentle rotation variation');
+  }
+  if (noRandomPlacement) {
+    change.pattern.placement_jitter = 0;
+    reasons.push('regular positioning');
+  }
   const templates = [
-    [/hero and sparks|hero.{0,8}sparks|\bsparks\b|hero motif|главн[а-яё]*\s+мотив|искр[а-яё]*|герой.{0,8}акцент/, 'hero_sparks'],
+    [/hero and sparks|hero.{0,8}sparks|\b(?:sparks|centerpiece|centrepiece)\b|hero motif|главн[а-яё]*\s+мотив|искр[а-яё]*|герой.{0,8}акцент/, 'hero_sparks'],
     [/\b(?:flurry|snowfall)\b|drifting snow|снегопад|метел|вьюг|снежн[а-яё]*\s+(?:вихр|россып)|падающ[а-яё]*\s+снежин/, 'flurry'],
-    [/ice garden|\bclusters?\b|botanical garden|ледян[а-яё]*\s+сад|зимн[а-яё]*\s+сад|кластер|ботанич/, 'ice_garden'],
+    [/ice garden|winter garden|\bclusters?\b|botanical garden|ледян[а-яё]*\s+сад|зимн[а-яё]*\s+сад|кластер|ботанич/, 'ice_garden'],
     [/kaleidoscope|paired motifs|geometric pair|калейдоскоп|парн[а-яё]*\s+мотив|геометрич[а-яё]*\s+пар/, 'kaleidoscope'],
     [/regular grid|ordinary grid|regular repeat|square repeat|регулярн[а-яё]*\s+сетк|обычн[а-яё]*\s+сетк|классическ[а-яё]*\s+повтор/, 'grid'],
   ].map(([regex, value]) => ({ value, ...match(regex) }));
@@ -220,7 +331,7 @@ export function analyzeDirection(base, prompt, palettes, locks = []) {
   }
   if (template) { change.pattern.template = template; reasons.push(template.replaceAll('_', ' ') + ' template'); }
   const stripes = match(/\b(?:stripes?|striped|banded)\b|classic repeat|полос|ленточ/);
-  const mixed = match(/\b(?:mix|mixed|mixing|scattered|shuffle|random)\b|смеш|перемеш|разброс|случайн/);
+  const mixed = match(/\b(?:mix|mixed|mixing|scattered|shuffle|random(?!\s+(?:rotation|(?:motif )?angles?)))\b|смеш|перемеш|разброс|случайн/);
   const alternating = match(/interleav|alternat|checker|черед|шахмат/);
   if (stripes.negative || mixed.positive) {
     change.pattern.distribution = 'balanced'; reasons.push('balanced motif and color mix');
@@ -233,7 +344,22 @@ export function analyzeDirection(base, prompt, palettes, locks = []) {
     return { direction: null, recognized: true, guidance: 'This exclusion is not supported directly. Specify a desired palette, layout or template.' };
   }
   const receipt = propose(base, change, locks);
-  const direction = JSON.stringify(receipt) === JSON.stringify(base) ? null : { title: 'Art direction', subtitle: reasons.join(' · '), receipt };
+  if (fixedRotation && (['ice_garden', 'kaleidoscope'].includes(receipt.pattern.template) || receipt.pattern.orientation_deg !== 0)) {
+    return { direction: null, recognized, guidance: 'This arrangement uses fixed angles. Choose a classic or Flurry repeat and unlock motif angle for fully aligned motifs.' };
+  }
+  const forceRegular = organic.negative || regular.positive || noRandomness;
+  if (((noRotation || forceRegular) && receipt.pattern.rotation_jitter_deg !== 0) ||
+      ((noRandomPlacement || forceRegular) && receipt.pattern.placement_jitter !== 0) ||
+      (forceRegular && (receipt.pattern.scale_jitter ?? 0) !== 0)) {
+    return { direction: null, recognized, guidance: 'Unlock the variation controls to satisfy the requested regular placement or rotation.' };
+  }
+  if (!matchesSizeIntent(receipt.pattern, p, sizeIntent)) {
+    return { direction: null, recognized, guidance: 'The current locks or size limits prevent the requested motif size. Adjust the scale or density locks.' };
+  }
+  const direction = JSON.stringify(receipt) === JSON.stringify(base) ? null : {
+    title: 'Art direction', subtitle: reasons.join(' · '), receipt, sizeIntent,
+    spacingIntent,
+  };
   return { direction, recognized, guidance: null };
 }
 
