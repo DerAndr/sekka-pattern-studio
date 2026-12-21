@@ -6,17 +6,15 @@
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#f6f3eb">
   <title>Pattern Studio · Sekka Zusetsu</title>
-  <link rel="stylesheet" href="./styles.css?v=20261221e">
-  <script type="module" src="./studio.mjs?v=20261221b"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261221g">
+  <script type="module" src="./studio.mjs?v=20261221d"></script>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="./" aria-label="Sekka Pattern Studio"><span class="brand-mark" aria-hidden="true">雪</span><span>Sekka <span class="wordmark-sub">/ Pattern Studio</span></span></a>
+    <a class="brand" href="./" aria-label="Sekka Pattern Studio" aria-current="page"><span class="brand-mark" aria-hidden="true">雪</span><span>Sekka <span class="wordmark-sub">/ Pattern Studio</span></span></a>
     <div class="top-actions">
       <a class="button snow-link" href="../snowfall/">Snowfall</a>
-      <button id="remix-open" class="button quiet" type="button">Remix recipe</button>
-      <button id="export-recipe" class="button quiet" type="button" disabled>Recipe JSON</button>
-      <button id="save-history" class="button primary" type="button" disabled>Save to history</button>
+      <button id="open-director" class="button primary ai-header-link" type="button" aria-controls="director-pane" aria-label="AI Art Director" disabled><span class="ai-header-full">AI Art Director</span><span class="ai-header-short" aria-hidden="true">AI</span></button>
     </div>
   </header>
 
@@ -27,9 +25,38 @@
     </div>
     <p id="status" class="status" role="status" aria-live="polite">Loading motif artwork locally…</p>
 
-    <div id="studio" class="studio-grid" inert>
+    <div id="studio" class="studio-grid" data-tool="create" data-create-view="settings" inert>
+        <section id="preview-panel" class="preview-panel" aria-label="Live pattern preview">
+          <div class="preview-toolbar">
+            <div class="segment" role="group" aria-label="Preview mode"><button id="mode-surface" type="button" aria-pressed="true">Surface</button><button id="mode-tile" type="button" aria-pressed="false">Repeat tile</button></div>
+            <div class="preview-tools"><button id="browse-presets" type="button" class="button secondary" hidden>Presets</button><button id="undo" type="button" class="text-action" disabled>↶ Undo</button></div>
+          </div>
+          <div class="preview-stage" id="preview-stage"><img id="pattern-preview" alt="Current seamless snow-crystal pattern"></div>
+          <div class="preview-footer"><div><strong id="pattern-name">Pattern preview</strong><span id="pattern-details" class="muted"></span></div><button id="open-export" class="button primary" type="button">Download &amp; share</button></div>
+          <p id="preview-feedback" class="section-feedback"></p>
+        </section>
+      <div id="mobile-workbench" class="mobile-workbench">
+        <div class="workbench-glance">
+          <button id="preview-jump" type="button" class="mini-preview" aria-label="View full pattern preview"><img id="mini-preview" alt=""><span>Preview ↑</span></button>
+          <p id="workbench-feedback" class="workbench-feedback" aria-hidden="true"></p>
+          <button id="mobile-undo" type="button" class="button quiet" disabled>Undo</button>
+        </div>
+        <nav class="workbench-tabs" aria-label="Pattern editing tools">
+          <button type="button" data-tool="create" aria-pressed="true" aria-controls="create-pane exploration-pane">Create</button>
+          <button type="button" data-tool="motifs" aria-pressed="false" aria-controls="motifs-pane">Motifs</button>
+          <button type="button" data-tool="ai" aria-pressed="false" aria-controls="director-pane">AI Director</button>
+          <button type="button" data-tool="export" aria-pressed="false" aria-controls="export-pane">Export</button>
+        </nav>
+        <div id="create-nav" class="create-nav" role="group" aria-label="Create view">
+          <button type="button" data-create-view="settings" aria-pressed="true" aria-controls="create-pane">Settings</button>
+          <button type="button" data-create-view="library" aria-pressed="false" aria-controls="exploration-pane">Pattern library</button>
+        </div>
+      </div>
       <aside class="controls" aria-label="Pattern settings">
+        <div class="sidebar-nav" role="group" aria-label="Pattern settings view"><button type="button" data-sidebar="create" aria-pressed="true" aria-controls="create-pane">Create</button><button type="button" data-sidebar="motifs" aria-pressed="false" aria-controls="motifs-pane">Motifs</button></div>
+        <section id="create-pane" aria-label="Composition settings">
         <div class="control-heading"><h2>Compose</h2><button id="reset" class="text-action" type="button">Reset</button></div>
+        <p id="create-feedback" class="section-feedback"></p>
         <section class="control-group template-controls">
           <h3><label for="template">Pattern template</label></h3>
           <select id="template" aria-describedby="template-hint"><option value="grid">Classic repeat</option><option value="hero_sparks">Hero and Sparks</option><option value="flurry">Flurry</option><option value="ice_garden">Ice Garden</option><option value="kaleidoscope">Kaleidoscope Pairing</option></select>
@@ -37,23 +64,7 @@
           <div id="template-intensity-group" class="sliders" hidden><label for="template-intensity"><span id="template-intensity-label">Template intensity</span><output id="template-intensity-value"></output></label><input id="template-intensity" data-pattern="template_intensity" type="range" min="0" max="1" step="0.01"></div>
           <div id="hero-motif-group" class="mixing-control" hidden><label for="hero-motif">Main motif</label><select id="hero-motif"></select></div>
         </section>
-        <section class="control-group">
-          <div class="section-heading"><h3>Motifs</h3><span id="motif-count" class="muted"></span></div>
-          <div class="motif-filters">
-            <label for="motif-search">Search motifs</label><input id="motif-search" type="search" placeholder="Page, row or label">
-            <label for="motif-group">Collection group</label><select id="motif-group"><option value="">All groups</option></select>
-          </div>
-          <div id="artwork-style" class="artwork-style" hidden>
-            <span class="muted">Line style</span>
-            <div class="layout-grid" role="group" aria-label="Line style">
-              <button type="button" data-style="historical" aria-pressed="true" title="Original restored printed contours">Historical ink</button>
-              <button type="button" data-style="clean" aria-pressed="false" title="Smooth vector contours">Clean vector</button>
-            </div>
-          </div>
-          <div id="selected-motifs" class="selected-motifs" aria-label="Selected motifs"></div>
-          <div id="motifs" class="motif-options"></div>
-          <div class="motif-pagination"><button id="motif-prev" type="button" class="button quiet">Previous</button><span id="motif-page" class="muted"></span><button id="motif-next" type="button" class="button quiet">Next</button></div>
-        </section>
+
         <section class="control-group">
           <h3>Repeat</h3>
           <div id="layouts" class="layout-grid" role="group" aria-label="Repeat layout">
@@ -92,38 +103,55 @@
           <h3>Canvas</h3>
           <div class="size-inputs"><label for="width">Width (px)<input id="width" type="number" min="64" max="8192" step="1"></label><label for="height">Height (px)<input id="height" type="number" min="64" max="8192" step="1"></label></div>
         </section>
-      </aside>
-
-      <div class="workspace">
-        <section class="director-panel" aria-labelledby="director-title">
-          <div class="director-heading"><div><h2 id="director-title">AI Art Director</h2><p class="muted">Describe a pattern, then review and apply editable suggestions.</p></div><span id="director-mode" class="small-chip">Local · Rules</span></div>
-          <div class="model-picker" aria-label="Local AI model">
-            <div class="model-picker-intro"><strong>Run AI on your device</strong><span>Rules are ready immediately. Download a model to rank suggestions locally.</span></div>
-            <div class="model-picker-controls"><label for="director-model">Choose a model</label><div class="model-picker-inputs"><select id="director-model" aria-describedby="director-model-detail"><option value="light">Light · SmolLM2 135M</option><option value="recommended">Recommended · SmolLM2 360M</option></select><button id="director-enable" class="button primary" type="button">Download &amp; enable</button></div></div>
-            <div class="model-picker-details"><span id="director-model-detail">~118 MB GPU or 182 MB CPU, plus runtime.</span><span id="director-ai-status" role="status">Local rules ready.</span></div>
+        </section>
+        <section id="motifs-pane" class="motifs-pane" aria-labelledby="motifs-heading">
+          <div class="section-heading"><h2 id="motifs-heading">Motifs</h2><span id="motif-count" class="muted"></span></div>
+          <div class="motif-filters">
+            <label for="motif-search">Search motifs</label><input id="motif-search" type="search" placeholder="Page, row or shape">
+            <label for="motif-group">Collection group</label><select id="motif-group"><option value="">All groups</option></select>
+            <div class="motif-facet" id="motif-facet" hidden><label for="motif-morphology">Crystal shape</label><select id="motif-morphology"><option value="">All shapes</option></select></div>
+            <label class="check-option" for="motif-selected-only"><input id="motif-selected-only" type="checkbox"> Selected only</label>
           </div>
-          <form id="director-form"><label for="director-prompt" class="visually-hidden">Art direction prompt</label><textarea id="director-prompt" maxlength="400" rows="2" placeholder="Describe a mood, motif, palette or composition…"></textarea><button class="button primary" type="submit">Suggest changes</button></form>
+          <div id="artwork-style" class="artwork-style" hidden>
+            <span class="muted">Line style</span>
+            <div class="layout-grid" role="group" aria-label="Line style">
+              <button type="button" data-style="historical" aria-pressed="true" title="Original restored printed contours">Historical ink</button>
+              <button type="button" data-style="clean" aria-pressed="false" title="Smooth vector contours">Clean vector</button>
+            </div>
+          </div>
+          <p id="motif-feedback" class="section-feedback"></p>
+          <div id="selected-motifs" class="selected-motifs" aria-label="Selected motifs"></div>
+          <div id="motifs" class="motif-options"></div>
+          <div class="motif-pagination"><button id="motif-prev" type="button" class="button quiet">Previous</button><span id="motif-page" class="muted"></span><button id="motif-next" type="button" class="button quiet">Next</button></div>
+        </section>
+      </aside>
+      <div class="workspace">
+        <section id="director-pane" class="director-panel" aria-labelledby="director-title">
+          <div class="director-heading"><div><h2 id="director-title">AI Art Director</h2><p class="muted">Describe a mood, palette, motif size or arrangement. Review suggested edits to your current motif selection.</p></div><span id="director-mode" class="small-chip">Local · Rules</span></div>
+          <form id="director-form"><label for="director-prompt" class="visually-hidden">Art direction prompt</label><textarea id="director-prompt" maxlength="400" rows="2" placeholder="Describe a mood, palette or arrangement…"></textarea><button class="button primary" type="submit">Suggest changes</button></form>
           <div class="prompt-examples" role="group" aria-label="Example prompts">
             <button type="button" data-director-prompt="Flurry on a dark blue background, spacious and gently varied">Midnight snowfall</button>
             <button type="button" data-director-prompt="Hero and Sparks, bold motifs with warm gold accents and gentle handmade variation">Hero &amp; sparks</button>
             <button type="button" data-director-prompt="Small geometric square repeat, interleaved colors, regular placement">Geometric print</button>
             <button type="button" data-director-prompt="Ice Garden, botanical clusters in sage green and generous spacing">Ice garden</button>
           </div>
-          <div class="agent-actions"><span>For external AI agents</span><a class="text-action" href="../../public_assets/agent/SKILL.md" download="sekka-pattern-studio-SKILL.md">Download agent skill (.md) ↓</a><a class="text-action" href="../../public_assets/agent/README.md" target="_blank" rel="noopener">Agent guide ↗</a></div>
+          <button id="director-find-motifs" class="button secondary" type="button" hidden>Find matching motifs</button>
           <div id="director-result" class="director-result" aria-live="polite"></div>
-        </section>
-
-        <section class="preview-panel" aria-label="Live pattern preview">
-          <div class="preview-toolbar">
-            <div class="segment" role="group" aria-label="Preview mode"><button id="mode-surface" type="button" aria-pressed="true">Surface</button><button id="mode-tile" type="button" aria-pressed="false">Repeat tile</button></div>
-            <div class="preview-tools"><button id="browse-presets" type="button" class="button secondary" hidden>Browse presets</button><button id="undo" type="button" class="text-action" disabled>↶ Undo</button></div>
+          <p id="director-feedback" class="section-feedback"></p>
+          <details class="model-options"><summary>Load a local AI model (optional)</summary>
+          <div class="model-picker" aria-label="Local AI model">
+            <div class="model-picker-intro"><strong>Run AI on your device</strong><span>Suggestions work immediately. The selected model ranks candidate recipes locally when enabled.</span></div>
+            <div class="model-picker-controls"><label for="director-model">Choose a model</label><div class="model-picker-inputs"><select id="director-model" aria-describedby="director-model-detail"><option value="light">Light · SmolLM2 135M</option><option value="recommended">Recommended · SmolLM2 360M</option></select><button id="director-enable" class="button primary" type="button">Download &amp; enable</button></div></div>
+            <div class="model-picker-details"><span id="director-model-detail">~118 MB GPU or 182 MB CPU, plus runtime.</span><span id="director-ai-status" role="status">Local rules ready.</span></div>
           </div>
-          <div class="preview-stage" id="preview-stage"><img id="pattern-preview" alt="Current seamless snow-crystal pattern"></div>
-          <div class="preview-footer"><div><strong id="pattern-name">Pattern preview</strong><span id="pattern-details" class="muted"></span></div><div class="export-actions"><button id="export-tile" class="button secondary" type="button">Tile SVG</button><button id="export-surface" class="button primary" type="button">Surface SVG</button></div></div>
+          </details>
+          <details class="agent-options"><summary>External AI agents</summary>
+          <div class="agent-actions"><span>For external AI agents</span><a class="text-action" href="../../public_assets/agent/SKILL.md" download="sekka-pattern-studio-SKILL.md">Download agent skill (.md) ↓</a><a class="text-action" href="../../public_assets/agent/README.md" target="_blank" rel="noopener">Agent guide ↗</a></div>
+          </details>
         </section>
-
-        <section class="exploration-panel" aria-label="Explore related patterns">
-          <div class="tab-list" role="tablist" aria-label="Pattern exploration"><button id="preset-tab" type="button" role="tab" aria-selected="false" aria-controls="presets-panel" data-tab="presets" hidden>Presets</button><button id="safari-tab" type="button" role="tab" aria-selected="true" aria-controls="safari-panel" data-tab="safari">Pattern Safari</button><button id="family-tab" type="button" role="tab" aria-selected="false" aria-controls="family-panel" data-tab="family">Pattern family</button><button id="history-tab" type="button" role="tab" aria-selected="false" aria-controls="history-panel" data-tab="history">History <span id="history-count">0</span></button></div>
+        <section id="exploration-pane" class="exploration-panel" aria-label="Explore related patterns">
+          <div class="tab-list" role="tablist" aria-label="Pattern exploration"><button id="preset-tab" type="button" role="tab" aria-selected="false" aria-controls="presets-panel" data-tab="presets" hidden>Presets</button><button id="safari-tab" type="button" role="tab" aria-selected="true" aria-controls="safari-panel" data-tab="safari">Safari</button><button id="family-tab" type="button" role="tab" aria-selected="false" aria-controls="family-panel" data-tab="family">Family</button><button id="history-tab" type="button" role="tab" aria-selected="false" aria-controls="history-panel" data-tab="history">History <span id="history-count">0</span></button></div>
+          <p id="exploration-feedback" class="section-feedback"></p>
           <section id="presets-panel" class="tab-panel" role="tabpanel" aria-labelledby="preset-tab" hidden>
             <div class="panel-intro"><div><h2>Pattern library</h2><p class="muted">Explore curated compositions and make each one your own.</p></div><div class="preset-pagination"><button id="preset-prev" type="button" class="button quiet" aria-label="Previous presets">‹</button><span id="preset-page" class="muted"></span><button id="preset-next" type="button" class="button quiet" aria-label="Next presets">›</button></div></div>
             <div id="preset-cards" class="pattern-cards preset-cards" aria-live="polite"></div>
@@ -142,9 +170,15 @@
             <div id="history-cards" class="pattern-cards history-cards"></div>
           </section>
         </section>
-
-
-
+        <section id="export-pane" class="export-panel" aria-labelledby="export-title">
+          <div class="panel-intro"><div><h2 id="export-title">Download &amp; share</h2><p id="draft-status" class="muted">Your current design is kept in this browser.</p></div></div>
+          <div class="download-options">
+            <div><h3>Seamless repeat tile</h3><p class="muted">A tile that can repeat across any surface.</p><button id="export-tile" class="button secondary" type="button">Download tile SVG</button></div>
+            <div><h3>Full pattern surface</h3><p class="muted">A complete image at your chosen canvas size.</p><button id="export-surface" class="button primary" type="button">Download surface SVG</button></div>
+          </div>
+          <div class="share-options"><button id="export-recipe" class="button secondary" type="button" disabled>Recipe JSON</button><button id="remix-open" class="button secondary" type="button">Share or remix</button><button id="save-history" class="button secondary" type="button" disabled>Save to history</button></div>
+          <p id="export-feedback" class="section-feedback"></p>
+        </section>
       </div>
     </div>
     <footer><span>Pattern toolkit and processed motif assets by Andrey Holz. <a href="../history/" target="_blank" rel="noopener">History &amp; tribute</a> · <a href="../case-study/" target="_blank" rel="noopener">Restoration case study</a></span><details><summary>Selected motif sources</summary><div id="source-credits"></div></details></footer>

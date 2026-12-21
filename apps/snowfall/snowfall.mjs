@@ -1,6 +1,6 @@
 import { validateIndex, artworkForStyle } from '../pattern-studio/collection.mjs';
 import { SnowfallSimulation } from './physics.mjs';
-import { ShakeDetector, hasMotionData } from './motion.mjs?v=20261221b';
+import { ShakeDetector, hasMotionData, scatterPlayingSnow } from './motion.mjs?v=20261221d';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scene');
@@ -21,8 +21,9 @@ let height = 0;
 let bankGradient;
 let frame = 0;
 let lastTime = 0;
-let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let idleTimer = 0;
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+let paused = motionPreference.matches;
+let restoreFocusId = 'hide-controls';
 let seed = crypto.getRandomValues(new Uint32Array(1))[0];
 let readyCount = 0;
 let failedCount = 0;
@@ -33,7 +34,12 @@ let motionSeen = false;
 let shakeRequestPending = false;
 let resumeShake = false;
 
-function message(text) { $('status').textContent = text; }
+function message(text, announcement = null) {
+  $('status').textContent = text;
+  if (announcement !== null && $('loading-announcement').textContent !== announcement) {
+    $('loading-announcement').textContent = announcement;
+  }
+}
 
 function updateBankGradient() {
   const [light, shadow] = themes[$('theme').value];
@@ -179,7 +185,7 @@ function animate(time) {
 function updatePlayback() {
   $('pause').disabled = !simulation;
   $('reset').disabled = !simulation;
-  $('stir').disabled = !simulation;
+  $('stir').disabled = !simulation || paused;
   $('pause').textContent = paused ? 'Play' : 'Pause';
   if (frame) cancelAnimationFrame(frame);
   frame = 0;
@@ -207,7 +213,7 @@ async function loadAtlas() {
   const next = [];
   readyCount = 0;
   failedCount = 0;
-  message('Preparing snow crystals…');
+  message('Preparing snow crystals…', 'Preparing snow crystals…');
   try {
     for (let offset = 0; offset < motifs.length; offset += 6) {
       if (signal.aborted) return;
@@ -226,10 +232,18 @@ async function loadAtlas() {
       message(`${readyCount} of ${motifs.length} crystals ready${failedCount ? ` · ${failedCount} unavailable` : ''}`);
       if (offset + 6 < motifs.length) await new Promise(resolve => setTimeout(resolve, offset === 0 ? 50 : 180));
     }
-    if (!next.length) message('No verified artwork loaded. Change artwork style to retry.');
-    else if (!failedCount) message('');
+    if (!next.length) {
+      const error = 'No verified artwork loaded. Change artwork style to retry.';
+      message(error, error);
+    } else if (failedCount) {
+      const warning = `${readyCount} crystals ready · ${failedCount} unavailable`;
+      message(warning, warning);
+    } else message('', 'Snow crystals ready.');
   } catch (error) {
-    if (!signal.aborted) message(error.message || 'Could not load snow crystals.');
+    if (!signal.aborted) {
+      const warning = error.message || 'Could not load snow crystals.';
+      message(warning, warning);
+    }
   }
 }
 
@@ -245,9 +259,7 @@ function resetDrift() {
 }
 
 function stirSnow() {
-  if (!simulation) return;
-  simulation.shake({ x: Math.random() - .5, y: -.3, strength: .8 });
-  if (paused) { paused = false; updatePlayback(); }
+  scatterPlayingSnow(simulation, paused, { x: Math.random() - .5, y: -.3, strength: .8 });
 }
 
 function receiveMotion(event) {
@@ -255,16 +267,13 @@ function receiveMotion(event) {
   if (!motionSeen && hasMotionData(event)) {
     motionSeen = true;
     clearTimeout(motionTimer);
-    $('shake-enable').textContent = 'Shake enabled';
-    $('motion-status').textContent = 'Motion sensor ready. Shake your phone to scatter snowflakes.';
+    $('shake-enable').textContent = 'Disable shake';
+    $('shake-enable').dataset.active = 'true';
+    $('motion-status').textContent = 'Shake is on. Shake your phone while the snowfall plays.';
   }
   const orientation = window.screen.orientation?.angle ?? window.orientation ?? 0;
   const impulse = detector.update(event, performance.now(), Number(orientation) || 0);
-  if (impulse && simulation) {
-    simulation.shake(impulse);
-    if (paused) { paused = false; updatePlayback(); }
-    $('motion-status').textContent = 'Shake detected! Snowflakes scattered.';
-  }
+  scatterPlayingSnow(simulation, paused, impulse);
 }
 
 function stopShake() {
@@ -273,7 +282,7 @@ function stopShake() {
   shakeEnabled = false;
   motionSeen = false;
   detector = null;
-  $('shake-enable').setAttribute('aria-pressed', 'false');
+  $('shake-enable').dataset.active = 'false';
   $('shake-enable').textContent = 'Enable shake';
 }
 
@@ -282,13 +291,13 @@ function beginShake() {
   motionSeen = false;
   window.addEventListener('devicemotion', receiveMotion, { passive: true });
   shakeEnabled = true;
-  $('shake-enable').setAttribute('aria-pressed', 'true');
-  $('shake-enable').textContent = 'Checking motion…';
-  $('motion-status').textContent = 'Move your phone gently to check its motion sensor.';
+  $('shake-enable').textContent = 'Cancel check';
+  $('motion-status').textContent = 'Checking motion. Move your phone gently to test its sensor.';
   motionTimer = setTimeout(() => {
     if (!shakeEnabled || motionSeen) return;
+    stopShake();
     $('shake-enable').textContent = 'Retry shake';
-    $('motion-status').textContent = 'No motion data yet. In Chrome, allow Motion sensors in Site settings, then retry. You can also tap Stir snow.';
+    $('motion-status').textContent = 'No motion data received. Check your browser’s motion sensor permissions and retry, or use Stir snow.';
   }, 4500);
 }
 
@@ -296,12 +305,10 @@ async function enableShake() {
   if (shakeRequestPending) return;
   shakeRequestPending = true;
   $('shake-enable').disabled = true;
+  $('shake-enable').textContent = 'Checking…';
+  $('motion-status').textContent = 'Checking motion sensor permission…';
   try {
     const motion = window.DeviceMotionEvent;
-    if (!motion && !('ondevicemotion' in window)) {
-      $('motion-status').textContent = 'Motion sensors are unavailable in this browser. Open Snowfall in Chrome or Safari, or tap Stir snow.';
-      return;
-    }
     if (typeof motion?.requestPermission === 'function' && await motion.requestPermission() !== 'granted') throw new Error('Permission not granted');
     beginShake();
   } catch {
@@ -316,10 +323,7 @@ async function enableShake() {
 function toggleShake() {
   if (shakeRequestPending) return;
   if (shakeEnabled) {
-    const retry = !motionSeen && $('motion-status').textContent.startsWith('No motion data');
     stopShake();
-    // When data never arrived or is blocked, the next tap retries the sensor.
-    if (retry) { enableShake(); return; }
     $('motion-status').textContent = 'Phone shake is off. Tap Enable shake to turn it on again.';
     return;
   }
@@ -337,17 +341,12 @@ let musicError = '';
 
 function updateMusicButton() {
   const playing = !audio.paused && !audio.ended && !audio.error;
-  $('music').textContent = playing ? 'Pause music' : 'Play music';
-  $('music').setAttribute('aria-pressed', String(playing));
+  $('music').textContent = playing ? (audio.readyState < 3 ? 'Stop loading' : 'Stop music') : 'Play music';
+  $('music').dataset.playing = String(playing && audio.readyState >= 3);
   $('volume').value = audio.volume;
   $('volume-value').textContent = $('volume').disabled ? 'Device control' : `${Math.round(audio.volume * 100)}%`;
-  if (!$('music-status')) return;
-  if (musicError) $('music-status').textContent = musicError;
-  else if (playing && audio.readyState < 3) $('music-status').textContent = 'Loading music…';
-  else if ($('volume').disabled) $('music-status').textContent = 'Use your device’s volume buttons.';
-  else if (playing && (audio.volume === 0 || audio.muted)) $('music-status').textContent = 'Music is muted. Raise the volume to listen.';
-  else if (playing) $('music-status').textContent = 'If music is inaudible, check your tab and device volume.';
-  else $('music-status').textContent = '';
+  $('volume-note').hidden = !$('volume').disabled;
+  if ($('music-status').textContent !== musicError) $('music-status').textContent = musicError;
 }
 
 function setMusicVolume(value) {
@@ -375,36 +374,61 @@ async function toggleMusic() {
   updateMusicButton();
 }
 
+function setSettingsOpen(open) {
+  document.body.dataset.settings = String(open);
+  $('settings').hidden = !open;
+  $('settings-toggle').setAttribute('aria-expanded', String(open));
+  if (open) $('settings').scrollTop = 0;
+}
+
+function closeSettings() {
+  setSettingsOpen(false);
+  $('settings-toggle').focus({ preventScroll: true });
+}
+
 function showControls() {
   document.body.dataset.focus = 'false';
-  document.body.dataset.idle = 'false';
   $('show-controls').hidden = true;
-  $('hide-controls').focus();
+  $(restoreFocusId).focus({ preventScroll: true });
 }
 
-function hideControls() {
-  const keyboardFocus = $('hide-controls').matches(':focus-visible') || $('fullscreen').matches(':focus-visible');
+function hideControls(returnTo = 'hide-controls') {
+  restoreFocusId = returnTo;
+  setSettingsOpen(false);
   document.body.dataset.focus = 'true';
   $('show-controls').hidden = false;
-  if (keyboardFocus) $('show-controls').focus();
-  revealTemporarily();
+  $('show-controls').focus({ preventScroll: true });
 }
 
-function revealTemporarily() {
-  if (document.body.dataset.focus !== 'true') return;
-  document.body.dataset.idle = 'false';
-  clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => { document.body.dataset.idle = 'true'; }, 2600);
+function supportsFullscreen() {
+  return document.fullscreenEnabled !== false && typeof document.documentElement.requestFullscreen === 'function';
+}
+
+function updateFullscreenButton() {
+  if (document.fullscreenElement) $('fullscreen').textContent = 'Exit full screen';
+  else if (supportsFullscreen()) $('fullscreen').textContent = 'Full screen';
+  else {
+    $('fullscreen').textContent = 'Immersive view';
+    $('fullscreen-status').textContent = 'Browser full screen is unavailable. Immersive view hides the controls within this page.';
+  }
 }
 
 async function toggleFullscreen() {
+  if (!supportsFullscreen() && !document.fullscreenElement) {
+    hideControls('settings-toggle');
+    return;
+  }
+  $('fullscreen-status').textContent = '';
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
-    else if (document.documentElement.requestFullscreen) {
+    else {
       await document.documentElement.requestFullscreen();
-      hideControls();
-    } else hideControls();
-  } catch { hideControls(); }
+      if (!document.fullscreenElement) throw new Error('Full screen did not start');
+      hideControls('settings-toggle');
+    }
+  } catch {
+    $('fullscreen-status').textContent = 'Full screen could not change. Use Hide controls for immersive view.';
+  }
 }
 
 $('pause').addEventListener('click', togglePause);
@@ -413,16 +437,20 @@ $('stir').addEventListener('click', stirSnow);
 $('shake-enable').addEventListener('click', toggleShake);
 const phoneControls = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || navigator.maxTouchPoints > 0 || matchMedia('(any-pointer:coarse), (max-width: 700px)').matches;
 if (phoneControls) {
-  $('shake-enable').hidden = false;
-  $('motion-status').hidden = false;
-  // Android permits direct subscription when site permissions allow accelerometer access.
-  // Browsers that require a permission prompt must wait for the user to tap the button.
-  if ((window.DeviceMotionEvent || 'ondevicemotion' in window) && typeof window.DeviceMotionEvent?.requestPermission !== 'function') enableShake();
+  $('motion-controls').hidden = false;
+  if (!window.DeviceMotionEvent && !('ondevicemotion' in window)) {
+    $('shake-enable').disabled = true;
+    $('shake-enable').textContent = 'Shake unavailable';
+    $('motion-status').textContent = 'Phone motion is unavailable in this browser. You can use Stir snow instead.';
+  }
 }
 $('music').addEventListener('click', toggleMusic);
 $('fullscreen').addEventListener('click', toggleFullscreen);
-$('hide-controls').addEventListener('click', hideControls);
+$('hide-controls').addEventListener('click', () => hideControls());
 $('show-controls').addEventListener('click', showControls);
+$('settings-toggle').addEventListener('click', () => setSettingsOpen($('settings').hidden));
+$('settings-close').addEventListener('click', closeSettings);
+updateFullscreenButton();
 $('theme').addEventListener('change', () => { document.body.dataset.theme = $('theme').value; updateBankGradient(); render(); });
 $('artwork').addEventListener('change', () => { if (catalogue) loadAtlas(); });
 $('density').addEventListener('input', () => {
@@ -446,22 +474,29 @@ audio.addEventListener('error', () => {
 window.addEventListener('resize', resize);
 document.addEventListener('visibilitychange', updatePlayback);
 document.addEventListener('fullscreenchange', () => {
-  $('fullscreen').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+  updateFullscreenButton();
   if (!document.fullscreenElement && document.body.dataset.focus === 'true') showControls();
   resize();
 });
-document.addEventListener('pointermove', revealTemporarily);
-document.addEventListener('pointerdown', revealTemporarily);
+motionPreference.addEventListener?.('change', event => {
+  if (event.matches) {
+    paused = true;
+    updatePlayback();
+  }
+});
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && document.body.dataset.focus === 'true') showControls();
+  else if (e.key === 'Escape' && !$('settings').hidden) closeSettings();
   else if (e.code === 'Space' && e.target === document.body && simulation) { e.preventDefault(); togglePause(); }
 });
 window.addEventListener('pagehide', () => {
   if (frame) cancelAnimationFrame(frame);
   atlasRequest?.abort();
-  resumeShake = shakeEnabled;
-  stopShake();
-  $('motion-status').textContent = 'Enable shake to scatter snowflakes when you move your phone.';
+  resumeShake = shakeEnabled && motionSeen;
+  if (shakeEnabled) {
+    stopShake();
+    $('motion-status').textContent = 'Move your phone to scatter snowflakes after enabling shake.';
+  }
   audio.pause();
 });
 window.addEventListener('pageshow', event => {
@@ -472,6 +507,7 @@ window.addEventListener('pageshow', event => {
 
 async function start() {
   resize();
+  message('Preparing snow crystals…', 'Preparing snow crystals…');
   try {
     if (!crypto.subtle) throw new Error('Open the scene on HTTPS or localhost to verify artwork.');
     const response = await fetch(INDEX);
@@ -479,7 +515,10 @@ async function start() {
     catalogue = validateIndex(await response.json(), INDEX);
     if (!catalogue.motifs.some(m => m.variants?.clean)) $('artwork').value = 'historical';
     await loadAtlas();
-  } catch (error) { message(error.message || 'Could not load the collection.'); }
+  } catch (error) {
+    const warning = error.message || 'Could not load the collection.';
+    message(warning, warning);
+  }
 }
 
 start();

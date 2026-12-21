@@ -3,6 +3,8 @@ import { validateIndex, collectionAttribution, checkCollectionReceipt, VerifiedA
 import { createReceipt, paletteColors, propose, safari, family, analyzeDirection, directionVariations, describeDirectionCandidate, changedFields, encodeRemix, decodeRemix } from './creative.mjs?v=20261221b';
 import { availablePresets, presetReceipt, PRESETS } from './presets.mjs';
 import { localModel } from '../../packages/local-art-director/selection.js?v=20261221b';
+import { EditQueue, rangeTransactions, readDraft, writeDraft, requestedDesign, consumeDesignRequest } from './studio-state.mjs';
+import { MORPHOLOGY_FACETS, motifFacets, facetForPrompt } from './motif-morphology.mjs';
 
 const CROP = new URL('../../public_assets/crops/crops_110/', import.meta.url);
 const LEGACY_STEMS = ['110_r3_c1', '110_r3_c2'];
@@ -19,7 +21,7 @@ let byId = new Map();
 let collectionVersion;
 let compatibleReleases = [];
 let demo = false;
-let selectionJob = 0;
+const editQueue = new EditQueue();
 let remixJob = 0;
 const resolved = new Map();
 const refKey = ref => ref.motif_id + ':' + ref.artifact_sha256;
@@ -60,9 +62,41 @@ let aiEnabled = false;
 let aiLoadJob = 0;
 let aiReadyDetails = '';
 
-function status(message = '', error = false) {
+const sectionFeedback = {
+  'create-pane': 'create-feedback', 'motifs-pane': 'motif-feedback',
+  'director-pane': 'director-feedback', 'exploration-pane': 'exploration-feedback', 'export-pane': 'export-feedback',
+  'preview-panel': 'preview-feedback',
+};
+
+function status(message = '', error = false, section = null) {
+  const activeSection = document.activeElement?.closest('section[id]')?.id;
+  const feedback = sectionFeedback[section || activeSection] || 'preview-feedback';
+  for (const id of Object.values(sectionFeedback)) {
+    $(id).textContent = id === feedback ? message : '';
+    $(id).classList.toggle('error', error);
+  }
   $('status').textContent = message;
   $('status').classList.toggle('error', error);
+  $('workbench-feedback').textContent = message || 'Live preview';
+  $('workbench-feedback').classList.toggle('error', error);
+}
+
+function storage() {
+  try { return window.localStorage; }
+  catch { return null; }
+}
+
+function draftKey(version = collectionVersion) { return demo ? 'sekka-studio-demo-draft-v1' : `sekka-studio-draft-${version}`; }
+
+function persistDraft() {
+  const saved = writeDraft(storage(), draftKey(), current);
+  $('draft-status').textContent = saved ? 'Your current design is saved in this browser.' : 'Browser storage is unavailable. Download a recipe to keep this design.';
+  return saved;
+}
+
+function consumeRequest() {
+  const url = consumeDesignRequest(location.href);
+  window.history.replaceState(null, '', url.pathname + url.search + url.hash);
 }
 
 async function fetchLocal(url) {
@@ -203,16 +237,27 @@ let motifPage = 0;
 const PAGE_SIZE = 12;
 function buildMotifControls() {
   const query = $('motif-search').value.trim().toLowerCase();
+  const queryFacet = facetForPrompt(query);
   const group = $('motif-group').value;
-  const filtered = assetDetails.filter(m => (!group || m.group === group) &&
-    (!query || [m.id, m.group, ...(Array.isArray(m.labels) ? m.labels : Object.values(m.labels || {}))].join(' ').toLowerCase().includes(query)));
+  const facet = $('motif-morphology').value;
+  const selectedIds = new Set(current?.motifs.map(ref => ref.motif_id) || []);
+  const selectedOnly = $('motif-selected-only').checked;
+  const focusedMotif = document.activeElement?.dataset.motif;
+  const filtered = assetDetails.filter(m => {
+    const facets = motifFacets(m.id);
+    const terms = [m.id, m.group, ...facets, ...MORPHOLOGY_FACETS.filter(item => facets.includes(item.id)).map(item => item.label),
+      ...(Array.isArray(m.labels) ? m.labels : Object.values(m.labels || {}))];
+    return (!selectedOnly || selectedIds.has(m.id)) && (!group || m.group === group) && (!facet || facets.includes(facet)) &&
+      (!query || terms.join(' ').toLowerCase().includes(query) || facets.includes(queryFacet));
+  });
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   motifPage = Math.min(motifPage, pages - 1);
   $('motifs').replaceChildren();
   for (const tile of filtered.slice(motifPage * PAGE_SIZE, (motifPage + 1) * PAGE_SIZE)) {
     const option = button('', 'motif-option', () => toggleMotif(tile));
     option.dataset.motif = tile.id;
-    option.setAttribute('aria-label', `Motif ${tile.id}`);
+    const shapes = MORPHOLOGY_FACETS.filter(facet => motifFacets(tile.id).includes(facet.id)).map(facet => facet.label);
+    option.setAttribute('aria-label', `Motif ${tile.id}${shapes.length ? ', ' + shapes.join(', ') : ''}`);
     const image = element('img');
     image.alt = '';
     image.loading = 'lazy';
@@ -220,7 +265,9 @@ function buildMotifControls() {
     option.append(image, element('span', '', tile.id.replace('sekka.page-', '').replace('.row-', ' · R').replace('.column-', ' C')));
     $('motifs').append(option);
   }
+  if (!filtered.length) $('motifs').append(element('p', 'empty-state', 'No motifs match these filters.'));
   $('motif-page').textContent = `${motifPage + 1} / ${pages} · ${filtered.length} motifs`;
+  if (focusedMotif) [...$('motifs').children].find(node => node.dataset.motif === focusedMotif)?.focus({ preventScroll: true });
   $('motif-prev').disabled = motifPage === 0;
   $('motif-next').disabled = motifPage + 1 >= pages;
   if (current) refreshControls();
@@ -234,27 +281,24 @@ function motifThumbnail(tile) {
   return new URL(artwork.assets.thumb.path, INDEX).href;
 }
 
-async function changeArtworkStyle(style) {
-  try {
-    const motifs = current.motifs.map(ref => referenceForStyle(byId.get(ref.motif_id), style));
-    const next = { ...copy(current), collection_release: collectionVersion, motifs, attribution: receiptAttribution(motifs) };
-    await commitPrepared(next, { message: styleLabel(style) + ' applied.' });
-  } catch (error) {
-    status(error.message, true);
-  }
+function changeArtworkStyle(style) {
+  return commitPrepared(base => {
+    const motifs = base.motifs.map(ref => referenceForStyle(byId.get(ref.motif_id), style));
+    return { ...copy(base), collection_release: collectionVersion, motifs, attribution: receiptAttribution(motifs) };
+  }, { message: styleLabel(style) + ' applied.', section: 'motifs-pane' });
 }
 
-async function toggleMotif(tile) {
-  const selected = current.motifs.some(m => m.motif_id === tile.id);
-  if (selected && current.motifs.length === 1) { status('Keep at least one motif selected.', true); return; }
-  if (!selected && current.motifs.length >= 32) { status('Select up to 32 motifs.', true); return; }
-  try {
-    const style = artworkStyle(current.motifs, byId) === 'clean' ? 'clean' : 'historical';
-    const motifs = selected ? current.motifs.filter(m => m.motif_id !== tile.id)
-      : [...current.motifs, referenceForStyle(tile, style)];
-    const next = { ...copy(current), collection_release: collectionVersion, motifs, attribution: receiptAttribution(motifs) };
-    await commitPrepared(next, { message: 'Motif selection updated.' });
-  } catch (error) { status(error.message, true); }
+function toggleMotif(tile) {
+  status('Updating motif selection…', false, 'motifs-pane');
+  return commitPrepared(base => {
+    const selected = base.motifs.some(m => m.motif_id === tile.id);
+    if (selected && base.motifs.length === 1) throw new Error('Keep at least one motif selected.');
+    if (!selected && base.motifs.length >= 32) throw new Error('Select up to 32 motifs.');
+    const style = artworkStyle(base.motifs, byId) === 'clean' ? 'clean' : 'historical';
+    const motifs = selected ? base.motifs.filter(m => m.motif_id !== tile.id)
+      : [...base.motifs, referenceForStyle(tile, style)];
+    return { ...copy(base), collection_release: collectionVersion, motifs, attribution: receiptAttribution(motifs) };
+  }, { message: 'Motif selection updated.', section: 'motifs-pane' });
 }
 
 function buildPaletteControls() {
@@ -288,13 +332,17 @@ function refreshPresetSelection() {
     const selected = !!preset && matchesPreset(current, preset);
     card.classList.toggle('is-selected', selected);
     const apply = card.querySelector('button');
-    if (apply) apply.setAttribute('aria-pressed', String(selected));
+    if (apply) {
+      apply.setAttribute('aria-pressed', String(selected));
+      apply.textContent = selected ? 'Selected ✓' : 'Apply';
+      apply.setAttribute('aria-label', selected ? `Selected preset ${preset.title}` : `Apply ${preset.title}`);
+    }
   }
 }
 
 function refreshControls() {
   const currentStyle = artworkStyle(current.motifs, byId);
-  for (const node of $('motifs').children) {
+  for (const node of $('motifs').querySelectorAll('[data-motif]')) {
     node.setAttribute('aria-pressed', String(current.motifs.some(motif => motif.motif_id === node.dataset.motif)));
     const image = node.querySelector('img');
     const thumbnail = motifThumbnail(byId.get(node.dataset.motif));
@@ -376,12 +424,13 @@ function refreshControls() {
   $('seed').value = current.seed;
   $('width').value = current.canvas.width;
   $('height').value = current.canvas.height;
-  $('undo').disabled = undoStack.length === 0;
+  $('undo').disabled = $('mobile-undo').disabled = undoStack.length === 0;
   refreshPresetSelection();
 }
 
 function renderMain(result = compose(current, mode)) {
   assignSvg($('pattern-preview'), result.svg);
+  $('mini-preview').src = $('pattern-preview').src;
   $('pattern-preview').alt = `${pretty(current.pattern.layout)} ${mode === 'tile' ? 'repeat tile' : 'pattern'} with ${current.motifs.length} snow crystal motif${current.motifs.length === 1 ? '' : 's'}`;
   const palette = palettes[selectedPalette(current)];
   const preset = curatedPresets.find(item => matchesPreset(current, item));
@@ -399,49 +448,86 @@ function scheduleCards() {
   refreshTimer = setTimeout(refreshTab, 130);
 }
 
-/** Validate and compose before replacing current state. Invalid edits leave the last valid pattern intact. */
-async function commitPrepared(next, options = {}) {
-  const job = ++selectionJob;
-  const sourceRevision = revision;
-  try {
-    const { receipt, loaded } = await prepare(next);
-    if (job !== selectionJob || sourceRevision !== revision) return false;
-    return commit(receipt, { ...options, loaded });
-  } catch (error) {
-    if (job === selectionJob) status(error.message, true);
+function enqueueEdit(action, section = null, isRange = false) {
+  if (!isRange) sliderEdits.finishAll();
+  return editQueue.run(action).catch(error => {
+    refreshControls();
+    status(error.message, true, section);
     return false;
-  }
+  });
 }
 
-function commit(next, { pushUndo = true, message = '', loaded = assets } = {}) {
-  selectionJob += 1;
+function nextReceipt(next) { return typeof next === 'function' ? next(current) : next; }
+
+/** Resolve an edit against the latest committed design when its turn arrives. */
+function commitPrepared(next, options = {}) {
+  return enqueueEdit(async () => {
+    const candidate = nextReceipt(next);
+    if (!candidate) return false;
+    const { receipt, loaded } = await prepare(candidate);
+    return commit(receipt, { ...options, loaded });
+  }, options.section);
+}
+
+function commitEdit(next, options = {}) {
+  return enqueueEdit(() => {
+    const candidate = nextReceipt(next);
+    return candidate ? commit(candidate, options) : false;
+  }, options.section);
+}
+
+/** Validate and compose before replacing current state. Invalid edits leave the last valid pattern intact. */
+function commit(next, { pushUndo = true, message = '', loaded = assets, section = null, transaction = null } = {}) {
   try {
     const receipt = validated(next);
-    if (JSON.stringify(receipt) === JSON.stringify(current)) { refreshControls(); return true; }
+    if (JSON.stringify(receipt) === JSON.stringify(current)) {
+      refreshControls();
+      if (message) status(message, false, section);
+      return true;
+    }
     const result = compose(receipt, mode, loaded);
     // Both output modes must remain usable for export.
     compose(receipt, mode === 'surface' ? 'tile' : 'surface', loaded);
-    if (pushUndo) {
+    if (pushUndo && (!transaction || !transaction.undoRecorded)) {
       undoStack.push(copy(current));
       if (undoStack.length > 40) undoStack.shift();
+      if (transaction) transaction.undoRecorded = true;
     }
     assets = loaded;
     current = receipt;
-    selectionJob += 1;
     revision += 1;
     directorJob += 1;
     batch = 0;
     clearContent($('director-result'));
-    refreshControls();
+    if ($('motif-selected-only').checked) buildMotifControls();
+    else refreshControls();
     renderMain(result);
     scheduleCards();
-    status(message);
+    persistDraft();
+    status(message, false, section);
     return true;
   } catch (error) {
     refreshControls();
-    status(error.message, true);
+    status(error.message, true, section);
     return false;
   }
+}
+
+const sliderEdits = rangeTransactions({
+  enqueue: action => enqueueEdit(action, 'create-pane', true),
+  waitForFrame: () => new Promise(resolve => document.hidden ? resolve() : requestAnimationFrame(resolve)),
+  apply: (transaction, value) => commit(propose(current, { pattern: { [transaction.key]: value } }), { transaction, section: 'create-pane' }),
+});
+
+function undo() {
+  return enqueueEdit(async () => {
+    const previous = undoStack.at(-1);
+    if (!previous) return false;
+    const { receipt, loaded } = await prepare(previous);
+    if (commit(receipt, { loaded, pushUndo: false, message: 'Restored previous settings.' })) undoStack.pop();
+    refreshControls();
+    return true;
+  }, 'preview-panel');
 }
 
 function activeLocks() {
@@ -462,6 +548,7 @@ function card(item, { subtitle, onApply, onRemove, loaded = null } = {}) {
   const details = element('small', '', subtitle || item.subtitle || `${pretty(item.receipt.pattern.layout)} · ${Number(item.receipt.pattern.scale.toFixed(2))}×`);
   const actions = element('div', 'card-actions');
   const apply = button('Apply', 'button secondary', () => (onApply || (() => commitPrepared(item.receipt, { message: `Applied ${item.title}.` })))());
+  apply.setAttribute('aria-label', `Apply ${item.title}`);
   apply.disabled = !valid;
   actions.append(apply);
   if (onRemove) actions.append(button('Remove', 'button quiet', onRemove));
@@ -502,11 +589,7 @@ async function renderPresets() {
         loaded,
         subtitle: `${preset.family} · ${preset.description}`,
         onApply: async () => {
-          const next = presetReceipt(preset, byId, collectionVersion, current.canvas);
-          const applied = await commitPrepared(next, { message: `Applied ${preset.title}.` });
-          if (applied && activeTab === 'presets' && matchesPreset(current, preset) && matchMedia('(max-width: 740px)').matches) {
-            $('preview-stage').scrollIntoView({ block: 'start' });
-          }
+          await commitPrepared(base => presetReceipt(preset, byId, collectionVersion, base.canvas), { message: `Applied ${preset.title}.`, section: 'exploration-pane' });
         },
       });
     } catch (error) {
@@ -535,15 +618,22 @@ function renderSafari() {
     return true;
   });
   replaceCards($('safari-cards'), suggestions, item => card(item, {
-    onApply: () => { if (sourceRevision === revision) commit(item.receipt, { message: `Applied ${item.title}.` }); },
+    onApply: () => applyVariation(item, sourceRevision),
   }), 'Unlock a setting to make new variations.');
 }
 
 function renderFamily() {
   const sourceRevision = revision;
   replaceCards($('family-cards'), family(current), item => card(item, {
-    onApply: () => { if (sourceRevision === revision) commit(item.receipt, { message: `Applied ${item.title}.` }); },
+    onApply: () => applyVariation(item, sourceRevision),
   }));
+}
+
+function applyVariation(item, sourceRevision) {
+  return commitEdit(() => {
+    if (sourceRevision !== revision) throw new Error('The pattern has changed. Choose a refreshed variation.');
+    return item.receipt;
+  }, { message: `Applied ${item.title}.`, section: 'exploration-pane' });
 }
 
 function historyKey() { return demo ? HISTORY_KEY : `sekka-studio-history-${collectionVersion}`; }
@@ -606,18 +696,18 @@ async function renderHistory() {
     }, {
       loaded,
       subtitle: new Date(entry.created).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · ' + styleLabel(artworkStyle(entry.receipt.motifs, byId)),
-      onApply: () => commit(entry.receipt, { loaded, message: 'Applied saved pattern.' }),
+      onApply: () => commitEdit(entry.receipt, { loaded, message: 'Applied saved pattern.', section: 'exploration-pane' }),
       onRemove: () => { history = history.filter(candidate => candidate.id !== entry.id); persistHistory(); renderHistory(); },
     }));
   }
 }
 
-function saveHistory() {
+function saveHistory(section = 'export-pane') {
   const signature = JSON.stringify(current);
-  if (history.some(entry => JSON.stringify(entry.receipt) === signature)) { status('This design is already in your history.'); return; }
+  if (history.some(entry => JSON.stringify(entry.receipt) === signature)) { status('This design is already in your history.', false, section); return; }
   history.unshift({ id: crypto.randomUUID(), created: new Date().toISOString(), receipt: copy(current) });
   history = history.slice(0, 12);
-  if (persistHistory()) status('Current design saved to history.');
+  if (persistHistory()) status('Current design saved to history.', false, section);
   $('history-count').textContent = history.length;
   if (activeTab === 'history') renderHistory();
 }
@@ -637,6 +727,7 @@ function selectTab(name) {
   for (const tab of document.querySelectorAll('[data-tab]')) {
     const selected = tab.dataset.tab === name;
     tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
     $(`${tab.dataset.tab}-panel`).hidden = !selected;
   }
   refreshTab();
@@ -748,16 +839,31 @@ function exploratoryDirections(base, locks) {
   }));
 }
 
+function updateMotifHint() {
+  const facet = facetForPrompt($('director-prompt').value);
+  const option = [...$('motif-morphology').options].find(option => option.value === facet);
+  const control = $('director-find-motifs');
+  control.hidden = !option;
+  if (option) {
+    control.dataset.facet = facet;
+    const label = MORPHOLOGY_FACETS.find(item => item.id === facet).label.toLowerCase();
+    control.textContent = `Find ${label} motifs`;
+  }
+  return option ? facet : null;
+}
+
 async function renderDirection(event) {
   event.preventDefault();
+  await editQueue.run(() => {});
   const job = ++directorJob;
   const sourceRevision = revision;
   clearContent($('director-result'));
   const locks = activeLocks();
   const brief = $('director-prompt').value.trim();
+  const motifHint = updateMotifHint();
   const { direction, recognized, guidance } = analyzeDirection(current, brief, palettes, locks);
   if (!brief || guidance || (!direction && (recognized || !localSelector?.isReady))) {
-    const message = guidance || (recognized ? 'No changes for this direction with the current settings and locks.'
+    const message = guidance || (motifHint && !direction ? 'Browse matching motifs to choose the shapes you want in your pattern.' : recognized ? 'No changes for this direction with the current settings and locks.'
       : 'Try a color, layout, motif scale, spacing or mood such as “quiet indigo” or “small geometric repeat”. Existing locks may prevent some changes.');
     $('director-result').append(element('p', 'muted', message));
     return;
@@ -811,11 +917,12 @@ async function renderDirection(event) {
     const displayedItem = choice?.mode === 'local-ai' && item.id === choice.id ? { ...item, title: `${item.title} · AI pick` } : item;
     $('director-result').append(card(displayedItem, {
       subtitle: changeSummary(current, item.receipt),
-      onApply: () => {
-        if (sourceRevision !== revision) { status('The pattern has changed. Generate fresh art direction.', true); return; }
-        if (commit(item.receipt, { message: 'Applied art direction.' }) && matchMedia('(max-width: 740px)').matches) {
-          $('preview-stage').scrollIntoView({ block: 'start' });
-        }
+      onApply: async () => {
+        const applied = await commitEdit(() => {
+          if (sourceRevision !== revision) throw new Error('The pattern has changed. Generate fresh art direction.');
+          return item.receipt;
+        }, { message: 'Applied art direction.', section: 'director-pane' });
+        if (applied) $('director-prompt').focus({ preventScroll: true });
       },
     }));
   }
@@ -834,12 +941,13 @@ function exportSvg(selectedMode) {
   try {
     const result = compose(validated(current), selectedMode);
     const style = artworkStyle(current.motifs, byId);
-    download(`sekka-demo-${current.seed}${style === 'historical' ? '' : '-' + style}-${selectedMode}.svg`, result.svg, 'image/svg+xml');
-    status(`${selectedMode === 'tile' ? 'Repeat tile' : 'Surface'} SVG exported.`);
-  } catch (error) { status(error.message, true); }
+    download(`sekka-${current.seed}${style === 'historical' ? '' : '-' + style}-${selectedMode}.svg`, result.svg, 'image/svg+xml');
+    status(`${selectedMode === 'tile' ? 'Repeat tile' : 'Surface'} SVG downloaded.`, false, 'export-pane');
+  } catch (error) { status(error.message, true, 'export-pane'); }
 }
 
 function openRemix(input = '') {
+  remixJob += 1;
   $('remix-input').value = input;
   $('remix-message').textContent = '';
   clearContent($('remix-result'));
@@ -859,65 +967,148 @@ async function previewRemix() {
     $('remix-result').append(card({ title: 'Imported pattern', receipt }, {
       loaded,
       subtitle: changeSummary(current, receipt) || 'Matches the current pattern',
-      onApply: () => {
-        if (commit(receipt, { loaded, message: 'Applied remixed recipe.' })) {
+      onApply: async () => {
+        if (await commitEdit(receipt, { loaded, message: 'Applied remixed recipe.', section: 'export-pane' })) {
           $('remix-dialog').close();
-          if (location.hash.startsWith('#recipe=')) window.history.replaceState(null, '', location.pathname + location.search);
+          if (location.hash.startsWith('#recipe=')) {
+            const url = consumeDesignRequest(location.href);
+            window.history.replaceState(null, '', url.pathname + url.search);
+          }
         }
       },
     }));
   } catch (error) { if (job === remixJob) $('remix-message').textContent = `Cannot import: ${error.message}`; }
 }
 
+const mobileLayout = () => matchMedia('(max-width: 740px)').matches;
+
+function selectSidebar(view) {
+  $('studio').dataset.sidebar = view;
+  for (const control of document.querySelectorAll('button[data-sidebar]')) control.setAttribute('aria-pressed', String(control.dataset.sidebar === view));
+}
+
+function selectTool(tool, { view = $('studio').dataset.createView, scroll = true } = {}) {
+  $('studio').dataset.tool = tool;
+  $('studio').dataset.createView = view;
+  for (const control of document.querySelectorAll('button[data-tool]')) control.setAttribute('aria-pressed', String(control.dataset.tool === tool));
+  for (const control of document.querySelectorAll('button[data-create-view]')) control.setAttribute('aria-pressed', String(control.dataset.createView === view));
+  if (tool === 'motifs' || tool === 'create') selectSidebar(tool);
+  if (scroll) {
+    const panel = { create: view === 'library' ? 'exploration-pane' : 'create-pane', motifs: 'motifs-pane', ai: 'director-pane', export: 'export-pane' }[tool];
+    $(panel).scrollIntoView({ block: 'start' });
+  }
+}
+
 function addListeners() {
+  document.querySelector('.snow-link').addEventListener('click', event => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const url = event.currentTarget.href;
+    enqueueEdit(() => location.assign(url));
+  });
+  document.querySelector('.brand').addEventListener('click', event => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    window.scrollTo({ top: 0 });
+  });
+  for (const control of document.querySelectorAll('button[data-sidebar]')) control.addEventListener('click', () => selectSidebar(control.dataset.sidebar));
+  for (const control of document.querySelectorAll('button[data-tool]')) control.addEventListener('click', () => selectTool(control.dataset.tool));
+  for (const control of document.querySelectorAll('button[data-create-view]')) control.addEventListener('click', () => selectTool('create', { view: control.dataset.createView }));
+  $('preview-jump').addEventListener('click', () => $('preview-panel').scrollIntoView({ block: 'start' }));
+  $('open-export').addEventListener('click', () => mobileLayout() ? selectTool('export') : $('export-pane').scrollIntoView({ block: 'start' }));
+  $('open-director').addEventListener('click', () => {
+    if (mobileLayout()) selectTool('ai');
+    else $('director-pane').scrollIntoView({ block: 'start' });
+    $('director-prompt').focus({ preventScroll: true });
+  });
   for (const control of $('artwork-style').querySelectorAll('[data-style]')) control.addEventListener('click', () => changeArtworkStyle(control.dataset.style));
   for (const node of $('layouts').children) node.addEventListener('click', () => {
-    if (SUPPORTED_LAYOUTS.includes(node.dataset.layout)) commit(propose(current, { pattern: { layout: node.dataset.layout } }));
+    if (SUPPORTED_LAYOUTS.includes(node.dataset.layout)) commitEdit(base => propose(base, { pattern: { layout: node.dataset.layout } }));
   });
   $('template').addEventListener('change', event => {
-    if (SUPPORTED_TEMPLATES.includes(event.target.value)) commit(propose(current, { pattern: { template: event.target.value } }));
+    const value = event.target.value;
+    if (SUPPORTED_TEMPLATES.includes(value)) commitEdit(base => propose(base, { pattern: { template: value } }));
   });
   $('hero-motif').addEventListener('change', event => {
-    const main = current.motifs.find(ref => ref.motif_id === event.target.value);
-    if (!main || main === current.motifs[0]) return;
-    const motifs = [main, ...current.motifs.filter(ref => ref !== main)];
-    commit({ ...copy(current), motifs, attribution: receiptAttribution(motifs) }, { message: 'Main motif updated.' });
+    const value = event.target.value;
+    commitEdit(base => {
+      const main = base.motifs.find(ref => ref.motif_id === value);
+      if (!main || main === base.motifs[0]) return null;
+      const motifs = [main, ...base.motifs.filter(ref => ref !== main)];
+      return { ...copy(base), motifs, attribution: receiptAttribution(motifs) };
+    }, { message: 'Main motif updated.', section: 'create-pane' });
   });
   $('distribution').addEventListener('change', event => {
-    if (SUPPORTED_DISTRIBUTIONS.includes(event.target.value)) commit(propose(current, { pattern: { distribution: event.target.value } }));
+    const value = event.target.value;
+    if (SUPPORTED_DISTRIBUTIONS.includes(value)) commitEdit(base => propose(base, { pattern: { distribution: value } }));
   });
-  $('palette').addEventListener('change', event => { const palette = palettes[event.target.value]; if (palette) commit(propose(current, { colors: paletteColors(palette) })); });
+  $('palette').addEventListener('change', event => { const palette = palettes[event.target.value]; if (palette) commitEdit(base => propose(base, { colors: paletteColors(palette) })); });
   for (const input of document.querySelectorAll('[data-pattern]')) {
-    input.addEventListener('input', () => commit(propose(current, { pattern: { [input.dataset.pattern]: Number(input.value) } })));
+    const key = input.dataset.pattern;
+    let keyActive = false;
+    input.addEventListener('input', () => sliderEdits.input(key, Number(input.value)));
+    input.addEventListener('pointerdown', () => sliderEdits.finish(key));
+    input.addEventListener('pointerup', () => sliderEdits.finish(key));
+    input.addEventListener('pointercancel', () => sliderEdits.finish(key));
+    input.addEventListener('change', () => { if (!keyActive) sliderEdits.finish(key); });
+    input.addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(event.key)) return;
+      if (!keyActive) sliderEdits.finish(key);
+      keyActive = true;
+    });
+    const endKeys = () => { keyActive = false; sliderEdits.finish(key); };
+    input.addEventListener('keyup', endKeys);
+    input.addEventListener('blur', endKeys);
   }
   for (const control of document.querySelectorAll('[data-randomness]')) control.addEventListener('click', () => {
-    commit(propose(current, { pattern: RANDOMNESS[control.dataset.randomness] }));
+    commitEdit(base => propose(base, { pattern: RANDOMNESS[control.dataset.randomness] }));
   });
-  $('seed').addEventListener('change', () => commit({ ...copy(current), seed: Number($('seed').value) }));
-  $('shuffle-seed').addEventListener('click', () => commit({ ...copy(current), seed: crypto.getRandomValues(new Uint32Array(1))[0] }));
-  for (const key of ['width', 'height']) $(key).addEventListener('change', () => commit({ ...copy(current), canvas: { ...current.canvas, [key]: Number($(key).value) } }));
-  $('reset').addEventListener('click', () => commitPrepared(baseline, { message: 'Reset to the initial design.' }));
-  $('undo').addEventListener('click', async () => {
-    const previous = undoStack.at(-1);
-    if (previous && await commitPrepared(previous, { pushUndo: false, message: 'Restored previous settings.' })) undoStack.pop();
-    refreshControls();
-  });
+  $('seed').addEventListener('change', () => { const seed = Number($('seed').value); commitEdit(base => ({ ...copy(base), seed })); });
+  $('shuffle-seed').addEventListener('click', () => { const seed = crypto.getRandomValues(new Uint32Array(1))[0]; commitEdit(base => ({ ...copy(base), seed })); });
+  for (const key of ['width', 'height']) $(key).addEventListener('change', () => { const value = Number($(key).value); commitEdit(base => ({ ...copy(base), canvas: { ...base.canvas, [key]: value } })); });
+  $('reset').addEventListener('click', () => commitPrepared(baseline, { message: 'Reset to the initial design.', section: 'create-pane' }));
+  $('undo').addEventListener('click', undo);
+  $('mobile-undo').addEventListener('click', undo);
   $('motif-search').addEventListener('input', () => { motifPage = 0; buildMotifControls(); });
   $('motif-group').addEventListener('change', () => { motifPage = 0; buildMotifControls(); });
+  $('motif-morphology').addEventListener('change', () => { motifPage = 0; buildMotifControls(); });
+  $('motif-selected-only').addEventListener('change', () => { motifPage = 0; buildMotifControls(); });
   $('motif-prev').addEventListener('click', () => { motifPage = Math.max(0, motifPage - 1); buildMotifControls(); });
   $('motif-next').addEventListener('click', () => { motifPage++; buildMotifControls(); });
   $('remix-input').addEventListener('input', () => { remixJob++; clearContent($('remix-result')); });
   for (const selectedMode of ['surface', 'tile']) $(`mode-${selectedMode}`).addEventListener('click', () => { mode = selectedMode; renderMain(); });
   for (const tab of document.querySelectorAll('[data-tab]')) tab.addEventListener('click', () => selectTab(tab.dataset.tab));
+  document.querySelector('.tab-list').addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    const tabs = [...document.querySelectorAll('[data-tab]:not([hidden])')];
+    const index = tabs.indexOf(document.activeElement);
+    if (index < 0) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs.at(-1) : tabs[(index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+    selectTab(next.dataset.tab);
+    next.focus();
+  });
   $('preset-prev').addEventListener('click', () => { presetPage = Math.max(0, presetPage - 1); renderPresets(); });
   $('preset-next').addEventListener('click', () => { presetPage++; renderPresets(); });
   $('browse-presets').addEventListener('click', () => {
     selectTab('presets');
-    $('presets-panel').scrollIntoView({ block: 'start' });
+    if (mobileLayout()) selectTool('create', { view: 'library' });
+    else $('exploration-pane').scrollIntoView({ block: 'start' });
   });
   for (const lock of document.querySelectorAll('.locks input')) lock.addEventListener('change', () => { directorJob += 1; clearContent($('director-result')); renderSafari(); });
   $('safari-refresh').addEventListener('click', () => { batch += 1; renderSafari(); });
   $('director-form').addEventListener('submit', renderDirection);
+  $('director-prompt').addEventListener('input', updateMotifHint);
+  $('director-find-motifs').addEventListener('click', event => {
+    $('motif-morphology').value = event.currentTarget.dataset.facet;
+    $('motif-search').value = '';
+    $('motif-group').value = '';
+    $('motif-selected-only').checked = false;
+    motifPage = 0;
+    buildMotifControls();
+    if (mobileLayout()) selectTool('motifs');
+    else { selectSidebar('motifs'); $('motifs-pane').scrollIntoView({ block: 'start' }); }
+  });
   for (const button of document.querySelectorAll('[data-director-prompt]')) button.addEventListener('click', () => {
     $('director-prompt').value = button.dataset.directorPrompt;
     $('director-form').requestSubmit();
@@ -925,13 +1116,17 @@ function addListeners() {
   $('director-enable').addEventListener('click', toggleLocalAi);
   $('director-model')?.addEventListener('change', changeLocalModel);
   updateModelDetail();
-  $('save-history').addEventListener('click', saveHistory);
-  $('save-history-secondary').addEventListener('click', saveHistory);
-  $('export-tile').addEventListener('click', () => exportSvg('tile'));
-  $('export-surface').addEventListener('click', () => exportSvg('surface'));
-  $('export-recipe').addEventListener('click', () => download(`sekka-demo-${current.seed}-recipe.json`, JSON.stringify(validated(current), null, 2), 'application/json'));
+  $('save-history').addEventListener('click', () => enqueueEdit(() => saveHistory('export-pane'), 'export-pane'));
+  $('save-history-secondary').addEventListener('click', () => enqueueEdit(() => saveHistory('exploration-pane'), 'exploration-pane'));
+  $('export-tile').addEventListener('click', () => enqueueEdit(() => exportSvg('tile'), 'export-pane'));
+  $('export-surface').addEventListener('click', () => enqueueEdit(() => exportSvg('surface'), 'export-pane'));
+  $('export-recipe').addEventListener('click', () => enqueueEdit(() => {
+    download(`sekka-${current.seed}-recipe.json`, JSON.stringify(validated(current), null, 2), 'application/json');
+    status('Recipe JSON downloaded.', false, 'export-pane');
+  }, 'export-pane'));
   $('remix-preview').addEventListener('click', previewRemix);
   $('copy-link').addEventListener('click', async () => {
+    await editQueue.run(() => {});
     const url = new URL(location.href);
     url.hash = `recipe=${encodeRemix(validated(current))}`;
     try { await navigator.clipboard.writeText(url.href); $('remix-message').textContent = 'Current remix link copied.'; }
@@ -940,6 +1135,7 @@ function addListeners() {
 }
 
 $('remix-open').addEventListener('click', () => openRemix());
+$('remix-dialog').addEventListener('close', () => { remixJob += 1; });
 
 async function start() {
   try {
@@ -978,27 +1174,82 @@ async function start() {
       option.value = group;
       $('motif-group').append(option);
     }
+    for (const facet of MORPHOLOGY_FACETS) {
+      const count = assetDetails.filter(motif => motifFacets(motif.id).includes(facet.id)).length;
+      if (!count) continue;
+      const option = element('option', '', `${facet.label} (${count})`);
+      option.value = facet.id;
+      $('motif-morphology').append(option);
+    }
+    $('motif-facet').hidden = $('motif-morphology').options.length === 1;
     const initial = demo ? assetDetails : assetDetails.slice(0, 2);
     const refs = initial.map(m => ({ motif_id: m.id, artifact_sha256: m.assets.svg.sha256 }));
     const receipt = curatedPresets.length
       ? presetReceipt(curatedPresets[0], byId, collectionVersion)
       : createReceipt(refs, palettes.edo_classic_indigo, receiptAttribution(refs), COMPOSER_VERSION);
     receipt.collection_release = collectionVersion;
-    const prepared = await prepare(receipt);
+    baseline = copy(receipt);
+    let validRemix = false;
+    if (location.hash.startsWith('#recipe=')) {
+      try { validated(decodeRemix(location.hash)); validRemix = true; } catch {}
+    }
+    const request = requestedDesign(location.search, curatedPresets, byId, validRemix);
+    let prepared;
+    let initialMessage = '';
+    let requestApplied = false;
+    let restoredApplied = false;
+    if (request?.item) {
+      try {
+        const requestedReceipt = request.kind === 'preset' ? presetReceipt(request.item, byId, collectionVersion) :
+          createReceipt([referenceForStyle(request.item, 'historical')], palettes.edo_classic_indigo,
+            receiptAttribution([referenceForStyle(request.item, 'historical')]), COMPOSER_VERSION);
+        requestedReceipt.collection_release = collectionVersion;
+        prepared = await prepare(requestedReceipt);
+        compose(prepared.receipt, 'surface', prepared.loaded);
+        compose(prepared.receipt, 'tile', prepared.loaded);
+        requestApplied = true;
+        initialMessage = request.kind === 'preset' ? `Opened ${request.item.title}.` : `Opened motif ${request.id}.`;
+      } catch (error) { prepared = null; initialMessage = `Could not open the requested ${request.kind}. ${error.message}`; }
+    } else if (request) {
+      initialMessage = `The requested ${request.kind} is unavailable. Opened your current design instead.`;
+    }
+    let restored = null;
+    if (!prepared) {
+      restored = readDraft(storage(), [draftKey(), ...(!demo ? compatibleReleases.map(draftKey) : [])], validated);
+      if (restored) {
+        try {
+          prepared = await prepare(restored.receipt);
+          compose(prepared.receipt, 'surface', prepared.loaded);
+          compose(prepared.receipt, 'tile', prepared.loaded);
+          restoredApplied = true;
+          initialMessage ||= 'Restored your current design.';
+        } catch { prepared = null; initialMessage ||= 'Could not restore the saved draft. Opened the initial design.'; }
+      }
+    }
+    prepared ||= await prepare(receipt);
     assets = prepared.loaded;
     current = prepared.receipt;
-    baseline = copy(current);
+    if (requestApplied) {
+      if (persistDraft()) consumeRequest();
+    } else if (restoredApplied) {
+      persistDraft();
+    } else if (!storage()) {
+      $('draft-status').textContent = 'Browser storage is unavailable. Download a recipe to keep this design.';
+    }
     buildMotifControls();
     buildPaletteControls();
     history = loadHistory();
     $('history-count').textContent = history.length;
     refreshControls();
     renderMain();
+    const matchingPreset = curatedPresets.findIndex(preset => matchesPreset(current, preset));
+    if (matchingPreset >= 0) presetPage = Math.floor(matchingPreset / PRESET_PAGE_SIZE);
     selectTab(curatedPresets.length ? 'presets' : 'safari');
     addListeners();
     $('studio').inert = false;
-    for (const id of ['save-history', 'export-recipe', 'remix-preview', 'copy-link']) $(id).disabled = false;
-    status();
+    for (const id of ['save-history', 'export-recipe', 'remix-preview', 'copy-link', 'open-director']) $(id).disabled = false;
+    $('status').classList.add('visually-hidden');
+    status(initialMessage, Boolean(request && !requestApplied), 'preview-panel');
     if (location.hash.startsWith('#recipe=')) { openRemix(location.hash); previewRemix(); }
   } catch (error) {
     status(`Pattern Studio could not load. ${error.message}`, true);

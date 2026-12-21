@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101d35">
   <title>Snowfall · Sekka</title>
-  <link rel="stylesheet" href="./snowfall.css?v=20261221c">
-  <script type="module" src="./snowfall.mjs?v=20261221b"></script>
+  <link rel="stylesheet" href="./snowfall.css?v=20261221e">
+  <script type="module" src="./snowfall.mjs?v=20261221d"></script>
 </head>
 <body data-theme="midnight">
   <canvas id="scene" aria-label="Animated snow crystals drifting down and settling into snowbanks"></canvas>
   <header class="top">
-    <nav class="page-nav" aria-label="Sekka pages">
+    <nav class="page-nav" aria-label="Sekka pages · Snowfall">
       <a class="back" href="../pattern-studio/">← Pattern Studio</a>
-      <a class="nav-link" href="../history/" aria-label="History and tribute to Lord Doi Toshitsura">Tribute</a>
-      <a class="nav-link" href="../case-study/">How it’s made</a>
+      <a class="nav-link" href="../history/" aria-label="History and tribute to Lord Doi Toshitsura"><span class="nav-full">History &amp; tribute</span><span class="nav-compact">Tribute</span></a>
+      <a class="nav-link" href="../case-study/" aria-label="How it was made"><span class="nav-full">How it was made</span><span class="nav-compact">How it’s made</span></a>
     </nav>
     <span class="brand" aria-label="Sekka">雪</span>
   </header>
@@ -22,34 +22,46 @@
     <p class="eyebrow">Sekka Zusetsu</p>
     <h1>Snowfall</h1>
     <p class="scene-caption">A quiet winter scene, drawn from historical snow crystals.</p>
-    <p id="status" role="status">Preparing snow crystals…</p>
+    <p id="status">Preparing snow crystals…</p>
+    <p id="loading-announcement" class="sr-only" role="status"></p>
   </main>
   <section class="controls" aria-label="Snowfall controls">
+    <p id="music-status" class="toolbar-notice" role="status"></p>
     <div class="control-row">
       <button id="pause" type="button" class="primary" disabled>Pause</button>
-      <button id="reset" type="button" disabled>New drift</button>
       <button id="stir" type="button" disabled>Stir snow</button>
-      <button id="shake-enable" type="button" aria-pressed="false" hidden>Enable shake</button>
-      <button id="fullscreen" type="button">Full screen</button>
+      <button id="music" type="button">Play music</button>
       <button id="hide-controls" type="button">Hide controls</button>
+      <button id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
     </div>
-    <p id="motion-status" class="notice motion-notice" role="status" hidden>Enable shake to scatter snowflakes when you move your phone.</p>
-    <div class="music-controls" aria-label="Music controls">
-      <button id="music" type="button" aria-pressed="false">Play music</button>
-      <label>Music volume <output id="volume-value">85%</output><input id="volume" type="range" min="0" max="1" value="0.85" step="0.05"></label>
-      <p id="music-status" class="notice" role="status"></p>
-    </div>
-    <details id="settings" class="settings">
-      <summary>Scene settings</summary>
+    <section id="settings" class="settings" aria-labelledby="settings-title" hidden>
+      <div class="drawer-heading">
+        <h2 id="settings-title">Scene settings</h2>
+        <button id="settings-close" type="button">Close settings</button>
+      </div>
+      <div class="drawer-actions">
+        <button id="reset" type="button" disabled>New drift</button>
+        <button id="fullscreen" type="button" aria-describedby="fullscreen-status">Full screen</button>
+      </div>
+      <p id="fullscreen-status" class="notice" role="status"></p>
+      <div id="motion-controls" class="motion-controls" hidden>
+        <div class="motion-heading">
+          <h3>Phone shake</h3>
+          <button id="shake-enable" type="button" aria-describedby="motion-status">Enable shake</button>
+        </div>
+        <p id="motion-status" class="notice" role="status">Move your phone to scatter snowflakes after enabling shake.</p>
+      </div>
       <div class="setting-grid">
         <label>Scene <select id="theme"><option value="midnight">Midnight</option><option value="aurora">Northern light</option><option value="twilight">Twilight</option></select></label>
         <label>Artwork <select id="artwork"><option value="clean">Clean vector</option><option value="historical">Historical ink</option></select></label>
         <label>Snowfall <output id="density-value">55%</output><input id="density" type="range" min="0.1" max="1" value="0.55" step="0.05"></label>
         <label>Wind <output id="wind-value">Gentle right</output><input id="wind" type="range" min="-1" max="1" value="0.15" step="0.05"></label>
+        <label class="volume-setting">Music volume <output id="volume-value">85%</output><input id="volume" type="range" min="0" max="1" value="0.85" step="0.05"></label>
       </div>
+      <p id="volume-note" class="notice" hidden>Use your device’s volume buttons.</p>
       <p class="notice">Music: Erik Satie, Gymnopédie No. 1 · recording by Teknopazzo · <a href="https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1..ogg" target="_blank" rel="noopener">CC0 source</a>.</p>
       <p class="notice">Snow crystals from Sekka Zusetsu and related historical works. <a href="../history/">History &amp; tribute</a> · <a href="../case-study/">Restoration</a> · <a href="../../NOTICE.md" target="_blank" rel="noopener">Source notices</a>.</p>
-    </details>
+    </section>
   </section>
   <button id="show-controls" type="button" class="reveal" hidden>Show controls</button>
   <audio id="soundtrack" preload="none" loop src="../../public_assets/audio/gymnopedie-no-1.mp3"></audio>

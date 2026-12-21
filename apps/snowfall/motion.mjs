@@ -9,6 +9,10 @@ export function hasMotionData(event) {
   return Boolean((raw && Math.hypot(...raw) > 0) || (linear && Math.hypot(...linear) > 0));
 }
 
+export function scatterPlayingSnow(simulation, paused, impulse) {
+  if (!paused && simulation && impulse) simulation.shake(impulse);
+}
+
 /** Convert local device acceleration into a normalized, debounced shake impulse. */
 export class ShakeDetector {
   constructor({ threshold = 7.5, cooldown = 500 } = {}) {
