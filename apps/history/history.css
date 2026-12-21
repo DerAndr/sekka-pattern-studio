@@ -20,6 +20,8 @@
   line-height:1.35;
 }
 
+.history-nav .button { justify-content:center; }
+
 .history-hero {
   display:grid;
   grid-template-columns:minmax(0,1.3fr) minmax(240px,.8fr);
@@ -109,7 +111,8 @@
 @media(max-width:740px) {
   .history-shell { padding:25px 18px; }
   .history-topbar { align-items:center; }
-  .history-nav { gap:10px; }
+  .history-nav { gap:8px; }
+  .history-nav .button { padding-inline:10px; }
   .history-hero,.observation { grid-template-columns:1fr; gap:24px; }
   .history-hero h1 { font-size:51px; }
   .hero-break { display:none; }
