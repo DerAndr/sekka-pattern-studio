@@ -35,6 +35,14 @@ Record: https://ndlsearch.ndl.go.jp/books/R100000039-I1754701
 Source reuse terms: PDM
 Institution guidance: https://www.ndl.go.jp/en/use/reproduction
 
+## Historical portrait
+
+Portrait of Lord Doi Toshitsura, unknown artist, Shōjōji Temple collection. Public-domain reproduction from Wikimedia Commons. See the [portrait source notice](public_assets/history/NOTICE.md).
+
+## Restoration case study
+
+The [case study](apps/case-study/index.html) contains illustrative registered and cropped comparisons of historical impressions, restoration overlays and pattern examples. Individual figures carry source credits and frame references. The edition of the small legacy page sample is unidentified.
+
 ## Snowfall soundtrack
 
 Erik Satie, Gymnopédie No. 1, recording by Teknopazzo, CC0 1.0. See [audio source notice](public_assets/audio/NOTICE.md).

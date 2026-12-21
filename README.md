@@ -3,7 +3,7 @@
 Compose seamless snow-crystal patterns using historical ink or smooth vector
 artwork, then export an SVG tile, a surface or a reproducible pattern recipe.
 
-[Open Pattern Studio](https://derandr.github.io/sekka-pattern-studio/) · [Snowfall](https://derandr.github.io/sekka-pattern-studio/apps/snowfall/)
+[Open Pattern Studio](https://derandr.github.io/sekka-pattern-studio/) · [Snowfall](https://derandr.github.io/sekka-pattern-studio/apps/snowfall/) · [History and tribute](https://derandr.github.io/sekka-pattern-studio/apps/history/) · [Restoration case study](https://derandr.github.io/sekka-pattern-studio/apps/case-study/)
 
 The site runs in a browser using static artwork and JavaScript. Snowfall is an animated, full-screen winter scene with optional public-domain music. The artwork and
 institution-specific reuse terms are described in [Source notices](NOTICE.md).

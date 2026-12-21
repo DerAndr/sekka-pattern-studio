@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#f6f3eb">
   <title>Pattern Studio · Sekka Zusetsu</title>
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=20261221d">
   <script type="module" src="./studio.mjs?v=20261221b"></script>
 </head>
 <body>
@@ -22,7 +22,7 @@
 
   <main class="studio-shell">
     <div class="intro">
-      <div><p class="eyebrow">SEKKA ZUSETSU</p><h1>Pattern Studio</h1><p class="intro-copy">Compose seamless repeats with historical snow-crystal motifs.</p></div>
+      <div><p class="eyebrow">SEKKA ZUSETSU</p><h1>Pattern Studio</h1><p class="intro-copy">Compose seamless repeats with restored historical snow-crystal motifs.</p><div class="history-links"><a class="history-link" href="../history/" target="_blank" rel="noopener">A tribute to Lord Doi Toshitsura ↗</a><a class="history-link" href="../case-study/" target="_blank" rel="noopener">How the collection was restored ↗</a></div></div>
       <p class="fixture-note"><span class="status-dot"></span><span id="collection-note">Loading collection</span></p>
     </div>
     <p id="status" class="status" role="status" aria-live="polite">Loading motif artwork locally…</p>
@@ -147,7 +147,7 @@
 
       </div>
     </div>
-    <footer><span>Pattern toolkit and processed motif assets by Andrey Holz.</span><details><summary>Selected motif sources</summary><div id="source-credits"></div></details></footer>
+    <footer><span>Pattern toolkit and processed motif assets by Andrey Holz. <a href="../history/" target="_blank" rel="noopener">History &amp; tribute</a> · <a href="../case-study/" target="_blank" rel="noopener">Restoration case study</a></span><details><summary>Selected motif sources</summary><div id="source-credits"></div></details></footer>
   </main>
 
   <dialog id="remix-dialog"><form method="dialog" class="dialog-header"><h2>Remix recipe</h2><button type="submit" class="icon-button" aria-label="Close remix dialog">×</button></form><p class="muted">Share a reproducible design, or import a recipe for this collection. Imported changes are previewed before you apply them.</p><button id="copy-link" type="button" class="button secondary" disabled>Copy current remix link</button><label for="remix-input">Recipe JSON or remix link</label><textarea id="remix-input" rows="5" maxlength="24000" placeholder="Paste a Pattern Studio recipe or link"></textarea><div class="remix-actions"><button id="remix-preview" type="button" class="button primary" disabled>Preview remix</button></div><p id="remix-message" class="muted" role="status"></p><div id="remix-result" class="director-result"></div></dialog>

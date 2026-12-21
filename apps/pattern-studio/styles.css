@@ -216,6 +216,24 @@ h1 {
   line-height:1.45;
 }
 
+.history-links {
+  display:flex;
+  flex-wrap:wrap;
+  column-gap:18px;
+}
+
+.history-link {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  margin-top:2px;
+  color:var(--accent);
+  font-size:12px;
+  font-weight:600;
+  line-height:1.45;
+  text-underline-offset:3px;
+}
+
 .fixture-note {
   font-size:12px;
   line-height:1.5;
