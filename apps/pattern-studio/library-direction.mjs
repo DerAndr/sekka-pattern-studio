@@ -1,64 +1,111 @@
-import { analyzeDirection, createReceipt, paletteColors, propose, describeColor } from './creative.mjs?v=20261222a';
+import { analyzeDirection, createReceipt, paletteColors, propose, describeColor } from './creative.mjs?v=20261222f';
 import { artworkStyle, referenceForStyle } from './collection.mjs';
-import { facetsForBrief, motifFacets } from './motif-morphology.mjs?v=20261222b';
+import { facetsForBrief, motifFacets } from './motif-morphology.mjs?v=20261222f';
 import { PLAN_FIELDS, parsePlan } from '../../packages/local-art-director/planner.js?v=20261222d';
+import { requestedColors, artworkContrastWarning } from './director-colors.mjs?v=20261222f';
 
 const hash = text => Array.from(text).reduce((seed, char) => Math.imul(seed ^ char.codePointAt(0), 16777619) >>> 0, 2166136261);
 const lockedPattern = (base, locks) => Object.fromEntries(locks.filter(key => key in base.pattern).map(key => [key, base.pattern[key]]));
 const facetLabels = { branching: 'fern-like', floral: 'floral', star: 'pointed', geometric: 'geometric', rings: 'circular', ornamental: 'ornate', outline: 'outlined', spokes: 'radiating' };
-const cleanLines = /\b(?:clean vector|(?:clean|smooth) (?:vector )?(?:motif )?(?:line style|linework|lines?|outlines?|contours?)|(?:outlines?|contours?|linework|lines?) (?:clean|smooth))\b/gi;
+const cleanLines = /\b(?:(?:clean|smooth|crisp) vector|(?:clean|smooth|crisp) (?:vector )?(?:motif )?(?:line style|linework|lines?|outlines?|contours?)|(?:outlines?|contours?|linework|lines?) (?:clean|smooth|crisp))\b/gi;
 const historicalLines = /\b(?:historical ink|original (?:ink|linework|outlines?|contours?)|historical linework)\b/gi;
-const namedColors = { 'midnight blue': '#0D1B2A', 'dark blue': '#102F46', navy: '#18364D', indigo: '#203D5D',
-  'ice blue': '#BEE4F6', 'light blue': '#A8D4E5', blue: '#466F9B', ivory: '#F6F0DF', cream: '#F4E9D7',
-  white: '#F8FAFC', black: '#202327', 'sage green': '#A5B5A0', green: '#46705A', gold: '#D6A75F',
-  'warm gold': '#D6A75F', rose: '#B96479', pink: '#E4A6BA', red: '#AB433D', lavender: '#B7A7CD',
-  purple: '#755682', plum: '#783B55', teal: '#397B7B', silver: '#B9C9D2' };
-const colorTerm = `(?<![a-z])(?:#[0-9a-f]{6}|(?:${Object.keys(namedColors).sort((a, b) => b.length - a.length).join('|')})\\b)`;
+const countWords = Object.fromEntries([
+  'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
+  'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty',
+].map((word, index) => [word, index + 1]));
+for (let index = 1; index < 10; index++) countWords[`twenty-${Object.keys(countWords)[index - 1]}`] = 20 + index;
+Object.assign(countWords, { thirty: 30, 'thirty-one': 31, 'thirty-two': 32 });
+const countToken = `(?:\\d{1,2}|${Object.keys(countWords).sort((a, b) => b.length - a.length).join('|')})`;
+const countNouns = 'motifs?|crystals?|snowflakes?|flakes?|shapes?|stars?|flowers?|rosettes?|hexagons?|rings?|circles?|ferns?|spokes?|outlines?|medallions?';
+const countPattern = new RegExp(`(?<![\\w-])(${countToken})\\s+((?:(?!${countToken}\\b|and\\b|or\\b|no\\b)[a-z-]+\\s+){0,4}?(?:${countNouns}))\\b`, 'gi');
 
-function requestedColors(prompt, colors) {
-  const find = regex => {
-    const match = prompt.match(new RegExp(regex, 'i'));
-    if (!match || /\b(?:no|not|without|avoid)\s+$/i.test(prompt.slice(0, match.index))) return null;
-    return namedColors[match[1].toLowerCase()] ?? match[1].toUpperCase();
-  };
-  const background = find(`(${colorTerm})\\s+(?:background|ground|paper)\\b`) ||
-    find(`\\bon (?:an? )?(${colorTerm})`) || find(`\\bbackground (?:in |of |is )?(${colorTerm})`);
-  const figure = find(`(${colorTerm})\\s+(?:(?:branching|fern-like|floral|geometric|delicate|large|small|white|ornate|pointed)\\s+){0,2}(?:crystals?|snowflakes?|flakes?|motifs?|ink|linework)\\b`);
-  const accent = find(`(${colorTerm})\\s+(?:accents?|sparks?)\\b`);
-  if (!background && !figure && !accent) return null;
-  const luminance = hex => {
-    const channels = hex.slice(1).match(/.{2}/g).map(value => parseInt(value, 16) / 255)
-      .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
-    return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
-  };
-  const bg = background || colors.background;
-  const contrast = hex => (Math.max(luminance(hex), luminance(bg)) + 0.05) / (Math.min(luminance(hex), luminance(bg)) + 0.05);
-  const fallback = luminance(bg) < 0.3 ? '#F8FAFC' : '#203D5D';
-  const inks = figure ? [figure, ...(accent ? [accent] : [])] : colors.figures.filter(hex => contrast(hex) >= 2.3);
-  if (!inks.length) inks.push(fallback);
-  if (!figure && accent) inks.push(accent);
-  return { background: bg, figures: [...new Set(inks)].slice(0, 3) };
+function requestedMotifCounts(prompt, wanted) {
+  const quotas = new Map();
+  const additional = new Set();
+  let total = null;
+  for (const match of prompt.matchAll(countPattern)) {
+    // Hero and accent sizes/counts describe individual placement roles rather
+    // than the number of unique library artworks in the whole composition.
+    if (/\b(?:hero|central|centrepiece|centerpiece|accent|surrounding)\b/i.test(match[2]) ||
+        /\b(?:no|not|without|avoid)\s+$/i.test(prompt.slice(0, match.index))) continue;
+    const number = countWords[match[1].toLowerCase()] ?? Number(match[1]);
+    const facets = facetsForBrief(match[2]).wanted.filter(facet => wanted.includes(facet));
+    if (facets.length === 1) {
+      quotas.set(facets[0], number);
+      const following = /^\s+(?:and|or|plus)\s+([^,.;!?]+)/i.exec(prompt.slice(match.index + match[0].length));
+      if (following && !new RegExp(`^${countToken}\\b`, 'i').test(following[1])) {
+        for (const facet of facetsForBrief(following[1]).wanted) {
+          if (facet !== facets[0] && wanted.includes(facet)) additional.add(facet);
+        }
+      }
+    }
+    else if (total === null) total = number;
+  }
+  for (const facet of additional) if (!quotas.has(facet)) quotas.set(facet, 1);
+  const minimum = [...quotas.values()].reduce((sum, number) => sum + number, 0);
+  return { total: total ?? (quotas.size ? minimum : null), minimum, quotas };
 }
 
-function chooseMotifs(pool, wanted, count, seed, variant) {
-  const picked = [];
-  for (let i = 0; i < count; i++) {
-    const facet = wanted.length ? wanted[i % wanted.length] : null;
-    const remaining = pool.filter(tile => !picked.includes(tile));
-    const matchingFacet = remaining.filter(tile => !facet || motifFacets(tile.id).includes(facet));
-    const candidates = matchingFacet.length ? matchingFacet : remaining;
-    if (!candidates.length) break;
-    candidates.sort((a, b) => {
-      // Prefer stronger matches, while varying the actual artwork and source page.
-      const score = tile => wanted.filter(id => motifFacets(tile.id).includes(id)).length * 2
-        + (hash(tile.id + ':' + seed + ':' + variant + ':' + i) / 4294967296)
-        - (picked.some(other => other.id.split('.row-')[0] === tile.id.split('.row-')[0]) ? 0.6 : 0);
-      return score(b) - score(a);
+function chooseMotifs(pool, wanted, count, seed, variant, quotas = new Map()) {
+  const slots = [];
+  const slotCounts = new Map(wanted.map(facet => [facet, 0]));
+  // Select one distinct record for each explicit family slot. Interleave them
+  // so adjacent roles also alternate families where the repeat supports it.
+  while (slots.length < count) {
+    if (!wanted.length) { slots.push(null); continue; }
+    const facet = wanted.reduce((best, id) => {
+      const needs = id => (quotas.get(id) ?? 0) - slotCounts.get(id);
+      if (Math.max(needs(id), 0) !== Math.max(needs(best), 0)) return needs(id) > needs(best) ? id : best;
+      return slotCounts.get(id) < slotCounts.get(best) ? id : best;
     });
-    picked.push(candidates[0]);
+    slots.push(facet);
+    slotCounts.set(facet, slotCounts.get(facet) + 1);
+  }
+  const picked = Array(count).fill(null), owners = new Map();
+  const unslotted = wanted.filter(facet => !slotCounts.get(facet));
+  const eligible = new Map(pool.map(tile => [tile.id, motifFacets(tile.id)]));
+  const page = tile => tile.id.split('.row-')[0];
+
+  // A multi-tag motif may fill one slot, not several distinct-artwork slots.
+  // Prefer visibly separate family representatives. If those are scarce, the
+  // augmenting assignment can move an earlier motif to a different slot.
+  function assign(index, visited) {
+    const facet = slots[index];
+    const missing = unslotted.filter(id => !picked.some(tile => tile && eligible.get(tile.id).includes(id)));
+    const score = tile => {
+      const tags = eligible.get(tile.id);
+      return -2 * wanted.filter(id => id !== facet && slotCounts.get(id) && tags.includes(id)).length
+        + 3 * missing.filter(id => tags.includes(id)).length
+        + hash(`${tile.id}:${seed}:${variant}:${index}`) / 4294967296
+        - (picked.some(other => other && page(other) === page(tile)) ? 0.6 : 0);
+    };
+    const candidates = pool.filter(tile => !visited.has(tile.id) && (!facet || eligible.get(tile.id).includes(facet)))
+      .map(tile => ({ tile, score: score(tile) })).sort((a, b) => b.score - a.score).map(item => item.tile);
+    const free = candidates.find(tile => !owners.has(tile.id));
+    if (free) {
+      owners.set(free.id, index);
+      picked[index] = free;
+      return true;
+    }
+    for (const tile of candidates) {
+      if (visited.has(tile.id)) continue;
+      visited.add(tile.id);
+      if (assign(owners.get(tile.id), visited)) {
+        owners.set(tile.id, index);
+        picked[index] = tile;
+        return true;
+      }
+    }
+    return false;
+  }
+  for (let index = 0; index < count; index++) {
+    if (!assign(index, new Set())) return [];
   }
   return picked;
 }
+
+const covers = (tiles, wanted) => wanted.every(facet => tiles.some(tile => motifFacets(tile.id).includes(facet)));
+const sameSelection = (a, b) => a.length === b.length && a.every(tile => b.some(other => other.id === tile.id));
 
 /** Search real collection records and create fresh, bounded compositions.
  * The small language model can compare the generated recipes after rendering.
@@ -69,18 +116,25 @@ export function libraryDirections(base, prompt, tiles, palettes, locks, attribut
   const { wanted, excluded } = facetsForBrief(shapeBrief);
   if (!wanted.length && /\b(?:botanical|garden|bouquet|leaves|leafy)\b/i.test(prompt) && !excluded.includes('floral')) wanted.push('floral');
   if (!wanted.length && /\b(?:delicate|lacework|filigree|jewelled|brooch)\b/i.test(prompt) && !excluded.includes('ornamental')) wanted.push('ornamental');
-  if (!wanted.length && plan && !excluded.includes(plan.shape)) wanted.push(plan.shape);
+  const modelAddedFacet = !wanted.length && plan && !excluded.includes(plan.shape);
+  if (modelAddedFacet) wanted.push(plan.shape);
+  const requested = requestedMotifCounts(shapeBrief, wanted);
   const pool = tiles.filter(tile => !excluded.some(facet => motifFacets(tile.id).includes(facet)));
   const matching = pool.filter(tile => !wanted.length || wanted.some(facet => motifFacets(tile.id).includes(facet)));
-  const keepMotifs = locks.includes('motifs') || /\b(?:keep|reuse|retain|use) (?:my |the |these |current |selected |existing )+(?:motifs|crystals|snowflakes|selection)\b/i.test(prompt);
+  const keepMotifs = locks.includes('motifs') || /\b(?:keep|reuse|retain|use) (?:my |the |these |current |selected |existing |same )+(?:motifs|crystals|snowflakes|selection)\b(?!\s+(?:large|small|medium|wide|narrow|bold|delicate|visible|evenly|well|from|under|above|at)\b)/i.test(prompt);
   if (!matching.length || wanted.some(facet => !matching.some(tile => motifFacets(tile.id).includes(facet)))) {
     return { candidates: [], matching, wanted, excluded, guidance: 'No verified motifs match all requested shape categories. Try a broader description.' };
   }
+  if (requested.total !== null && (requested.total < 1 || requested.total > 32 || requested.minimum > requested.total || requested.total > matching.length)) {
+    return { candidates: [], matching, wanted, excluded, guidance: 'The requested motif counts cannot be combined. Choose a total of 1–32 available distinct motifs and compatible family counts.' };
+  }
   if (keepMotifs && (base.motifs.some(ref => excluded.some(facet => motifFacets(ref.motif_id).includes(facet))) ||
+      (requested.total !== null && requested.total !== base.motifs.length) ||
       wanted.some(facet => !base.motifs.some(ref => motifFacets(ref.motif_id).includes(facet))))) {
     return { candidates: [], matching, wanted, excluded, guidance: 'The current selection conflicts with your shape request. Choose a new selection.' };
   }
-  const seed = hash(prompt.trim().toLowerCase() + (generation ? ':' + generation : ''));
+  const ruleSeed = hash(prompt.trim().toLowerCase() + (generation ? ':' + generation : ''));
+  const seed = plan ? hash(`${ruleSeed}:${Object.keys(PLAN_FIELDS).map(field => plan[field]).join(' ')}`) : ruleSeed;
   const byId = new Map(tiles.map(tile => [tile.id, tile]));
   const requestedClean = [...prompt.matchAll(cleanLines)].some(match => !/\b(?:no|not|without|avoid)\s+$/i.test(prompt.slice(0, match.index)));
   const requestedHistorical = [...prompt.matchAll(historicalLines)].some(match => !/\b(?:no|not|without|avoid)\s+$/i.test(prompt.slice(0, match.index)));
@@ -106,12 +160,12 @@ export function libraryDirections(base, prompt, tiles, palettes, locks, attribut
   const analysis = analyzeDirection(neutral, poeticBrief, palettes, locks, { librarySelection: true, libraryShapeExclusion: excluded.length > 0 });
   if (analysis.guidance) return { candidates: [], matching, wanted, excluded, guidance: analysis.guidance };
   let primary = analysis.direction?.receipt || neutral;
+  const heroFamily = analysis.direction?.heroFamily;
+  const sparkFamilies = analysis.direction?.sparkFamilies ?? [];
   const directedColors = requestedColors(prompt, primary.colors);
   if (directedColors && !locks.includes('colors')) primary.colors = directedColors;
-  const explicitCount = /\b(\d{1,2}|one|two|three|four|five|six)\s+(?:[a-z-]+\s+){0,3}(?:motifs?|crystals?|snowflakes?|flakes?|shapes?|stars?|flowers?|hexagons?)\b/i.exec(prompt)?.[1]?.toLowerCase();
-  const number = ({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 })[explicitCount] || Number(explicitCount);
-  const count = Math.min(matching.length, 32, number || Math.max(wanted.length, wanted.length === 1 ? 3 : 4));
-  const templateSpecified = /\b(?:hero|sparks|centerpiece|centrepiece|flurry|snowfall|drifting snow|clusters?|ice garden|winter garden|kaleidoscope|paired motifs|geometric pair|grid|repeat|square|half.?drop|diagonal|hexagonal (?:layout|repeat)|no rotation|regular|aligned)\b/i.test(poeticBrief) || locks.includes('template');
+  const count = Math.min(matching.length, 32, requested.total ?? Math.max(wanted.length, wanted.length === 1 ? 3 : 4));
+  const templateSpecified = /\b(?:hero|sparks|centerpiece|centrepiece|flurry|snowfall|drifting snow|clusters?|ice garden|winter garden|kaleidoscope|paired motifs|geometric pair|grid|repeat|square|half.?drop|diagonal|hexagonal (?:layout|repeat)|no rotation|regular|aligned)\b/i.test(poeticBrief) || locks.includes('template') || primary.pattern.template === 'hero_sparks';
   const alternativeTemplates = wanted.includes('floral') ? ['ice_garden', 'grid', 'hero_sparks']
     : wanted.includes('geometric') ? ['grid', 'kaleidoscope', 'hero_sparks']
       : ['flurry', 'grid', 'hero_sparks'];
@@ -130,8 +184,10 @@ export function libraryDirections(base, prompt, tiles, palettes, locks, attribut
     const density = locks.includes('density') ? p.density : pattern.density ?? p.density;
     const explicitMedium = /\b(?:medium|moderate|mid-sized) (?:motifs?|crystals?|snowflakes?)\b/i.test(prompt);
     if (!plannedSize && !explicitMedium) {
-      pattern.scale = ({ small: 0.63, medium: 0.9, large: 1.25 })[plan.size] * density;
-      plannedSize = plan.size === 'medium' ? null : plan.size;
+      // The model can suggest a finer pattern, but only an explicit user brief
+      // should relax the minimum readable motif size.
+      pattern.scale = ({ small: 0.8, medium: 0.9, large: 1.25 })[plan.size] * density;
+      plannedSize = plan.size === 'large' ? 'large' : null;
     } else if (pattern.density !== undefined) pattern.scale = p.scale * density / p.density;
     if (!/\b(?:regular|aligned|random|randomness|jitter|variation|varied|organic|irregular|rotation)\b|hand.?made|hand.?print/i.test(prompt)) {
       Object.assign(pattern, ({
@@ -151,8 +207,30 @@ export function libraryDirections(base, prompt, tiles, palettes, locks, attribut
   for (let variant = 0; variant < (plan ? 1 : 4); variant++) {
     const available = style === 'clean' ? matching.filter(tile => tile.variants?.clean) : matching;
     const preferred = wanted.length ? wanted : visualGroups[variant].filter(facet => available.some(tile => motifFacets(tile.id).includes(facet)));
-    const picked = keepMotifs ? base.motifs.map(ref => byId.get(ref.motif_id)) : chooseMotifs(available, preferred, count, seed, variant);
-    if (picked.length !== (keepMotifs ? base.motifs.length : count) || wanted.some(facet => !picked.some(tile => motifFacets(tile.id).includes(facet)))) continue;
+    let picked = keepMotifs ? base.motifs.map(ref => byId.get(ref.motif_id)) : chooseMotifs(available, preferred, count, seed, variant, requested.quotas);
+    if (plan && !keepMotifs && picked.length === count && !modelAddedFacet && available.length > count) {
+      const rulePreferred = wanted.length ? wanted : visualGroups[0].filter(facet => available.some(tile => motifFacets(tile.id).includes(facet)));
+      const firstRuleSelection = chooseMotifs(available, rulePreferred, count, ruleSeed, 0, requested.quotas);
+      if (sameSelection(picked, firstRuleSelection)) {
+        for (const tile of firstRuleSelection) {
+          const alternate = chooseMotifs(available.filter(other => other.id !== tile.id), preferred, count, seed, variant, requested.quotas);
+          if (alternate.length === count && covers(alternate, wanted)) { picked = alternate; break; }
+        }
+      }
+    }
+    if (picked.length !== (keepMotifs ? base.motifs.length : count) || !covers(picked, wanted)) continue;
+    if (keepMotifs && requested.quotas.size && !chooseMotifs(picked, wanted, picked.length, seed, variant, requested.quotas).length) continue;
+    if (heroFamily) {
+      const eligibleHeroes = (keepMotifs ? picked.slice(0, 1) : picked).filter(tile =>
+        motifFacets(tile.id).includes(heroFamily) && sparkFamilies.every(facet =>
+          picked.some(other => other !== tile && motifFacets(other.id).includes(facet))));
+      // The repeat composer uses the first motif as its hero. Prefer a visually distinct
+      // representative that does not share the smaller accent families.
+      eligibleHeroes.sort((a, b) => sparkFamilies.filter(facet => motifFacets(a.id).includes(facet)).length -
+        sparkFamilies.filter(facet => motifFacets(b.id).includes(facet)).length);
+      if (!eligibleHeroes.length) continue;
+      if (!keepMotifs) picked = [eligibleHeroes[0], ...picked.filter(tile => tile !== eligibleHeroes[0])];
+    }
     const refs = keepMotifs && !requestedClean && !requestedHistorical ? base.motifs : picked.map(reference);
     const template = templateSpecified || variant === 0 ? (primary.pattern.template || 'grid') : alternativeTemplates[variant - 1];
     // Alternative visual directions share the explicit brief controls. Only
@@ -166,7 +244,7 @@ export function libraryDirections(base, prompt, tiles, palettes, locks, attribut
     const descriptors = [...new Set(picked.flatMap(tile => motifFacets(tile.id)))].sort((a, b) =>
       picked.filter(tile => motifFacets(tile.id).includes(b)).length - picked.filter(tile => motifFacets(tile.id).includes(a)).length);
     candidates.push({ title: plan ? 'AI-planned composition' : ['Collection composition', 'Alternative arrangement', 'Another motif combination', 'Variation on the brief'][variant],
-      receipt, facets: descriptors, sizeIntent: plannedSize, spacingIntent: plannedSpacing });
+      receipt, facets: descriptors, sizeIntent: plannedSize, spacingIntent: plannedSpacing, contrastWarning: artworkContrastWarning(receipt.colors) });
   }
   return { candidates, matching, wanted, excluded, guidance: candidates.length ? null : 'Choose fewer motifs or broaden the shape request.' };
 }
@@ -187,6 +265,8 @@ export function readableComposition(cell, canvas, intent = null) {
   const explicitSmall = intent === 'small';
   const threshold = Math.min(64, Math.max(24, Math.min(canvas.width, canvas.height) * 0.055));
   const mainThreshold = threshold * (explicitSmall ? 0.5 : intent === 'large' ? 2.3 : 1);
+  // Flurry has no designated hero role; large briefs must keep the smaller scale band legible too.
+  if (intent === 'large' && cell.placements.every(p => p.role === 'flake') && sizes.lowerQuartile < threshold * 1.8) return false;
   return sizes.median >= mainThreshold &&
     sizes.min >= Math.min(12, threshold * (explicitSmall ? 0.12 : 0.24));
 }

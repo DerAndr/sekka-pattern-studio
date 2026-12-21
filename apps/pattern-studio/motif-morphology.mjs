@@ -257,10 +257,10 @@ const FACET_TERMS = {
   floral: /\b(?:floral|flowers?|flowered|petals?|blossoms?|rosettes?)\b/i,
   star: /\b(?:stars?|starburst|pointed|spikes?|spiky)\b/i,
   geometric: /\b(?:geometry|geometric(?:al)?|polygons?|polygonal|hexagons?|hexagonal|triangles?|triangular|honeycomb)\b/i,
-  rings: /\b(?:rings?|circles?|circular|concentric|beaded|beads?)\b/i,
+  rings: /\b(?:rings?|circles?|circular|concentric(?!\s+(?:(?:nested|regular|simple)\s+)?(?:hexagons?|hexagonal|polygons?|polygonal|triangles?|triangular|squares?))|beaded|beads?)\b/i,
   ornamental: /\b(?:ornamental|ornate|intricate|complex|lace|lacy|filigree|lacework)\b/i,
   outline: /\b(?:outlines?|silhouettes?|hollow|simple contours?)\b/i,
-  spokes: /\b(?:spokes?|rays?|radiating|open arms?)\b/i,
+  spokes: /\b(?:spokes?|spoked|rays?|radiating|open arms?)\b/i,
 };
 
 export function facetForPrompt(prompt) {
@@ -269,15 +269,38 @@ export function facetForPrompt(prompt) {
 }
 
 export function facetsForBrief(prompt) {
-  const wanted = [], excluded = [];
-  for (const { id } of MORPHOLOGY_FACETS) {
-    const matches = [...prompt.matchAll(new RegExp(FACET_TERMS[id].source, 'gi'))];
-    for (const match of matches) {
-      const prefix = prompt.slice(0, match.index);
-      const negative = /\b(?:no|without|avoid|exclude|omit|not)\s+(?:(?:any|the|all|very|other|and|or)\s+|[\w-]+\s+and\s+){0,3}$/i.test(prefix);
-      const target = negative ? excluded : wanted;
-      if (!target.includes(id)) target.push(id);
+  const wanted = new Set(), excluded = new Set();
+  const matches = MORPHOLOGY_FACETS.flatMap(({ id }) =>
+    [...prompt.matchAll(new RegExp(FACET_TERMS[id].source, 'gi'))].map(match =>
+      ({ id, start: match.index, end: match.index + match[0].length })))
+    .sort((a, b) => a.start - b.start);
+  const conjunction = /^\s*,?\s*(?:and|or|nor)\s+$/i;
+  const adjoining = /^\s+$/;
+  const comma = /^\s*,\s*$/;
+  const gap = index => prompt.slice(matches[index - 1].end, matches[index].start);
+  const continuesList = index => {
+    const text = gap(index);
+    if (conjunction.test(text) || adjoining.test(text)) return true;
+    if (!comma.test(text)) return false;
+    // A comma alone may begin a new independent instruction. Treat it as a
+    // coordinated exclusion only if the list goes on to an and/or/nor.
+    for (let next = index + 1; next < matches.length; next++) {
+      const following = gap(next);
+      if (conjunction.test(following)) return true;
+      if (!comma.test(following) && !adjoining.test(following)) break;
     }
+    return false;
+  };
+  let negative = false;
+  for (let index = 0; index < matches.length; index++) {
+    const { id, start } = matches[index];
+    const prefix = prompt.slice(0, start);
+    const direct = /\b(?:no|without|avoid|exclude|omit|not|neither)\s+(?:(?:any|the|all|very|other|both)\s+){0,3}$/i.test(prefix);
+    negative = direct || (negative && index > 0 && continuesList(index));
+    (negative ? excluded : wanted).add(id);
   }
-  return { wanted: wanted.filter(id => !excluded.includes(id)), excluded };
+  return {
+    wanted: MORPHOLOGY_FACETS.map(({ id }) => id).filter(id => wanted.has(id) && !excluded.has(id)),
+    excluded: MORPHOLOGY_FACETS.map(({ id }) => id).filter(id => excluded.has(id)),
+  };
 }

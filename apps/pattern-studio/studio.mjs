@@ -1,17 +1,17 @@
 import { COMPOSER_VERSION, SUPPORTED_DISTRIBUTIONS, SUPPORTED_TEMPLATES, SUPPORTED_LAYOUTS, composePatternSvg } from '../../packages/pattern-composer/index.js';
 import { validateIndex, collectionAttribution, checkCollectionReceipt, VerifiedAssetCache, artworkForStyle, motifForReference, referenceForStyle, artworkStyle } from './collection.mjs';
-import { createReceipt, paletteColors, propose, safari, family, analyzeDirection, directionVariations, describeDirectionCandidate, matchesRenderedSizeIntent, changedFields, encodeRemix, decodeRemix } from './creative.mjs?v=20261222a';
+import { createReceipt, paletteColors, propose, safari, family, analyzeDirection, directionVariations, describeDirectionCandidate, matchesRenderedSizeIntent, changedFields, encodeRemix, decodeRemix } from './creative.mjs?v=20261222f';
 import { availablePresets, presetReceipt } from './presets.mjs';
 import { localModel } from '../../packages/local-art-director/selection.js?v=20261222d';
 import { selectedPlannerFiles, validatePlannerFiles } from '../../packages/local-art-director/planner.js?v=20261222d';
 import { EditQueue, rangeTransactions, readDraft, writeDraft, requestedDesign, consumeDesignRequest } from './studio-state.mjs';
-import { MORPHOLOGY_FACETS, motifFacets, facetForPrompt } from './motif-morphology.mjs?v=20261222b';
-import { libraryDirections, renderedMotifSizes, readableComposition, sizeRepair, densityEdit, libraryCandidateSummary } from './library-direction.mjs?v=20261222e';
+import { MORPHOLOGY_FACETS, motifFacets, facetForPrompt } from './motif-morphology.mjs?v=20261222f';
+import { libraryDirections, renderedMotifSizes, readableComposition, sizeRepair, densityEdit, libraryCandidateSummary } from './library-direction.mjs?v=20261222f';
 
 const CROP = new URL('../../public_assets/crops/crops_110/', import.meta.url);
 const LEGACY_STEMS = ['110_r3_c1', '110_r3_c2'];
 const HISTORY_KEY = 'sekka-studio-demo-history-v1';
-const AI_NOTICE = 'Local composition is ready. Enable Sekka Planner for additional designs assembled from your brief.';
+const AI_NOTICE = 'AI is off. You can generate library patterns now.';
 const $ = id => document.getElementById(id);
 const copy = value => structuredClone(value);
 const pretty = value => value.replaceAll('_', ' ').replace('halfdrop', 'half-drop');
@@ -68,6 +68,9 @@ let localSelector;
 let aiEnabled = false;
 let aiLoadJob = 0;
 let aiReadyDetails = '';
+let aiLoadStarted = null;
+let directorRun = null;
+let directorClock = null;
 
 const sectionFeedback = {
   'create-pane': 'create-feedback', 'motifs-pane': 'motif-feedback',
@@ -531,7 +534,7 @@ function commit(next, { pushUndo = true, message = '', loaded = assets, section 
     assets = loaded;
     current = receipt;
     revision += 1;
-    directorJob += 1;
+    invalidateDirection();
     batch = 0;
     clearContent($('director-result'));
     if ($('motif-selected-only').checked) buildMotifControls();
@@ -798,9 +801,60 @@ function changeSummary(base, next) {
   }).join(' · ');
 }
 
-function displayAiStatus(message, local = false) {
-  $('director-mode').textContent = local ? 'Local AI · Beta' : 'Local · Rules';
+function elapsed(start) {
+  return `${Math.max(0, Math.floor((performance.now() - start) / 1000))} s elapsed`;
+}
+
+function updateDirectorClock() {
+  $('director-ai-elapsed').textContent = aiLoadStarted === null ? '' : elapsed(aiLoadStarted);
+  if (directorRun) $('director-run-elapsed').textContent = elapsed(directorRun.start);
+  if (aiLoadStarted === null && !directorRun && directorClock !== null) {
+    clearInterval(directorClock);
+    directorClock = null;
+  } else if ((aiLoadStarted !== null || directorRun) && directorClock === null) {
+    directorClock = setInterval(updateDirectorClock, 1000);
+  }
+}
+
+function updateDirectorControls() {
+  const ready = aiEnabled && localSelector?.isReady;
+  const planner = selectedLocalModel().planner;
+  const usesAI = ready && (directorIntent === 'compose' || !planner);
+  const submit = $('director-submit');
+  submit.disabled = !!directorRun;
+  submit.setAttribute('aria-busy', String(!!directorRun));
+  submit.textContent = directorRun ? (directorRun.ai ? 'Generating with AI…' : 'Generating…')
+    : usesAI ? (directorIntent === 'compose' ? 'Generate with AI' : 'Refine with AI')
+      : directorIntent === 'compose' ? 'Generate from library' : 'Suggest refinements';
+  for (const control of document.querySelectorAll('[data-director-prompt], [data-director-combinations]')) control.disabled = !!directorRun;
+}
+
+function invalidateDirection() {
+  directorJob += 1;
+  directorRun = null;
+  $('director-run-status').textContent = '';
+  $('director-run-elapsed').textContent = '';
+  $('director-view-results').hidden = true;
+  updateDirectorClock();
+  updateDirectorControls();
+}
+
+function showRunStatus(run, message, hasResults = false) {
+  if (directorRun !== run) return;
+  $('director-run-status').textContent = message;
+  $('director-view-results').hidden = !hasResults;
+}
+
+function displayAiStatus(message) {
+  const ready = aiEnabled && localSelector?.isReady;
+  if (ready || !aiEnabled) aiLoadStarted = null;
+  $('director-mode').textContent = ready ? 'AI ready' : aiEnabled ? 'AI loading' : 'AI off';
   $('director-ai-status').textContent = message;
+  $('director-ai-progress').hidden = aiLoadStarted === null;
+  if (!aiEnabled) $('director-ai-progress').removeAttribute('value');
+  updateModelDetail();
+  updateDirectorClock();
+  updateDirectorControls();
 }
 
 const MODEL_FALLBACK_MESSAGES = {
@@ -821,23 +875,34 @@ function updateModelDetail() {
   if (detail) detail.textContent = `${model.description} ${model.downloadNotice} ${model.license}.`;
   $('planner-files-group').hidden = !model.localFiles;
   $('planner-model-card').hidden = model.id !== 'planner';
-  if (!aiEnabled) $('director-enable').textContent = model.localFiles ? 'Load model' : 'Download & enable';
+  const ready = aiEnabled && localSelector?.isReady;
+  const button = $('director-enable');
+  $('director-model-name').textContent = model.label;
+  const size = model.id === 'planner' ? '179 MB' : model.localFiles ? '' : `${model.approxWebgpuDownloadMb}–${model.approxWasmDownloadMb} MB`;
+  $('director-model-summary').textContent = ready ? (model.planner ? 'Ready to compose new designs from your brief.' : 'Ready to rank library compositions.')
+    : aiEnabled ? 'First download may take a few minutes, depending on your connection. Library generation is still available.'
+      : model.localFiles ? 'Choose model files in settings, then load them.' : `Optional local AI · ${size} first download. ${model.planner ? 'Enable it for AI-generated designs.' : 'Enable it for AI-ranked designs.'}`;
+  button.textContent = ready ? 'Unload AI' : aiEnabled ? 'Cancel loading' : model.localFiles ? 'Load local model' : `Enable AI · ${size}`;
+  button.classList.toggle('primary', !aiEnabled);
+  button.classList.toggle('secondary', aiEnabled);
 }
 
 function disableLocalAi(message = AI_NOTICE) {
   aiEnabled = false;
   aiReadyDetails = '';
   aiLoadJob += 1;
-  directorJob += 1;
+  if (directorRun?.ai) {
+    invalidateDirection();
+    clearContent($('director-result'));
+    $('director-run-status').textContent = 'AI generation cancelled. Generate from the library or enable AI again.';
+  }
   localSelector?.unload();
-  clearContent($('director-result'));
-  updateModelDetail();
   displayAiStatus(message);
 }
 
 function changeLocalModel() {
   updateModelDetail();
-  const message = `${selectedLocalModel().label} selected. Enable local AI to load it. Rules are ready.`;
+  const message = `${selectedLocalModel().label} selected. Enable AI to load it.`;
   if (aiEnabled) disableLocalAi(message);
   else displayAiStatus(message);
 }
@@ -851,13 +916,14 @@ async function toggleLocalAi() {
   let files = null;
   if (model.localFiles) {
     try { files = validatePlannerFiles(selectedPlannerFiles($('planner-files').files)); }
-    catch (error) { displayAiStatus(error.message); return; }
+    catch (error) { document.querySelector('.model-options').open = true; displayAiStatus(error.message); return; }
   }
   aiEnabled = true;
   aiReadyDetails = '';
   const loadJob = ++aiLoadJob;
-  $('director-enable').textContent = 'Unload local AI';
-  displayAiStatus(`Initializing ${model.label}. Rules remain available…`);
+  aiLoadStarted = performance.now();
+  $('director-ai-progress').removeAttribute('value');
+  displayAiStatus(`Loading ${model.label}…`);
   try {
     if (!localSelector) {
       const { LocalArtDirector } = await import('../../packages/local-art-director/index.js?v=20261222d');
@@ -866,11 +932,15 @@ async function toggleLocalAi() {
         onStatus: event => {
           if (!aiEnabled) return;
           const label = selectedLocalModel().label;
-          if (event.status === 'ready') displayAiStatus(aiReadyDetails || `${label} ready · ${selectedLocalModel().planner ? 'composes from your brief' : 'compares new compositions'} in this browser`, true);
-          else if (event.status === 'selecting') displayAiStatus(`${label} · ${selectedLocalModel().planner ? 'Writing a composition plan' : 'Ranking recipe candidates'} locally…`, true);
+          if (event.status === 'ready') displayAiStatus(aiReadyDetails || `${label} ready · ${selectedLocalModel().planner ? 'composes from your brief' : 'compares new compositions'} in this browser`);
+          else if (event.status === 'selecting') displayAiStatus(`${label} · ${selectedLocalModel().planner ? 'Writing a composition plan' : 'Ranking recipe candidates'} locally…`);
           else if (event.status === 'rules') displayAiStatus(MODEL_FALLBACK_MESSAGES[event.reason] || 'Local model unavailable · using rules');
         },
-        onProgress: (percent, message) => { if (aiEnabled) displayAiStatus(`${Math.round(percent)}% · ${message}`); },
+        onProgress: (percent, message) => {
+          if (!aiEnabled || aiLoadStarted === null) return;
+          $('director-ai-progress').value = Math.max(0, Math.min(100, percent));
+          displayAiStatus(`${Math.round(percent)}% · ${message}`);
+        },
         onError: message => {
           if (!aiEnabled) return;
           aiEnabled = false;
@@ -884,7 +954,7 @@ async function toggleLocalAi() {
     const info = await localSelector.load(model.id, files);
     if (loadJob === aiLoadJob && aiEnabled) {
       aiReadyDetails = `Ready · ${model.label} · ${info.device.toUpperCase()} (${info.dtype})`;
-      displayAiStatus(aiReadyDetails, true);
+      displayAiStatus(aiReadyDetails);
     }
   } catch (error) {
     if (loadJob !== aiLoadJob || !aiEnabled) return;
@@ -975,28 +1045,38 @@ function directorCard(item, fromLibrary, stillCurrent) {
         if (!stillCurrent()) throw new Error('The pattern or brief has changed. Generate fresh art direction.');
         return item.receipt;
       }, { loaded: item.loaded, message: 'Applied art direction.', section: 'director-pane' });
-      if (applied) $('director-prompt').focus({ preventScroll: true });
+      if (applied) {
+        $('director-run-status').textContent = 'Pattern applied to your live preview.';
+        $('director-prompt').focus({ preventScroll: true });
+      }
     },
   });
   const motifs = element('div', 'card-motif-list');
   motifs.append(element('span', 'muted', `${item.receipt.motifs.length} library motifs · ${styleLabel(artworkStyle(item.receipt.motifs, byId))}`),
     motifThumbs(item.receipt.motifs.map(ref => byId.get(ref.motif_id)), item.receipt.motifs));
-  node.querySelector('.card-data').insertBefore(motifs, node.querySelector('.card-actions'));
+  const data = node.querySelector('.card-data');
+  const actions = node.querySelector('.card-actions');
+  data.insertBefore(motifs, actions);
+  if (item.contrastWarning) data.insertBefore(element('p', 'contrast-warning', item.contrastWarning), actions);
   return node;
 }
 
-async function showPlannedComposition(brief, locks, stillCurrent, statusNode, result, cards, candidates) {
+async function showPlannedComposition(brief, locks, stillCurrent, statusNode, result, cards, candidates, run) {
   if (directorRanking) {
+    showRunStatus(run, 'Waiting for the previous AI request to finish…', candidates.length > 0);
     try { await directorRanking; } catch {}
   }
-  if (!stillCurrent() || !aiEnabled || !localSelector?.isReady) return;
+  if (!stillCurrent()) return;
+  if (!aiEnabled || !localSelector?.isReady) { showRunStatus(run, 'AI unavailable. Library previews are ready.', candidates.length > 0); return; }
+  showRunStatus(run, 'AI is writing your design. Usually 5–15 s on desktop; slower devices may take longer.', candidates.length > 0);
   const pending = localSelector.plan(brief);
   directorRanking = pending;
   try {
     const outcome = await pending;
     if (!stillCurrent()) return;
     if (!outcome.plan) {
-      statusNode.textContent = 'The local planner did not complete a valid plan. Choose any verified composition below.';
+      statusNode.textContent = candidates.length ? 'The local planner did not complete a valid plan. Choose a library preview.' : 'The local planner did not complete a valid plan. Try another brief.';
+      showRunStatus(run, statusNode.textContent, candidates.length > 0);
       return;
     }
     const study = libraryDirections(current, brief, assetDetails, palettes, locks, receiptAttribution, collectionVersion, directorGeneration, outcome.plan);
@@ -1011,14 +1091,18 @@ async function showPlannedComposition(brief, locks, stillCurrent, statusNode, re
     if (matching) {
       const node = cards.get(matching.id);
       node.querySelector('strong').textContent = item.title;
-      result.insertBefore(node, cards.values().next().value);
+      result.insertBefore(node, cards.values().next().value ?? null);
     } else {
       const node = directorCard({ ...item, receipt, loaded: prepared.loaded, sizes: renderedMotifSizes(repeatCell) }, true, stillCurrent);
-      result.insertBefore(node, cards.values().next().value);
+      result.insertBefore(node, cards.values().next().value ?? null);
     }
-    statusNode.textContent = 'The local planner assembled a new composition using your brief and verified collection motifs. Review and apply it when ready.';
+    statusNode.textContent = 'The local planner assembled a composition using your brief and verified collection motifs. Review and apply it when ready.';
+    showRunStatus(run, 'AI design ready. View the results to review and apply a pattern.', true);
   } catch (error) {
-    if (stillCurrent()) statusNode.textContent = `The local plan could not be composed: ${error.message} Choose one of the verified previews below.`;
+    if (stillCurrent()) {
+      statusNode.textContent = `The local plan could not be composed: ${error.message} ${candidates.length ? 'Choose a library preview.' : 'Try changing the brief.'}`;
+      showRunStatus(run, `AI design could not be rendered. ${error.message}`, candidates.length > 0);
+    }
   } finally {
     if (directorRanking === pending) directorRanking = null;
   }
@@ -1026,12 +1110,40 @@ async function showPlannedComposition(brief, locks, stillCurrent, statusNode, re
 
 async function renderDirection(event) {
   event.preventDefault();
+  if (directorRun) return;
   const brief = $('director-prompt').value.trim();
+  if (!brief) {
+    $('director-run-status').textContent = 'Enter a design brief or choose an example.';
+    $('director-run-elapsed').textContent = '';
+    $('director-view-results').hidden = true;
+    $('director-prompt').focus();
+    return;
+  }
+  const run = { start: performance.now(), ai: aiEnabled && !!localSelector?.isReady && (directorIntent === 'compose' || !selectedLocalModel().planner) };
+  directorRun = run;
+  showRunStatus(run, 'Finding motifs and preparing previews…');
+  updateDirectorControls();
+  updateDirectorClock();
+  try {
+    await renderDirectionResults(brief, run);
+  } catch (error) {
+    showRunStatus(run, `Generation failed. ${error.message} Try again.`);
+  } finally {
+    if (directorRun === run) {
+      $('director-run-elapsed').textContent = elapsed(run.start);
+      directorRun = null;
+      updateDirectorClock();
+      updateDirectorControls();
+    }
+  }
+}
+
+async function renderDirectionResults(brief, run) {
   const submittedPrompt = ++directorPromptJob;
   directorJob += 1;
   clearContent($('director-result'));
   await editQueue.run(() => {});
-  if (submittedPrompt !== directorPromptJob || brief !== $('director-prompt').value.trim()) return;
+  if (directorRun !== run || submittedPrompt !== directorPromptJob || brief !== $('director-prompt').value.trim()) return;
   const job = ++directorJob;
   const sourceRevision = revision;
   const stillCurrent = () => job === directorJob && sourceRevision === revision && submittedPrompt === directorPromptJob;
@@ -1045,6 +1157,7 @@ async function renderDirection(event) {
     const message = guidance || (motifHint && !direction ? 'Browse matching motifs to choose the shapes you want in your pattern.' : recognized ? 'No changes for this direction with the current settings and locks.'
       : 'Try a color, layout, motif scale, spacing or mood such as “quiet indigo” or “small geometric repeat”. Existing locks may prevent some changes.');
     $('director-result').append(element('p', 'muted', message));
+    showRunStatus(run, message);
     showAdvice();
     return;
   }
@@ -1058,11 +1171,12 @@ async function renderDirection(event) {
     if (fromLibrary) {
       const study = libraryDirections(current, brief, assetDetails, palettes, locks, receiptAttribution, collectionVersion, directorGeneration);
       showLibraryMatches(study);
-      if (study.guidance) { progress.textContent = study.guidance; return; }
+      if (study.guidance) { progress.textContent = study.guidance; showRunStatus(run, study.guidance); return; }
       variations = study.candidates;
     } else variations = directionVariations(current, direction, locks);
   } catch (error) {
     progress.textContent = error.message;
+    showRunStatus(run, error.message);
     return;
   }
   const signatures = new Set([JSON.stringify(current)]);
@@ -1100,9 +1214,16 @@ async function renderDirection(event) {
   if (!stillCurrent()) return;
   progress.remove();
   if (!candidates.length) {
+    if (fromLibrary && run.ai && aiEnabled && localSelector?.isReady && selectedLocalModel().planner) {
+      const planningStatus = element('p', 'muted', 'The local planner is composing an alternative design.');
+      result.append(planningStatus);
+      await showPlannedComposition(brief, locks, stillCurrent, planningStatus, result, new Map(), [], run);
+      return;
+    }
     const message = constrainedSizes ? 'The repeat geometry limits your requested motif size. Try changing the spacing or template and request the size again.'
       : failedArtwork ? `Could not load or render the selected artwork. ${firstFailure} Retry this brief.` : 'No valid changes with these settings and locks. Try another brief or unlock a setting.';
     $('director-result').append(element('p', 'muted', message));
+    showRunStatus(run, message);
     showAdvice();
     return;
   }
@@ -1111,10 +1232,13 @@ async function renderDirection(event) {
   if (failedArtwork) result.append(element('p', 'muted', 'Some variants could not load their artwork. You can apply the verified previews or try new combinations.'));
   if (fromLibrary) {
     const note = element('p', 'muted', 'New compositions from verified collection artwork. Each preview includes the exact motifs used. ');
-    note.append(button('New combinations ↻', 'text-action', () => {
+    const more = button('New combinations ↻', 'text-action', () => {
       directorGeneration += 1;
       $('director-form').requestSubmit();
-    }));
+    });
+    more.dataset.directorCombinations = '';
+    more.disabled = true;
+    note.append(more);
     result.append(note);
   }
   const distinctDescriptions = new Set();
@@ -1126,15 +1250,15 @@ async function renderDirection(event) {
     distinctDescriptions.add(item.summary);
     return true;
   });
-  const plannerReady = aiEnabled && localSelector?.isReady && selectedLocalModel().planner;
+  const plannerReady = run.ai && aiEnabled && localSelector?.isReady && selectedLocalModel().planner;
   const canPlan = fromLibrary && plannerReady;
-  const canRank = aiEnabled && localSelector?.isReady && !plannerReady && modelCandidates.length >= 2;
+  const canRank = run.ai && aiEnabled && localSelector?.isReady && !plannerReady && modelCandidates.length >= 2;
   let rankingStatus;
   if (canRank || canPlan) {
     rankingStatus = element('p', 'muted', canPlan ? 'The local planner is composing an additional design. You can apply any suggestion now.' : 'The local AI is ranking these recipes. You can apply any suggestion now.');
     result.append(rankingStatus);
   } else if (aiEnabled && localSelector?.isReady && !plannerReady) {
-    displayAiStatus(aiReadyDetails, true);
+    displayAiStatus(aiReadyDetails);
     result.append(element('p', 'muted', 'These variations have similar visual descriptions. Compare the previews to choose.'));
   }
   const cards = new Map();
@@ -1144,22 +1268,25 @@ async function renderDirection(event) {
     result.append(node);
   }
   if (canPlan) {
-    await showPlannedComposition(brief, locks, stillCurrent, rankingStatus, result, cards, candidates);
+    await showPlannedComposition(brief, locks, stillCurrent, rankingStatus, result, cards, candidates, run);
     return;
   }
-  if (!canRank) return;
+  if (!canRank) { showRunStatus(run, `${candidates.length} previews ready. View the results to choose a pattern.`, true); return; }
+  showRunStatus(run, 'Library previews ready. AI is comparing the designs…', true);
 
   // A previous ranking may continue after the user edits or applies a brief.
   // Keep the worker warm and show validated choices while waiting for it.
   const previous = directorRanking;
   if (previous) {
     rankingStatus.textContent = 'The model is finishing an earlier request. You can apply these suggestions now.';
+    showRunStatus(run, 'Waiting for the previous AI request to finish…', true);
     try { await previous; } catch {}
     if (!stillCurrent()) return;
   }
   if (!stillCurrent()) return;
   if (!aiEnabled || !localSelector?.isReady) {
     rankingStatus.textContent = 'Local ranking unavailable; choose one of these suggestions.';
+    showRunStatus(run, 'AI unavailable. Library previews are ready.', true);
     return;
   }
   rankingStatus.textContent = 'The local AI is ranking these recipes. You can apply any suggestion now.';
@@ -1183,10 +1310,13 @@ async function renderDirection(event) {
       if (preferred.contains(focused)) focused.focus({ preventScroll: true });
     }
     rankingStatus.textContent = 'Local AI selected a preferred recipe. Review these variants before applying.';
+    showRunStatus(run, 'AI comparison ready. View the results to choose a pattern.', true);
   } else if (choice?.reason === 'ambiguous') {
     rankingStatus.textContent = 'AI uncertain — choose a proposed variation.';
+    showRunStatus(run, 'AI was uncertain. Library previews are ready.', true);
   } else {
     rankingStatus.textContent = 'Local ranking unavailable; showing the validated suggestions.';
+    showRunStatus(run, 'AI unavailable. Library previews are ready.', true);
   }
 }
 
@@ -1384,22 +1514,28 @@ function addListeners() {
     if (mobileLayout()) selectTool('create', { view: 'library' });
     else $('exploration-pane').scrollIntoView({ block: 'start' });
   });
-  for (const lock of document.querySelectorAll('.locks input')) lock.addEventListener('change', () => { directorJob += 1; clearContent($('director-result')); renderSafari(); });
+  for (const lock of document.querySelectorAll('.locks input')) lock.addEventListener('change', () => { invalidateDirection(); clearContent($('director-result')); renderSafari(); });
   $('safari-refresh').addEventListener('click', () => { batch += 1; renderSafari(); });
   $('director-form').addEventListener('submit', renderDirection);
+  $('director-view-results').addEventListener('click', () => {
+    const first = $('director-result').querySelector('.pattern-card');
+    (first || $('director-result')).scrollIntoView({ block: 'start' });
+  });
   for (const control of document.querySelectorAll('[data-director-intent]')) control.addEventListener('click', () => {
     directorIntent = control.dataset.directorIntent;
     for (const button of document.querySelectorAll('[data-director-intent]')) button.setAttribute('aria-pressed', String(button === control));
-    $('director-submit').textContent = directorIntent === 'compose' ? 'Compose pattern' : 'Suggest changes';
     directorPromptJob += 1;
-    directorJob += 1;
+    invalidateDirection();
     clearContent($('director-result'));
     $('director-library').hidden = true;
+    if (directorIntent === 'refine' && aiEnabled && localSelector?.isReady && selectedLocalModel().planner) {
+      $('director-run-status').textContent = 'Refinements adjust your current design. Choose Create from library for a new AI design.';
+    }
   });
   $('director-prompt').addEventListener('input', () => {
     directorGeneration = 0;
     directorPromptJob += 1;
-    directorJob += 1;
+    invalidateDirection();
     clearContent($('director-result'));
     $('director-library').hidden = true;
     updateMotifHint();
@@ -1425,6 +1561,7 @@ function addListeners() {
     if (aiEnabled) disableLocalAi('Model folder changed. Load the selected files.');
   });
   updateModelDetail();
+  updateDirectorControls();
   $('save-history').addEventListener('click', () => enqueueEdit(() => saveHistory('export-pane'), 'export-pane'));
   $('save-history-secondary').addEventListener('click', () => enqueueEdit(() => saveHistory('exploration-pane'), 'exploration-pane'));
   $('export-tile').addEventListener('click', () => enqueueEdit(() => exportSvg('tile'), 'export-pane'));

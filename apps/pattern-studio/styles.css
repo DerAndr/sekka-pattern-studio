@@ -1294,3 +1294,28 @@ dialog>label {
   .desktop-workbench .mini-preview img { width:64px; height:48px; }
   #director-pane,#director-result,#director-result .pattern-card,#exploration-pane,.tab-panel,.pattern-cards .pattern-card,.card-actions button,#export-pane { scroll-margin-top:80px; }
 }
+
+/* Model opt-in and generation feedback stay visible beside the prompt. */
+.ai-setup { padding:12px; background:#fffefa; border:1px solid #b6ccc2; border-radius:8px; }
+.ai-setup-main { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; justify-content:space-between; }
+.ai-setup-main > div { flex:1 1 200px; min-width:0; }
+.ai-setup-main strong { color:var(--accent); font-size:14px; }
+.ai-setup-main p { margin:3px 0 0; color:var(--muted); font-size:12px; line-height:1.45; }
+.ai-setup-main .button { min-height:44px; }
+.ai-load-state { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; font-size:12px; }
+.ai-load-state p { margin:8px 0 0; width:100%; overflow-wrap:anywhere; }
+.ai-load-state progress { flex:1 1 100px; height:12px; accent-color:var(--accent); }
+.ai-setup .model-options { margin-top:8px; }
+.ai-setup .model-options summary { min-height:32px; padding:8px 0 0; }
+.ai-setup .model-picker { margin-top:8px; padding:9px; }
+.director-run-feedback { display:flex; align-items:baseline; flex-wrap:wrap; gap:3px 10px; color:var(--accent); font-size:13px; }
+.director-run-feedback p { margin:8px 0 0; line-height:1.4; overflow-wrap:anywhere; }
+.director-run-feedback p:empty { display:none; }
+.director-run-feedback span { font-size:12px; color:var(--muted); white-space:nowrap; }
+.director-run-feedback .text-action { text-decoration:underline; text-underline-offset:2px; min-height:32px; }
+#director-submit[aria-busy="true"]::before { content:""; display:inline-block; width:12px; height:12px; margin-right:6px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:director-spin .8s linear infinite; }
+@keyframes director-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { #director-submit[aria-busy="true"]::before { animation:none; } }
+@media (max-width:740px) { #director-form { grid-template-columns:minmax(0,1fr); } #director-form .button { width:100%; min-height:44px; } .ai-setup-main .button { width:100%; } .ai-setup .model-options summary, .director-run-feedback .text-action { min-height:44px; } }
+
+.contrast-warning { color:#855423; font-size:12px; line-height:1.4; margin:4px 0 8px; }

@@ -256,13 +256,31 @@ export function analyzeDirection(base, prompt, palettes, locks = [], { librarySe
   let recognizedExclusion = librarySelection && libraryShapeExclusion;
   let advice = null;
   const result = (direction = null, guidance = null) => ({ direction, recognized, guidance, advice });
-  const match = regex => {
-    const result = mentions(text, regex);
+  const match = (regex, clause = text) => {
+    const result = mentions(clause, regex);
     if (result.positive || result.negative) recognized = true;
     if (result.negative) recognizedExclusion = true;
     return result;
   };
-  const cleanStylePattern = /\b(?:clean vector|(?:clean|smooth) (?:vector )?(?:motif )?(?:line style|linework|lines?|outlines?|contours?)|(?:outlines?|contours?|linework|lines?) (?:clean|smooth))\b/;
+  // Recognize these qualitative layout exclusions without consuming unrelated
+  // exclusions elsewhere in the brief.
+  const stripeExclusion = /\b(?:no|not|without|avoid|exclude|omit|skip|remove)\s+(?:(?:any|the|too|many|busy|distracting|obvious|repeating|repetitive|regular|rigid|strong|heavy|dominant|visible|uniform|harsh)\s+){0,4}(?:stripes?|striped (?:bands?|rows?)|bands?|(?:rigid|regular|repetitive|repeating|uniform) rows?)\b(?:\s+(?:and|or)\s+(?:visual )?clutter\b)?/gi;
+  const clutterExclusion = /\b(?:no|without|avoid|exclude|omit|skip|remove)\s+(?:(?:any|the|visual|distracting)\s+){0,3}clutter\b/gi;
+  const busyExclusion = /\b(?:not (?:too|overly|very) busy|avoid (?:an? )?(?:too|overly) busy (?:look|pattern|design|arrangement))\b/gi;
+  const avoidStripes = !!text.match(stripeExclusion);
+  const avoidClutter = !!text.match(clutterExclusion);
+  const avoidBusy = !!text.match(busyExclusion);
+  if (avoidStripes || avoidClutter || avoidBusy) {
+    recognized = true;
+    // Keep a shared negation in "no stripes and jitter" or "no stripes or
+    // gradients" so the remaining noun receives the same exclusion.
+    const sharedNegation = /(\s+or\s+(?!no\b|not\b|without\b|avoid\b)|\s+and\s+(?=(?:jitter|randomness|random rotation|random placement)\b))?/;
+    for (const exclusion of [stripeExclusion, clutterExclusion, busyExclusion]) {
+      const clause = new RegExp(exclusion.source + sharedNegation.source, 'gi');
+      text = text.replace(clause, (_, conjunction) => conjunction ? 'no ' : ' ');
+    }
+  }
+  const cleanStylePattern = /\b(?:(?:clean|crisp) vector|(?:clean|smooth|crisp) (?:vector )?(?:motif )?(?:line style|linework|lines?|outlines?|contours?)|(?:outlines?|contours?|linework|lines?) (?:clean|smooth|crisp))\b/;
   const historicalStylePattern = /\b(?:historical ink|original (?:ink|linework|outlines?|contours?)|historical linework)\b/;
   const cleanStyle = match(cleanStylePattern);
   const historicalStyle = match(historicalStylePattern);
@@ -321,7 +339,7 @@ export function analyzeDirection(base, prompt, palettes, locks = [], { librarySe
   const calm = match(/\b(?:quiet|calm)\b|спокойн/);
   const sameSpacing = /\b(?:(?:keep|preserve|retain|maintain) (?:the )?(?:same )?(?:spacing|density|gaps)|(?:spacing|density|gaps) unchanged|same spacing)\b/.test(text);
   const wantsDense = dense.positive || open.negative;
-  const wantsOpen = open.positive || dense.negative || (calm.positive && !wantsDense);
+  const wantsOpen = open.positive || dense.negative || ((calm.positive || avoidBusy) && !wantsDense);
   let spacingIntent = null;
   if (sameSpacing) { recognized = true; spacingIntent = 'keep'; }
   else if (wantsOpen && wantsDense) return result(null, 'Choose whether the repeats should be closer together or have wider gaps.');
@@ -334,9 +352,44 @@ export function analyzeDirection(base, prompt, palettes, locks = [], { librarySe
     spacingIntent = 'dense';
     reasons.push('closer repeats');
   }
+  // Hero and Sparks already scales its accents separately from primary motifs.
+  // A size adjective explicitly describing a spark must not shrink the hero.
+  const heroTemplatePattern = /hero and sparks|hero.{0,8}sparks|\b(?:sparks|centerpiece|centrepiece)\b|hero motif|главн[а-яё]*\s+мотив|искр[а-яё]*|герой.{0,8}акцент/;
+  const accentSizes = [
+    /\b(?:small|smaller|tiny|micro|finer)\b(?=\s+(?:(?:decorative|scattered|secondary|supporting|background|surrounding|occasional|delicate)\s+){0,3}(?:accents?|sparks?|glints?|fillers?)\b)/gi,
+    /\b(?:small|smaller|tiny|micro|finer)\b(?=\s+(?:secondary|supporting|companion|accent|filler|background)\s+(?:[a-z-]+\s+){0,2}(?:motifs?|crystals?|snowflakes?|flakes?|shapes?|stars?|flowers?|rings?|accents?|sparks?)\b)/gi,
+    /\b(?:small|smaller|tiny|micro|finer)\b(?=\s+(?:[a-z-]+\s+){0,2}(?:motifs?|crystals?|snowflakes?|flakes?|shapes?|stars?|flowers?|rings?)\s+(?:as (?:the )?(?:accents?|sparks?|fillers?)|around (?:it|them|the (?:main|central|hero) motifs?))\b)/gi,
+  ];
+  const primaryRole = /\b(?:main|central|hero) (?:motifs?|crystals?|snowflakes?|flakes?|medallions?)\b|\b(?:centerpiece|centrepiece)\b/;
+  const dualScaleHero = accentSizes.some(pattern => text.match(pattern)) &&
+    (mentions(text, heroTemplatePattern).positive || mentions(text, primaryRole).positive);
+  // When choosing fresh motifs, separately sized known families can also
+  // define the Hero and Sparks roles. Require an unambiguous single hero
+  // family; a generic "large and small motifs" remains a size conflict.
+  const familyTerms = [
+    ['floral', 'flowers?|floral|petals?|blossoms?|rosettes?'],
+    ['star', 'stars?|starbursts?|pointed'],
+    ['rings', 'rings?|ringed|circles?|circular'],
+    ['branching', 'branches?|branched|branching|ferns?|fernlike'],
+    ['geometric', 'geometric|hexagons?|hexagonal|triangles?|triangular|squares?'],
+    ['spokes', 'spokes?|radial'],
+    ['ornamental', 'ornamental|ornaments?|filigree'],
+    ['outline', 'outlines?|hollow'],
+  ];
+  const sizeQualifiers = String.raw`\s+(?:(?!(?:and|or|with|but|plus|alongside|large|larger|big|bigger|small|smaller|tiny|micro|finer)\b)[a-z0-9-]+\s+){0,3}`;
+  const familyToSize = (adjectives, family) => new RegExp(String.raw`\b(?:${adjectives})${sizeQualifiers}(?:${family})\b`, 'gi');
+  const largeFamilies = librarySelection ? familyTerms.filter(([, words]) => mentions(text, familyToSize('large|larger|big|bigger|huge|giant|oversized', words)).positive) : [];
+  const smallFamilies = librarySelection ? familyTerms.filter(([, words]) => mentions(text, familyToSize('small|smaller|tiny|micro|finer', words)).positive) : [];
+  const familyHero = largeFamilies.length === 1 && smallFamilies.length > 0 && !smallFamilies.some(([id]) => id === largeFamilies[0][0]);
+  let mainSizeText = dualScaleHero ? accentSizes.reduce((clause, pattern) => clause.replace(pattern, ' '), text) : text;
+  if (familyHero) {
+    for (const [, words] of smallFamilies) {
+      mainSizeText = mainSizeText.replace(familyToSize('small|smaller|tiny|micro|finer', words), phrase => phrase.replace(/^\S+/, ''));
+    }
+  }
   const large = match(/\b(?:large|larger|bigger|big|huge|enormous|giant|oversized)(?!\s+(?:gaps?|spacing|space|accents?|sparks?)\b)\b|\bscale up\b|крупн|больш(?:ой|ие|их)\s+мотив|увелич(?:ь|ите|ить)\s+(?:размер|мотив)/);
   const bold = match(/\b(?:bold|hero)\b/);
-  const small = match(/\b(?:small|smaller|tiny|micro|finer)(?!\s+(?:decorative\s+)?(?:accents?|sparks?|gaps?|spacing|space)\b)\b|\bscale down\b|мелк|маленьк|меньше\s+мотивы|уменьш(?:и|ите|ить)\s+(?:размер|мотив)/);
+  const small = match(/\b(?:small|smaller|tiny|micro|finer)(?!\s+(?:decorative\s+)?(?:accents?|sparks?|gaps?|spacing|space)\b)\b|\bscale down\b|мелк|маленьк|меньше\s+мотивы|уменьш(?:и|ите|ить)\s+(?:размер|мотив)/, mainSizeText);
   const sameSize = /\b(?:(?:keep|preserve|retain|maintain) (?:the )?(?:motif |crystal |flake )?sizes?|same (?:motif |crystal |flake )?size|without (?:making|changing) (?:the )?(?:motifs?|crystals?|flakes?|sizes?)|(?:motif |crystal |flake )?sizes? unchanged)\b/i.test(text);
   if (sameSize) recognized = true;
   if (sameSize) recognizedExclusion = true;
@@ -346,7 +399,7 @@ export function analyzeDirection(base, prompt, palettes, locks = [], { librarySe
     if (sizeIntent === 'keep' && locks.includes('scale')) delete change.pattern.density;
     const density = locks.includes('density') ? p.density : round(clamp(change.pattern.density ?? p.density, ...PATTERN_LIMITS.density));
     const greatlyLarger = mentions(text, /\b(?:huge|enormous|giant|oversized|much (?:larger|bigger)|very (?:large|big))\b/).positive;
-    const greatlySmaller = mentions(text, /\b(?:tiny|micro|much smaller|very small)\b/).positive;
+    const greatlySmaller = mentions(mainSizeText, /\b(?:tiny|micro|much smaller|very small)\b/).positive;
     const factor = { keep: 1, large: greatlyLarger ? 1.6 : 1.28, small: greatlySmaller ? .55 : 0.7 }[sizeIntent];
     change.pattern.scale = p.scale * density / p.density * factor;
     reasons.push({ keep: 'same motif size', large: 'larger motifs', small: 'smaller motifs' }[sizeIntent]);
@@ -362,7 +415,7 @@ export function analyzeDirection(base, prompt, palettes, locks = [], { librarySe
     return result(null, 'Choose an alternative repeat layout.');
   }
   if (layout) { change.pattern.layout = layout; reasons.push(`${layout} layout`); }
-  const organic = match(/hand.?made|hand.?print|\b(?:organic|(?<!rotation )jitter|imperfect|gently varied|gentle variation|subtle variation)\b|органич|рукотворн|ручн.{0,8}печат|джиттер|неидеальн/);
+  const organic = match(/hand.?made|hand.?print|\b(?:organic|(?<!rotation )jitter|imperfect|gently varied|slightly varied|lightly varied|gentle variation|slight variation|subtle variation)\b|органич|рукотворн|ручн.{0,8}печат|джиттер|неидеальн/);
   const irregular = match(/\b(?:irregular(?:ly)?|chaotic|wildly varied|high variation|more varied|strong variation)\b/);
   const regular = match(/\b(?:regular|precise|formal)\b|\bclean (?:placement|repeat|grid|layout|arrangement)\b|регуляр|ровн|строг|чист[а-яё]*\s+(?:повтор|расклад|располож|сетк)|упорядоч/);
   const noRandomness = /\b(?:do not increase|don't increase|no|avoid|without) (?:any )?randomness\b/.test(text);
@@ -372,7 +425,7 @@ export function analyzeDirection(base, prompt, palettes, locks = [], { librarySe
     Object.assign(change.pattern, { placement_jitter: 0, rotation_jitter_deg: 0, scale_jitter: 0 }); reasons.push('regular placement');
   } else if (irregular.positive) {
     Object.assign(change.pattern, { placement_jitter: .42, rotation_jitter_deg: 25, scale_jitter: .22 }); reasons.push('irregular variation');
-  } else if (organic.positive || regular.negative) {
+  } else if (organic.positive || regular.negative || avoidStripes) {
     Object.assign(change.pattern, { placement_jitter: 0.16, rotation_jitter_deg: 5, scale_jitter: 0.10 }); reasons.push('subtle variation');
   }
   const randomRotation = match(/\b(?:random rotation|rotation jitter|random (?:motif )?angles?|rotate (?:the )?(?:motifs|crystals|flakes))\b/);
@@ -394,13 +447,17 @@ export function analyzeDirection(base, prompt, palettes, locks = [], { librarySe
     reasons.push('regular positioning');
   }
   const templates = [
-    [/hero and sparks|hero.{0,8}sparks|\b(?:sparks|centerpiece|centrepiece)\b|hero motif|главн[а-яё]*\s+мотив|искр[а-яё]*|герой.{0,8}акцент/, 'hero_sparks'],
+    [heroTemplatePattern, 'hero_sparks'],
     [/\b(?:flurry|snowfall)\b|drifting snow|снегопад|метел|вьюг|снежн[а-яё]*\s+(?:вихр|россып)|падающ[а-яё]*\s+снежин/, 'flurry'],
     [/ice garden|winter garden|\bclusters?\b|botanical garden|ледян[а-яё]*\s+сад|зимн[а-яё]*\s+сад|кластер|ботанич/, 'ice_garden'],
     [/kaleidoscope|paired motifs|geometric pair|калейдоскоп|парн[а-яё]*\s+мотив|геометрич[а-яё]*\s+пар/, 'kaleidoscope'],
     [/regular grid|ordinary grid|regular repeat|square repeat|регулярн[а-яё]*\s+сетк|обычн[а-яё]*\s+сетк|классическ[а-яё]*\s+повтор/, 'grid'],
   ].map(([regex, value]) => ({ value, ...match(regex) }));
-  const template = templates.find(rule => rule.positive && !rule.negative)?.value;
+  const explicitTemplate = templates.find(rule => rule.positive && !rule.negative)?.value;
+  if (familyHero && explicitTemplate && explicitTemplate !== 'hero_sparks') {
+    return result(null, 'Choose Hero and Sparks to arrange separate large and small motif families.');
+  }
+  const template = explicitTemplate ?? (dualScaleHero || familyHero ? 'hero_sparks' : null);
   if (templates.some(rule => rule.negative) && !template) {
     return result(null, 'Choose an alternative pattern template.');
   }
@@ -408,7 +465,7 @@ export function analyzeDirection(base, prompt, palettes, locks = [], { librarySe
   const stripes = match(/\b(?:stripes?|striped|banded)\b|classic repeat|полос|ленточ/);
   const mixed = match(/\b(?:mix|mixed|mixing|scattered|shuffle|random(?!\s+(?:rotation|(?:motif )?angles?)))\b|смеш|перемеш|разброс|случайн/);
   const alternating = match(/interleav|alternat|checker|черед|шахмат/);
-  if (stripes.negative || mixed.positive) {
+  if (stripes.negative || avoidStripes || mixed.positive) {
     change.pattern.distribution = 'balanced'; reasons.push('balanced motif and color mix');
   } else if (alternating.positive) {
     change.pattern.distribution = 'interleaved'; reasons.push('interleaved repeats');
@@ -420,6 +477,12 @@ export function analyzeDirection(base, prompt, palettes, locks = [], { librarySe
     return result(null, 'This exclusion is not supported directly. Specify a desired palette, layout or template.');
   }
   const receipt = propose(base, change, locks);
+  if (avoidStripes && receipt.pattern.distribution !== 'balanced') {
+    return result(null, 'Unlock motif mix to avoid repetitive stripes.');
+  }
+  if (familyHero && receipt.pattern.template !== 'hero_sparks') {
+    return result(null, 'Unlock the template to arrange separately sized motif families in Hero and Sparks.');
+  }
   if (fixedRotation && (['ice_garden', 'kaleidoscope'].includes(receipt.pattern.template) || receipt.pattern.orientation_deg !== 0)) {
     return result(null, 'This arrangement uses fixed angles. Choose a classic or Flurry repeat and unlock motif angle for fully aligned motifs.');
   }
@@ -442,6 +505,7 @@ export function analyzeDirection(base, prompt, palettes, locks = [], { librarySe
   const direction = JSON.stringify(receipt) === JSON.stringify(base) ? null : {
     title: 'Art direction', subtitle: reasons.join(' · '), receipt, sizeIntent,
     spacingIntent,
+    ...(familyHero ? { heroFamily: largeFamilies[0][0], sparkFamilies: smallFamilies.map(([id]) => id) } : {}),
   };
   return result(direction);
 }
