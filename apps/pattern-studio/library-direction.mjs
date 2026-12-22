@@ -1,8 +1,8 @@
-import { analyzeDirection, createReceipt, paletteColors, propose, describeColor } from './creative.mjs?v=20261222f';
+import { analyzeDirection, createReceipt, paletteColors, propose, describeColor } from './creative.mjs?v=20261222i';
 import { artworkStyle, referenceForStyle } from './collection.mjs';
 import { facetsForBrief, motifFacets } from './motif-morphology.mjs?v=20261222f';
 import { PLAN_FIELDS, parsePlan } from '../../packages/local-art-director/planner.js?v=20261222d';
-import { requestedColors, artworkContrastWarning } from './director-colors.mjs?v=20261222f';
+import { artworkContrastWarning } from './director-colors.mjs?v=20261222i';
 
 const hash = text => Array.from(text).reduce((seed, char) => Math.imul(seed ^ char.codePointAt(0), 16777619) >>> 0, 2166136261);
 const lockedPattern = (base, locks) => Object.fromEntries(locks.filter(key => key in base.pattern).map(key => [key, base.pattern[key]]));
@@ -162,14 +162,12 @@ export function libraryDirections(base, prompt, tiles, palettes, locks, attribut
   let primary = analysis.direction?.receipt || neutral;
   const heroFamily = analysis.direction?.heroFamily;
   const sparkFamilies = analysis.direction?.sparkFamilies ?? [];
-  const directedColors = requestedColors(prompt, primary.colors);
-  if (directedColors && !locks.includes('colors')) primary.colors = directedColors;
   const count = Math.min(matching.length, 32, requested.total ?? Math.max(wanted.length, wanted.length === 1 ? 3 : 4));
   const templateSpecified = /\b(?:hero|sparks|centerpiece|centrepiece|flurry|snowfall|drifting snow|clusters?|ice garden|winter garden|kaleidoscope|paired motifs|geometric pair|grid|repeat|square|half.?drop|diagonal|hexagonal (?:layout|repeat)|no rotation|regular|aligned)\b/i.test(poeticBrief) || locks.includes('template') || primary.pattern.template === 'hero_sparks';
   const alternativeTemplates = wanted.includes('floral') ? ['ice_garden', 'grid', 'hero_sparks']
     : wanted.includes('geometric') ? ['grid', 'kaleidoscope', 'hero_sparks']
       : ['flurry', 'grid', 'hero_sparks'];
-  const colorWasSpecified = !!directedColors || JSON.stringify(primary.colors) !== JSON.stringify(neutral.colors) ||
+  const colorWasSpecified = analysis.colorRequested || JSON.stringify(primary.colors) !== JSON.stringify(neutral.colors) ||
     /\b(?:indigo|navy|blue|red|pink|gold|green|sage|white|black|mono|teal|plum|purple|dark|night|ink|mist|earth|tea|color|colour|palette)\b/i.test(prompt);
   let plannedSize = analysis.direction?.sizeIntent ?? null;
   let plannedSpacing = analysis.direction?.spacingIntent ?? null;

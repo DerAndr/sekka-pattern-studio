@@ -1,12 +1,13 @@
 import { COMPOSER_VERSION, SUPPORTED_DISTRIBUTIONS, SUPPORTED_TEMPLATES, SUPPORTED_LAYOUTS, composePatternSvg } from '../../packages/pattern-composer/index.js';
 import { validateIndex, collectionAttribution, checkCollectionReceipt, VerifiedAssetCache, artworkForStyle, motifForReference, referenceForStyle, artworkStyle } from './collection.mjs';
-import { createReceipt, paletteColors, propose, safari, family, analyzeDirection, directionVariations, describeDirectionCandidate, matchesRenderedSizeIntent, changedFields, encodeRemix, decodeRemix } from './creative.mjs?v=20261222f';
+import { createReceipt, paletteColors, propose, safari, family, analyzeDirection, directionVariations, describeDirectionCandidate, matchesRenderedSizeIntent, changedFields, encodeRemix, decodeRemix } from './creative.mjs?v=20261222i';
 import { availablePresets, presetReceipt } from './presets.mjs';
 import { localModel } from '../../packages/local-art-director/selection.js?v=20261222d';
 import { selectedPlannerFiles, validatePlannerFiles } from '../../packages/local-art-director/planner.js?v=20261222d';
 import { EditQueue, rangeTransactions, readDraft, writeDraft, requestedDesign, consumeDesignRequest } from './studio-state.mjs';
 import { MORPHOLOGY_FACETS, motifFacets, facetForPrompt } from './motif-morphology.mjs?v=20261222g';
-import { libraryDirections, renderedMotifSizes, readableComposition, sizeRepair, densityEdit, libraryCandidateSummary } from './library-direction.mjs?v=20261222f';
+import { libraryDirections, renderedMotifSizes, readableComposition, sizeRepair, densityEdit, libraryCandidateSummary } from './library-direction.mjs?v=20261222i';
+import { artworkContrastWarning } from './director-colors.mjs?v=20261222i';
 
 const CROP = new URL('../../public_assets/crops/crops_110/', import.meta.url);
 const LEGACY_STEMS = ['110_r3_c1', '110_r3_c2'];
@@ -806,7 +807,10 @@ function selectTab(name) {
 
 function changeSummary(base, next) {
   return changedFields(base, next).map(key => {
-    if (key === 'colors') return palettes[selectedPalette(next)]?.label || 'custom colors';
+    if (key === 'colors') return [
+      base.colors.background !== next.colors.background && `Background ${next.colors.background}`,
+      JSON.stringify(base.colors.figures) !== JSON.stringify(next.colors.figures) && `Motif colors ${next.colors.figures.join(', ')}`,
+    ].filter(Boolean).join(' · ');
     if (key in next.pattern) return `${pretty(key)} ${next.pattern[key]}`;
     return pretty(key);
   }).join(' · ');
@@ -837,6 +841,9 @@ function updateDirectorControls() {
   submit.textContent = directorRun ? (directorRun.ai ? 'Generating with AI…' : 'Generating…')
     : usesAI ? (directorIntent === 'compose' ? 'Generate with AI' : 'Refine with AI')
       : directorIntent === 'compose' ? 'Generate from library' : 'Suggest refinements';
+  $('director-prompt').placeholder = directorIntent === 'refine'
+    ? 'e.g. Change the background to pink. Keep the motifs unchanged.'
+    : 'e.g. Three fern-like crystals on indigo, large and airy';
   for (const control of document.querySelectorAll('[data-director-prompt], [data-director-combinations]')) control.disabled = !!directorRun;
 }
 
@@ -1205,8 +1212,9 @@ async function renderDirectionResults(brief, run) {
       let repeatCell;
       if (fromLibrary) ({ receipt, repeatCell } = fitLibraryReceipt(receipt, loaded, item, locks));
       else repeatCell = compose(receipt, 'tile', loaded).repeatCell;
+      const colorOnly = !fromLibrary && changedFields(current, receipt).every(key => key === 'colors');
       if ((!fromLibrary && !matchesRenderedSizeIntent(previewRepeatCell, repeatCell, direction?.sizeIntent)) ||
-          ((fromLibrary || direction?.sizeIntent !== 'small') && !readableComposition(repeatCell, receipt.canvas, fromLibrary ? item.sizeIntent : null))) {
+          (!colorOnly && (fromLibrary || direction?.sizeIntent !== 'small') && !readableComposition(repeatCell, receipt.canvas, fromLibrary ? item.sizeIntent : null))) {
         constrainedSizes += 1;
         continue;
       }
@@ -1214,7 +1222,7 @@ async function renderDirectionResults(brief, run) {
       if (signatures.has(signature)) continue;
       compose(receipt, 'surface', loaded);
       signatures.add(signature);
-      candidates.push({ ...item, receipt, loaded, sizes: renderedMotifSizes(repeatCell), id: String.fromCharCode(65 + candidates.length) });
+      candidates.push({ ...item, receipt, loaded, sizes: renderedMotifSizes(repeatCell), contrastWarning: artworkContrastWarning(receipt.colors), id: String.fromCharCode(65 + candidates.length) });
     }
     catch (error) {
       failedArtwork += 1;
@@ -1268,7 +1276,7 @@ async function renderDirectionResults(brief, run) {
   if (canRank || canPlan) {
     rankingStatus = element('p', 'muted', canPlan ? 'The local planner is composing an additional design. You can apply any suggestion now.' : 'The local AI is ranking these recipes. You can apply any suggestion now.');
     result.append(rankingStatus);
-  } else if (aiEnabled && localSelector?.isReady && !plannerReady) {
+  } else if (run.ai && aiEnabled && localSelector?.isReady && !plannerReady && candidates.length > 1) {
     displayAiStatus(aiReadyDetails);
     result.append(element('p', 'muted', 'These variations have similar visual descriptions. Compare the previews to choose.'));
   }
@@ -1282,7 +1290,10 @@ async function renderDirectionResults(brief, run) {
     await showPlannedComposition(brief, locks, stillCurrent, rankingStatus, result, cards, candidates, run);
     return;
   }
-  if (!canRank) { showRunStatus(run, `${candidates.length} previews ready. View the results to choose a pattern.`, true); return; }
+  if (!canRank) {
+    showRunStatus(run, candidates.length === 1 ? 'Preview ready. Review and apply the pattern.' : `${candidates.length} previews ready. View the results to choose a pattern.`, true);
+    return;
+  }
   showRunStatus(run, 'Library previews ready. AI is comparing the designs…', true);
 
   // A previous ranking may continue after the user edits or applies a brief.

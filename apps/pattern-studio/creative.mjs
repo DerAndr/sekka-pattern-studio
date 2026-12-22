@@ -1,4 +1,5 @@
 import { COMPOSER_VERSION, SUPPORTED_DISTRIBUTIONS, SUPPORTED_TEMPLATES, SUPPORTED_LAYOUTS, validateReceipt as validateComposerReceipt } from '../../packages/pattern-composer/index.js';
+import { requestedColors } from './director-colors.mjs?v=20261222i';
 
 export const RELEASE = '0.0.0-demo';
 export const LAYOUTS = SUPPORTED_LAYOUTS;
@@ -204,6 +205,7 @@ export function directionVariations(base, direction, locks = []) {
   const primary = direction.receipt;
   const p = primary.pattern;
   const alternatives = [{ title: 'Suggested direction', receipt: primary }];
+  if (changedFields(base, primary).every(key => key === 'colors')) return alternatives;
   if (direction.spacingIntent !== 'keep') {
     const compact = direction.spacingIntent === 'dense';
     const density = locks.includes('density') || locks.includes('scale') ? p.density
@@ -255,7 +257,8 @@ export function analyzeDirection(base, prompt, palettes, locks = [], { librarySe
   let recognized = false;
   let recognizedExclusion = librarySelection && libraryShapeExclusion;
   let advice = null;
-  const result = (direction = null, guidance = null) => ({ direction, recognized, guidance, advice });
+  let colorRequested = false;
+  const result = (direction = null, guidance = null) => ({ direction, recognized, guidance, advice, ...(colorRequested ? { colorRequested } : {}) });
   const match = (regex, clause = text) => {
     const result = mentions(clause, regex);
     if (result.positive || result.negative) recognized = true;
@@ -326,13 +329,29 @@ export function analyzeDirection(base, prompt, palettes, locks = [], { librarySe
   const snowy = palettes.winter_blizzard_night;
   const snowyNight = whiteInk.positive && !whiteInk.negative && darkBlue.positive && !darkBlue.negative && snowy && allowedColors(paletteColors(snowy));
   const color = snowyNight ? { id: 'winter_blizzard_night' } : colorRules.find(rule => rule.positive && !excludedPalettes.has(rule.id) && palettes[rule.id] && allowedColors(paletteColors(palettes[rule.id])));
+  // Explicit background/ink instructions take precedence over a mood palette.
+  // A refinement preserves the unmentioned colors; a new composition can
+  // choose a contrasting ink when only the ground was specified.
+  const directColors = requestedColors(text, base.colors, { preserveUnspecified: !librarySelection });
+  colorRequested = !!directColors;
+  if (colorRequested) recognized = true;
+  if (directColors && !allowedColors(directColors)) return result(null, 'The requested colors conflict with a color exclusion. Choose compatible background and motif colors.');
+  const nextColors = directColors || (color && paletteColors(palettes[color.id]));
   // Without an affirmative replacement, a color exclusion cannot safely be
   // resolved by a limited palette library. Avoid presenting unrelated picks.
   const existingColorsAllowed = excludedHues.length > 0 && allowedColors(base.colors);
-  if ((excludedPalettes.size || excludedHues.length) && ((!color && !existingColorsAllowed) || (locks.includes('colors') && !existingColorsAllowed))) {
+  if ((excludedPalettes.size || excludedHues.length) && ((!nextColors && !existingColorsAllowed) || (locks.includes('colors') && !existingColorsAllowed))) {
     return result(null, 'Choose a specific alternative palette to satisfy the color exclusion.');
   }
-  if (color) { change.colors = paletteColors(palettes[color.id]); reasons.push(palettes[color.id].label); }
+  if (nextColors) {
+    change.colors = nextColors;
+    if (directColors) {
+      reasons.push('requested colors');
+      if (locks.includes('colors') && JSON.stringify(nextColors) !== JSON.stringify(base.colors)) {
+        advice = [advice, 'Unlock Colors to change the requested background or motif colors.'].filter(Boolean).join(' ');
+      }
+    } else reasons.push(palettes[color.id].label);
+  }
   const p = base.pattern;
   const dense = match(/\b(?:dense|denser|densely(?: packed)?|tight|tightly packed|compact|close-knit|closely packed|packed closely|packed|komon|crowded|crowding|more density|(?:less|narrower|smaller|shorter) (?:spacing|gaps|space)|reduce (?:the )?(?:spacing|gaps)|closer (?:together|repeats|spacing))\b|плотн|тесн|компакт/);
   const open = match(/\b(?:breath\w*|air(?:y|ier)?|open|spacious|sparse)\b|воздух|простор|свободн|разреж|\b(?:more|generous|ample|wide|wider|larger) (?:spacing|space|gaps)\b|реже/);
