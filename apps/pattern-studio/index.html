@@ -6,8 +6,8 @@
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#f6f3eb">
   <title>Pattern Studio · Sekka Zusetsu</title>
-  <link rel="stylesheet" href="./styles.css?v=20261222g">
-  <script type="module" src="./studio.mjs?v=20261222i"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261222j">
+  <script type="module" src="./studio.mjs?v=20261222j"></script>
 </head>
 <body>
   <header class="topbar">
@@ -191,8 +191,8 @@
         <section id="export-pane" class="export-panel" aria-labelledby="export-title">
           <div class="panel-intro"><div><h2 id="export-title">Download &amp; share</h2><p id="draft-status" class="muted">Your current design is kept in this browser.</p></div></div>
           <div class="download-options">
-            <div><h3>Seamless repeat tile</h3><p class="muted">A tile that can repeat across any surface.</p><button id="export-tile" class="button secondary" type="button">Download tile SVG</button></div>
-            <div><h3>Full pattern surface</h3><p class="muted">A complete image at your chosen canvas size.</p><button id="export-surface" class="button primary" type="button">Download surface SVG</button></div>
+            <div><h3>Seamless repeat tile</h3><p class="muted">A tile that can repeat across any surface.</p><div class="download-actions"><button id="export-tile" class="button secondary" type="button">Download tile SVG</button><button id="export-tile-png" class="button secondary" type="button">Download tile PNG</button></div></div>
+            <div><h3>Full pattern surface</h3><p class="muted">A complete image at your chosen canvas size.</p><div class="download-actions"><button id="export-surface" class="button secondary" type="button">Download surface SVG</button><button id="export-surface-png" class="button primary" type="button">Download surface PNG</button></div></div>
           </div>
           <div class="share-options"><button id="export-recipe" class="button secondary" type="button" disabled>Recipe JSON</button><button id="remix-open" class="button secondary" type="button">Share or remix</button><button id="save-history" class="button secondary" type="button" disabled>Save to history</button></div>
           <p id="export-feedback" class="section-feedback"></p>

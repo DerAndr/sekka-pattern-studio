@@ -8,6 +8,7 @@ import { EditQueue, rangeTransactions, readDraft, writeDraft, requestedDesign, c
 import { MORPHOLOGY_FACETS, motifFacets, facetForPrompt } from './motif-morphology.mjs?v=20261222g';
 import { libraryDirections, renderedMotifSizes, readableComposition, sizeRepair, densityEdit, libraryCandidateSummary } from './library-direction.mjs?v=20261222i';
 import { artworkContrastWarning } from './director-colors.mjs?v=20261222i';
+import { rasterizePatternPng } from './png-export.mjs?v=20261222j';
 
 const CROP = new URL('../../public_assets/crops/crops_110/', import.meta.url);
 const LEGACY_STEMS = ['110_r3_c1', '110_r3_c2'];
@@ -1360,6 +1361,30 @@ function exportSvg(selectedMode) {
   } catch (error) { status(error.message, true, 'export-pane'); }
 }
 
+async function exportPng(selectedMode) {
+  const buttons = [$('export-tile-png'), $('export-surface-png')];
+  const selected = $(`export-${selectedMode}-png`);
+  const label = selected.textContent;
+  for (const button of buttons) button.disabled = true;
+  selected.textContent = 'Preparing PNG…';
+  selected.setAttribute('aria-busy', 'true');
+  status('Rendering PNG locally…', false, 'export-pane');
+  try {
+    await enqueueEdit(async () => {
+      const receipt = validated(current);
+      const result = compose(receipt, selectedMode);
+      const { blob, width, height } = await rasterizePatternPng(result, receipt);
+      const style = artworkStyle(receipt.motifs, byId);
+      download(`sekka-${receipt.seed}${style === 'historical' ? '' : '-' + style}-${selectedMode}.png`, blob, 'image/png');
+      status(`${selectedMode === 'tile' ? 'Repeat tile' : 'Surface'} PNG downloaded (${width} × ${height} px).`, false, 'export-pane');
+    }, 'export-pane');
+  } finally {
+    for (const button of buttons) button.disabled = false;
+    selected.textContent = label;
+    selected.removeAttribute('aria-busy');
+  }
+}
+
 function openRemix(input = '') {
   remixJob += 1;
   $('remix-input').value = input;
@@ -1588,6 +1613,8 @@ function addListeners() {
   $('save-history-secondary').addEventListener('click', () => enqueueEdit(() => saveHistory('exploration-pane'), 'exploration-pane'));
   $('export-tile').addEventListener('click', () => enqueueEdit(() => exportSvg('tile'), 'export-pane'));
   $('export-surface').addEventListener('click', () => enqueueEdit(() => exportSvg('surface'), 'export-pane'));
+  $('export-tile-png').addEventListener('click', () => exportPng('tile'));
+  $('export-surface-png').addEventListener('click', () => exportPng('surface'));
   $('export-recipe').addEventListener('click', () => enqueueEdit(() => {
     download(`sekka-${current.seed}-recipe.json`, JSON.stringify(validated(current), null, 2), 'application/json');
     status('Recipe JSON downloaded.', false, 'export-pane');

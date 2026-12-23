@@ -85,7 +85,7 @@ Open [Snowfall](https://derandr.github.io/sekka-pattern-studio/apps/snowfall/) f
 
 ## Share the pattern
 
-Give the user the returned `remix_url`. Studio validates the receipt, renders a preview and lets the user apply it and export the same design. A Remix URL embeds UTF-8 JSON encoded as unpadded base64url in the `#recipe=` fragment. Use the CLI or `encodeRemix` from `apps/pattern-studio/creative.mjs` to build it and keep the exact verified receipt alongside the export. For continuous repeat downloads use `--mode tile`; for a finite canvas use `--mode surface`.
+Give the user the returned `remix_url`. Studio validates the receipt, renders a preview and lets the user apply it and export the same design. The browser's Download & share panel offers SVG and PNG for both repeat tiles and full surfaces. PNGs preserve the recipe and source credits in their metadata and use the selected canvas size for surface exports. A Remix URL embeds UTF-8 JSON encoded as unpadded base64url in the `#recipe=` fragment. Use the CLI or `encodeRemix` from `apps/pattern-studio/creative.mjs` to build it and keep the exact verified receipt alongside the export. For continuous repeat downloads use `--mode tile`; for a finite canvas use `--mode surface`.
 
 ## Guardrails
 

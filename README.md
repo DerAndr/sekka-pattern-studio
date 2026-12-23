@@ -1,7 +1,7 @@
 # Sekka Pattern Studio
 
 Compose seamless snow-crystal patterns using historical ink or smooth vector
-artwork, then export an SVG tile, a surface or a reproducible pattern recipe.
+artwork, then export a repeat tile or full surface as SVG or PNG, or save a reproducible pattern recipe.
 
 [Open Pattern Studio](https://derandr.github.io/sekka-pattern-studio/) · [Snowfall](https://derandr.github.io/sekka-pattern-studio/apps/snowfall/) · [History and tribute](https://derandr.github.io/sekka-pattern-studio/apps/history/) · [Restoration case study](https://derandr.github.io/sekka-pattern-studio/apps/case-study/)
 
