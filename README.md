@@ -13,7 +13,7 @@ The [collection index](data/processed/revival_collection/local-bundle/studio-ind
 
 ## Install the agent skill
 
-Give your own coding agent the ability to compose patterns from the verified collection, export SVGs and return editable Remix links. You can [read the skill](skills/sekka-pattern-studio/SKILL.md) before installation.
+Give your own agent the ability to compose patterns from the verified collection, export SVG/PNG artwork and return editable Remix links. A web-capable agent can use [the live Studio](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/) and [online skill instructions](https://derandr.github.io/sekka-pattern-studio/public_assets/agent/SKILL.md) directly. You can also [read the skill](skills/sekka-pattern-studio/SKILL.md) before installation.
 
 ### Codex
 
@@ -78,7 +78,7 @@ Open a new agent session in the project and paste a brief like this.
 
 > Use the sekka-pattern-studio skill. Make a seamless navy and ivory pattern with three fern-like snow crystals and two circular medallions. Export the SVG tile and return an editable Remix link.
 
-The skill guides the agent through retrieving the public repository, selecting verified artwork, composing and validating a design. The SVG composer requires Node.js 20+ and Python 3. No API key or local model download is required for external-agent composition.
+The skill guides the agent through two workflows. With browser tools, it can open the live Studio, compose and preview patterns, export SVG/PNG, and return an exact Remix link. Agents with web access can also use hosted collection data and a validated receipt to build a shareable link. For offline or batch SVG generation, the agent can use a pinned repository checkout with Node.js 20+ and Python 3. No API key or local model download is required for ordinary external-agent composition.
 
 [Read the installed skill](skills/sekka-pattern-studio/SKILL.md) · [Download as Markdown](public_assets/agent/SKILL.md) · [Agent guide and CLI examples](public_assets/agent/README.md).
 

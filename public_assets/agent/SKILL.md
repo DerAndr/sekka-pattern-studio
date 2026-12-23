@@ -1,6 +1,6 @@
 ---
 name: sekka-pattern-studio
-description: Create deterministic SVG repeats using verified historical snow crystals, select motif families and bilingual shape labels, compose and export attributed artwork, give users editable Remix links, and guide users through the optional AI Art Director or Snowfall scene.
+description: Use the live Sekka Pattern Studio website or local composer to create deterministic repeats from verified historical snow crystals, select motif families and bilingual shape labels, export attributed SVG/PNG artwork, return editable Remix links, and guide users through the optional AI Art Director or Snowfall scene.
 ---
 
 # Sekka Pattern Studio
@@ -20,9 +20,57 @@ description: Create deterministic SVG repeats using verified historical snow cry
 
 Studio is a static site. Retrieve the JSON index to discover approved motif identities, artwork paths and SHA-256 digests. The two line styles are `historical` (restored ink) and `clean` (smooth vector derivative); both share a motif ID but have distinct artwork digests. Resolve asset paths relative to the collection index URL. Use only its listed `qa_pass` motifs. Choose source IDs and palettes from these resources and preserve the collection's provenance.
 
-## Generate a pattern
+## Choose a workflow
 
-Use the shared browser composer and collection validation from a pinned public repository checkout. When the user invokes this installed skill, obtain the checkout in a suitable local working folder if none is already available, record its full commit SHA and perform the requested composition directly. Node.js 20+ and Python 3 (standard library only) are needed to create actual SVG files. No API key, browser UI automation or npm dependency is required.
+Use the live Studio when browser tools are available or the user requests an editable online design. Use the hosted JSON resources and Remix links for web-capable agents that can work without a browser session. Use the local CLI when the user needs offline generation, batch production, a pinned reproducible build, or SVG files that the agent cannot download through the browser. Installing this skill does not require cloning the full repository. No account, API key or AI model download is needed for ordinary composition.
+
+## Compose online
+
+1. Open [Pattern Studio](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/) and wait for the verified collection to load. Start from a preset, browse motifs and compose manually, or use **AI Art Director → Create from library → Generate from library**. For an existing design use **Refine current**. The built-in library workflow works immediately; enable a local AI model only when the user requests it or approves the download.
+2. Select the requested motifs and line style, template, repeat layout, palette, scale, spacing and controlled randomness. Inspect the preview and ensure the result follows the brief. If using the Art Director, apply the chosen result before exporting.
+3. Open **Download & share** (the **Export** tab on a phone). Download the seamless repeat tile or full pattern surface as SVG or PNG. Select **Output size** for wallpapers or print, or **Snow crystal motif sheet** for unique artwork. Enable **Transparent background** when requested. Save **Recipe JSON** and use **Share or remix → Copy current remix link** to return the exact editable design.
+4. If the browser tool exposes downloaded files, return them with the Remix link. If it only supports web navigation, return the tested editable link and explain which requested file still needs to be downloaded. Never claim that an export was retrieved or visually checked unless it was.
+
+For immediate access, link directly to an approved preset or motif. For example, [Winter Lace](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/?preset=winter-lace-2027), [Midnight Aqua](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/?preset=midnight-aqua-2027), or [one historical crystal](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/?motif=sekka.page-110.row-2.column-1). A preset or motif URL is a starting point. Use a Remix link for the exact customized receipt.
+
+### Build a custom online Remix link
+
+The public index, palettes, morphology map, recipe schemas and source notices are directly accessible by HTTPS. Studio has no server-side generation endpoint. Its hosted JavaScript performs composition in the browser. Agents with an authorized browser JavaScript environment can import the same published modules and construct a validated custom receipt without a repository checkout. This example mixes two verified motifs:
+
+```js
+const base = new URL('https://derandr.github.io/sekka-pattern-studio/');
+const app = new URL('apps/pattern-studio/', base);
+const indexUrl = new URL('data/processed/revival_collection/local-bundle/studio-index.json', base);
+const getJson = async url => {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Could not load ${url}`);
+  return response.json();
+};
+const collection = await import(new URL('collection.mjs', app).href);
+const creative = await import(new URL('creative.mjs', app).href);
+const index = collection.validateIndex(await getJson(indexUrl), indexUrl);
+const byId = new Map(index.motifs.map(motif => [motif.id, motif]));
+const { palettes } = await getJson(new URL('public_assets/palettes.json', base));
+const selected = [
+  collection.artworkForStyle(byId.get('sekka.page-110.row-2.column-1'), 'historical'),
+  collection.artworkForStyle(byId.get('sekka.page-218.row-2.column-1'), 'clean'),
+];
+const motifs = selected.map(motif => ({ motif_id: motif.id, artifact_sha256: motif.assets.svg.sha256 }));
+const receipt = creative.createReceipt(motifs, palettes.edo_classic_indigo, collection.collectionAttribution(selected));
+receipt.collection_release = index.version;
+receipt.seed = 1712;
+Object.assign(receipt.pattern, { layout: 'hex', template: 'flurry', scale: 1.2, placement_jitter: 0.3 });
+const verified = collection.checkCollectionReceipt(receipt, byId, index.version, null, index.compatibleReleases);
+const remix = new URL(app);
+remix.hash = `recipe=${creative.encodeRemix(verified)}`;
+console.log(remix.href);
+```
+
+Adapt the selection and design fields to the brief. `checkCollectionReceipt` validates the recipe against the live manifest. Open the resulting link in a new tab, or paste it into **Share or remix → Preview remix** in an existing Studio session, to verify the selected artwork bytes and preview the composition. Apply the preview, inspect the artwork and export in the browser. If you have HTTP access but cannot run the hosted modules, you can still return direct preset/motif links or encode an already validated receipt using UTF-8 JSON and unpadded base64url in `#recipe=`. Keep the link within the Studio's 24,000-character import limit. Avoid fabricating motif IDs, attribution or a customized link that has not been validated.
+
+## Compose locally with a pinned checkout
+
+Use the shared browser composer and collection validation from a pinned public repository checkout when local generation is appropriate. Obtain the checkout in a suitable working folder only if needed, record its full commit SHA and perform the requested composition directly. Node.js 20+ and Python 3 (standard library only) are needed for the CLI. No npm dependency is required.
 
 ```sh
 git clone https://github.com/DerAndr/sekka-pattern-studio.git
@@ -71,7 +119,7 @@ The command returns JSON containing a validated `receipt`, `remix_url`, export m
 - For mixed families, allocate distinct motif IDs to each requested group. Prefer easily distinguishable representatives, enforce counts and explicit exclusions, and inspect the actual thumbnails. Do not equate every ring-shaped drawing with historical yukiwa.
 - Select an appropriate template: Classic repeat for orderly textiles, Hero and Sparks for a primary motif plus small accents, Flurry for free scattering, Ice Garden for botanical clusters, and Kaleidoscope Pairing for paired geometric forms. The first motif in Hero and Sparks is the large motif.
 - Use balanced or interleaved mixing to break repeating bands. Keep placement, rotation and size variation low for formal patterns and increase them gradually for organic ones. Respect the user's explicit color and scale choices, avoid unintended tiny motifs, and warn when requested thin ink has low contrast. Preview a surface and a repeat tile, then offer a few meaningfully different compositions.
-- Discover curated presets using `--list-presets`, including `winter-lace-2027` and `midnight-aqua-2027`. A named preset is a starting point for the user's design spec, which can select its own motifs, colors, layout, template, spacing and seed.
+- Discover curated presets in Studio's Presets panel, the hosted [preset definitions](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/presets.mjs), or the CLI's `--list-presets`, including `winter-lace-2027` and `midnight-aqua-2027`. A named preset is a starting point for the user's design spec, which can select its own motifs, colors, layout, template, spacing and seed.
 
 ## Browser art direction
 
@@ -85,7 +133,7 @@ Open [Snowfall](https://derandr.github.io/sekka-pattern-studio/apps/snowfall/) f
 
 ## Share the pattern
 
-Give the user the returned `remix_url`. Studio validates the receipt, renders a preview and lets the user apply it and export the same design. The browser's Download & share panel offers SVG and PNG for both repeat tiles and full surfaces. PNGs preserve the recipe and source credits in their metadata and use the selected canvas size for surface exports. A Remix URL embeds UTF-8 JSON encoded as unpadded base64url in the `#recipe=` fragment. Use the CLI or `encodeRemix` from `apps/pattern-studio/creative.mjs` to build it and keep the exact verified receipt alongside the export. For continuous repeat downloads use `--mode tile`; for a finite canvas use `--mode surface`.
+Give the user the browser's **Copy current remix link**, the generated online link, or the CLI's `remix_url`. Studio validates the receipt, renders a preview and lets the user apply it and export the same design. The browser's Download & share panel offers SVG and PNG for both repeat tiles and full surfaces. PNGs preserve the recipe and source credits in their metadata and use the selected canvas size for surface exports. A Remix URL embeds UTF-8 JSON encoded as unpadded base64url in the `#recipe=` fragment. Use the browser, the CLI or hosted `encodeRemix` from `apps/pattern-studio/creative.mjs` to build it and keep the exact verified receipt alongside the export. For continuous CLI repeat downloads use `--mode tile`; for a finite canvas use `--mode surface`.
 
 For overlays and design software, enable **Transparent background** in Download & share before downloading an SVG or PNG. This applies to both tile and surface downloads and preserves all motif colors, sizes and placements. The SVG CLI supports the same export option:
 

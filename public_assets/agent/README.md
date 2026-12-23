@@ -2,7 +2,7 @@
 
 [Download the agent skill](https://derandr.github.io/sekka-pattern-studio/public_assets/agent/SKILL.md) · [Example pattern receipt](https://derandr.github.io/sekka-pattern-studio/public_assets/agent/example-receipt.json) · [Open Pattern Studio](https://derandr.github.io/sekka-pattern-studio/)
 
-Give `SKILL.md` to an external AI agent that supports Markdown skills. The skill shows how to select verified motif IDs and mixed families, use Japanese shape labels, create or refine a composition, generate attributed SVG output locally, and return a Remix link for the same design in the browser. It also explains the optional AI Art Director and the Snowfall scene controls.
+Give `SKILL.md` to an external AI agent that supports Markdown skills, or share its public URL with a web-capable agent. The skill shows how to select verified motif IDs and mixed families, use Japanese shape labels, create or refine a composition online or locally, export attributed artwork, and return an editable Remix link. It also explains the optional AI Art Director and Snowfall scene controls.
 
 ## Install in your agent
 
@@ -22,7 +22,15 @@ For Claude Code, use `--agent claude-code`. For all projects use `--scope user`.
 
 Start a new session and ask the agent to use the Sekka Pattern Studio skill to make a pattern, export a tile and return a Remix link.
 
-## Quick start
+## Quick start online
+
+An agent with browser tools can open [Pattern Studio](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/), compose manually or with **Generate from library**, apply the chosen result, then use **Download & share** to export SVG/PNG and copy the exact Remix link. No repository checkout, local model or account is required.
+
+Agents with web access can read the [verified collection index](https://derandr.github.io/sekka-pattern-studio/data/processed/revival_collection/local-bundle/studio-index.json), [palettes](https://derandr.github.io/sekka-pattern-studio/public_assets/palettes.json) and [preset definitions](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/presets.mjs). Use direct preset links to start browsing or the hosted JavaScript receipt builder in [SKILL.md](./SKILL.md) to create a validated custom Remix link. Open that link for preview and file downloads. The live site is static; rendering takes place in the browser.
+
+> Use the Sekka Pattern Studio skill online. Create a seamless indigo pattern with three fern-like snow crystals and two floral motifs. Apply the best preview, export a transparent PNG tile if the browser supports downloads, and return its exact editable Remix link.
+
+## Quick start locally
 
 ```sh
 git clone https://github.com/DerAndr/sekka-pattern-studio.git
