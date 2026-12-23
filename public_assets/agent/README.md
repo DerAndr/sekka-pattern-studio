@@ -47,7 +47,7 @@ Invoke-WebRequest 'https://derandr.github.io/sekka-pattern-studio/public_assets/
 python compose-online.py --preset winter-lace-2027 overlay.png --transparent-background
 ```
 
-Choose `.svg` or `.png` as the output suffix. The launcher accepts `--list-presets`, `--spec design.json`, `--receipt receipt.json`, a quoted `--remix` URL, `--mode tile|surface`, `--size`, `--sheet selected|collection`, `--no-labels` and `--transparent-background`. It writes the output and provenance sidecar and returns a Remix link for pattern exports. PNG output uses the same dimensions, transparency, recipe metadata and print density as Studio's browser exporter. The [skill](./SKILL.md) contains a complete custom design example.
+Choose `.svg` or `.png` as the output suffix. The launcher accepts `--list-presets`, `--spec design.json`, `--receipt receipt.json`, a quoted `--remix` URL, `--mode tile|surface`, `--size`, `--sheet selected|collection`, `--no-labels` and `--transparent-background`. It writes the output and provenance sidecar and returns a Remix link for pattern exports. PNG output uses the same dimensions, transparency, recipe metadata and print density as Studio's browser exporter. Tile mode uses the natural repeat period; surface mode uses the canvas or selected size preset. When replaying a Remix link to reproduce a print PNG exactly, pass the same `--size` and transparency options again. The [skill](./SKILL.md) contains a complete custom design example and selection workflow.
 
 ## Quick start locally
 

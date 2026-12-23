@@ -1,6 +1,6 @@
 ---
 name: sekka-pattern-studio
-description: Use the live Sekka Pattern Studio website or local composer to create deterministic repeats from verified historical snow crystals, select motif families and bilingual shape labels, export attributed SVG/PNG artwork, return editable Remix links, and guide users through the optional AI Art Director or Snowfall scene.
+description: Use Sekka Pattern Studio online via a browser or browserless export command, or run the local composer. Create deterministic repeats from verified historical snow crystals, select motif families and bilingual shape labels, export attributed SVG/PNG artwork, return editable Remix links, and guide users through the optional AI Art Director or Snowfall scene.
 ---
 
 # Sekka Pattern Studio
@@ -54,6 +54,29 @@ python3 compose-online.py --preset winter-lace-2027 motifs.png --sheet selected 
 
 Use a real Remix URL, never the placeholder. The command writes the requested SVG or PNG and its `.receipt.json` sidecar, prints JSON with the verified receipt and `remix_url`, output path, size and `artwork_verified: true`. Motif sheets use `.sheet.json` and contain the selected or complete verified artwork references. PNGs preserve source attribution, recipe metadata, alpha if requested and 300 dpi for print sizes. Render with the browser if exact browser-specific raster appearance is needed. Use the actual file and the exact `remix_url` in your response. Inspect PNGs, or preview SVG files with a compatible renderer/browser, before describing their appearance.
 
+`--mode tile` is the default. A tile expands to the natural seamless repeat period of the selected layout and motifs, independently of the recipe's canvas width/height. Use `--mode surface` for the recipe's finite canvas or `--size 4k`, `--size a4`, and other size presets to set the surface dimensions. A Remix receipt stores the design and canvas dimensions. For an exact PNG replay, reapply the original export settings, including `--transparent-background` and `--size a4` if the original was a 300 dpi A4 print. The print density and transparency are separate from the editable recipe. For exact SVG replay, preserve the same export mode and settings.
+
+## Custom design specification (online or local)
+
+Save a specification such as this as `design.json`, then use `python3 compose-online.py --spec design.json pattern.png --mode tile` (or `python` on Windows). The pinned local CLI accepts the same file format. Choose actual motifs from the verified index and use their IDs.
+
+```json
+{
+  "motifs": [
+    {"id": "sekka.page-110.row-2.column-1", "style": "historical"},
+    {"id": "sekka.page-218.row-2.column-1", "style": "clean"}
+  ],
+  "palette": "edo_classic_indigo",
+  "seed": 1712,
+  "canvas": {"width": 1200, "height": 900},
+  "pattern": {"layout": "hex", "template": "flurry", "distribution": "balanced", "template_intensity": 0.7, "density": 1.15, "scale": 1.2, "placement_jitter": 0.3, "scale_jitter": 0.18}
+}
+```
+
+The `--spec` command accepts 1–32 unique motif IDs with optional line style (default `historical`), a palette ID or explicit `colors` (`background` plus 1–8 hex `figures`), and optional `seed`, `canvas` and `pattern` overrides. It builds a complete current v1.2 recipe with real artwork digests and exact source attribution. Defaults are the ordinary grid, half-drop, balanced mix, and a 1200×900 canvas. The first motif in the ordered list is the hero for `hero_sparks`. Layouts: `square`, `halfdrop`, `diagonal`, `hex`. Templates: `grid`, `hero_sparks`, `flurry`, `ice_garden`, `kaleidoscope`. Mixing: `legacy`, `interleaved`, `balanced`. Numeric bounds follow the linked receipt schema. Earlier v1.0 and v1.1 receipts can also be replayed if their recorded collection release and artwork digests are compatible.
+
+For shell-based visual selection, read `assets.thumb` (historical) or `variants.clean.thumb` (clean) from each candidate index entry, resolve its path relative to the index URL and check its byte count and SHA-256. Use the available image viewer or arrange the downloaded candidates in a contact sheet. Use an actual PNG preview to compare templates, sizes and density: the same scale value can produce different apparent motif sizes in Grid, Hero and Sparks, and Flurry.
+
 ## Compose online
 
 1. Open [Pattern Studio](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/) and wait for the verified collection to load. Start from a preset, browse motifs and compose manually, or use **AI Art Director → Create from library → Generate from library**. For an existing design use **Refine current**. The built-in library workflow works immediately; enable a local AI model only when the user requests it or approves the download.
@@ -100,7 +123,7 @@ Adapt the selection and design fields to the brief. `checkCollectionReceipt` val
 
 ## Compose locally with a pinned checkout
 
-Use the shared browser composer and collection validation from a pinned public repository checkout when fully offline or pinned local generation is appropriate. Obtain the checkout in a suitable working folder only if needed, record its full commit SHA and perform the requested composition directly. Node.js 20+ and Python 3 (standard library only) are needed for the CLI. No npm dependency is required. The online launcher accepts the same design spec and receipt format shown below.
+Use the shared browser composer and collection validation from a pinned public repository checkout when fully offline or pinned local generation is appropriate. Obtain the checkout in a suitable working folder only if needed, record its full commit SHA and perform the requested composition directly. Node.js 20+ and Python 3 (standard library only) are needed for the CLI. No npm dependency is required. Use the custom design spec or receipt format shown above.
 
 ```sh
 git clone https://github.com/DerAndr/sekka-pattern-studio.git
@@ -111,22 +134,7 @@ node public_assets/agent/compose.mjs --list-presets
 
 Record the full commit SHA shown by Git and use that pinned revision for repeatable generation. The checkout includes the collection, the pattern composer and all required modules. Set `PYTHON` to the Python 3 executable if it is unavailable as `python3` (Unix) or `python` (Windows).
 
-Choose a preset, or make a design spec. For example:
-
-```json
-{
-  "motifs": [
-    {"id": "sekka.page-110.row-2.column-1", "style": "historical"},
-    {"id": "sekka.page-218.row-2.column-1", "style": "clean"}
-  ],
-  "palette": "edo_classic_indigo",
-  "seed": 1712,
-  "canvas": {"width": 1200, "height": 900},
-  "pattern": {"layout": "hex", "template": "flurry", "distribution": "balanced", "template_intensity": 0.7, "density": 1.15, "scale": 1.2, "placement_jitter": 0.3, "scale_jitter": 0.18}
-}
-```
-
-Save this as `design.json` and run:
+Save a design spec as `design.json` and run:
 
 ```sh
 node public_assets/agent/compose.mjs --spec design.json pattern.svg --mode tile
@@ -138,8 +146,6 @@ Alternatively apply an existing preset, or replay a complete validated receipt:
 node public_assets/agent/compose.mjs --preset hero-and-sparks pattern.svg --mode tile
 node public_assets/agent/compose.mjs public_assets/agent/example-receipt.json surface.svg --mode surface
 ```
-
-The `--spec` command accepts 1–32 unique motif IDs with optional line style (default `historical`), a palette ID or explicit `colors` (`background` plus 1–8 hex `figures`), and optional `seed`, `canvas` and `pattern` overrides. It builds a complete current v1.2 recipe with real artwork digests and exact source attribution. Defaults are the ordinary grid, half-drop, balanced mix, and a 1200×900 canvas. The first motif in the ordered list is the hero for `hero_sparks`. Layouts: `square`, `halfdrop`, `diagonal`, `hex`. Templates: `grid`, `hero_sparks`, `flurry`, `ice_garden`, `kaleidoscope`. Mixing: `legacy`, `interleaved`, `balanced`. Numeric bounds follow the linked receipt schema. Earlier v1.0 and v1.1 receipts can also be replayed if their recorded collection release and artwork digests are compatible.
 
 The command returns JSON containing a validated `receipt`, `remix_url`, export mode, dimensions, and placement count. It verifies every selected SVG's exact bytes and SHA-256 digest before parsing or rendering it. When an SVG output path is supplied, the neighboring `*.svg.receipt.json` file preserves the complete recipe and attribution. Without an output path it validates and composes in memory, then returns the recipe and shareable link. This is useful for sending an editable design without writing artwork files.
 
