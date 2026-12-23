@@ -42,6 +42,113 @@ Invoke-WebRequest 'https://derandr.github.io/sekka-pattern-studio/public_assets/
 python compose-online.py --preset midnight-aqua-2027 wallpaper.svg --size 4k
 ```
 
+When writing helper scripts, avoid names that shadow Python standard-library modules, such as `select.py`. Use a descriptive name such as `inspect_candidates.py`. On Windows PowerShell, set `$env:PYTHONUTF8='1'` before running helpers that print Japanese labels or other Unicode text.
+
+For one-command replay, optionally write an export manifest alongside the artwork and receipt. The manifest contains the validated receipt and export settings. After downloading the launcher, run these PowerShell commands:
+
+```powershell
+$env:PYTHONUTF8='1'
+python compose-online.py --preset winter-lace-2027 overlay.png --mode tile --transparent-background --export-manifest
+python compose-online.py --replay-export overlay.png.export.json replay.png
+```
+
+Use the same file format for replay. A manifest also records surface size presets such as `a4`, including their print density. Motif sheets do not support export manifests. A Remix URL alone requires the original export settings to be supplied again.
+
+### Batch export
+
+Use `--batch batch.json` to export 1–8 variants from one receipt. Save the complete example below as UTF-8 `batch.json` beside the launcher, then run `python compose-online.py --batch batch.json`. Replace the receipt with a verified receipt when using your own design.
+
+```json
+{
+  "schema_version": 1,
+  "receipt": {
+    "schema_version": "1.0.0",
+    "composer_version": "1.2.0",
+    "collection_release": "0.1.0-local.d1a4665f",
+    "motifs": [
+      {
+        "motif_id": "sekka.page-110.row-2.column-1",
+        "artifact_sha256": "c3f2f9b10c967be9b115b604dd1c3b76b1d8e080d57aabf21bb21ec2eff68f9d"
+      },
+      {
+        "motif_id": "sekka.page-114.row-1.column-2",
+        "artifact_sha256": "85b008c2e949bb7d03221d7b1e6ab61bbf4f9bab853740d1fda9d652b5cb8d02"
+      },
+      {
+        "motif_id": "sekka.page-120.row-1.column-2",
+        "artifact_sha256": "189603d0ce50a745e4abddb6741a882b06d4c3b6a489f4a3967ad8571851f251"
+      },
+      {
+        "motif_id": "sekka.page-218.row-2.column-1",
+        "artifact_sha256": "8104b6c984efe2e6898ca6bf0411254420dfe464fee10fece1e88f8e8e1691b0"
+      }
+    ],
+    "canvas": {
+      "width": 1200,
+      "height": 900
+    },
+    "pattern": {
+      "layout": "halfdrop",
+      "scale": 1.1,
+      "density": 1.35,
+      "spacing": 10,
+      "orientation_deg": 0,
+      "placement_jitter": 0.18,
+      "rotation_jitter_deg": 9,
+      "distribution": "balanced",
+      "scale_jitter": 0.12,
+      "template": "hero_sparks",
+      "template_intensity": 0.65
+    },
+    "colors": {
+      "background": "#20343D",
+      "figures": [
+        "#F7E5BC",
+        "#C2D8D6",
+        "#D6A75F"
+      ]
+    },
+    "seed": 1712,
+    "attribution": {
+      "project": "Sekka Pattern Studio",
+      "original_work": "雪華図説 (Sekka Zusetsu), Doi Toshitsura, Tenpō 3 (1832), Shirai collection, NDL call no. 特1-2982 / 続雪華図説 (Zoku Sekka Zusetsu), Doi Toshitsura, work dated Tenpō 11 (1840.2) in catalogue, printed witness of unverified impression, Kotani collection, NCID BB04193417, catalogue ID 0025361163",
+      "original_author": "Doi Toshitsura",
+      "source_institution": "National Diet Library / Shinshu University Library",
+      "source_url": "https://ndlsearch.ndl.go.jp/books/R100000002-I000007299837",
+      "required_credit": "Processed motif assets by Andrey Holz | 土井利位『雪華図説』, 天保3 (1832), 国立国会図書館 National Diet Library, JAPAN; original record + frame; indicate crop/processing. Frame 7, left (https://ndlsearch.ndl.go.jp/books/R100000002-I000007299837) | 土井利位『雪華図説』, 天保3 (1832), 国立国会図書館 National Diet Library, JAPAN; original record + frame; indicate crop/processing. Frame 9, left (https://ndlsearch.ndl.go.jp/books/R100000002-I000007299837) | 土井利位『雪華図説』, 天保3 (1832), 国立国会図書館 National Diet Library, JAPAN; original record + frame; indicate crop/processing. Frame 12, left (https://ndlsearch.ndl.go.jp/books/R100000002-I000007299837) | 『続雪華図説』信州大学附属図書館　所蔵; record/frame; indicate crop/processing and report use via form on collection page if reused publicly. Frame 11, left Local repeated-element symmetry restoration. Local cleanup based on both historical impressions. Further source-reviewed local restoration. (https://d-archive.shinshu-u.ac.jp/metadata/0025361163)"
+    }
+  },
+  "outputs": [
+    {
+      "path": "wallpaper.svg",
+      "mode": "surface",
+      "size": "4k",
+      "transparent_background": false
+    },
+    {
+      "path": "tiles/tile.svg",
+      "mode": "tile",
+      "size": null,
+      "transparent_background": true
+    },
+    {
+      "path": "tiles/tile.png",
+      "mode": "tile",
+      "size": null,
+      "transparent_background": true
+    },
+    {
+      "path": "print.png",
+      "mode": "surface",
+      "size": "a4",
+      "transparent_background": false
+    }
+  ]
+}
+```
+
+Paths use forward slashes and are relative to the batch file's directory. Subdirectories are created as needed. Each output gets a `.receipt.json` and `.export.json` sidecar. Existing destinations, collisions, paths outside the batch directory, unknown fields and additional export flags are rejected. All entries and the receipt are validated before exports begin. If a render or write fails, the command continues with remaining outputs, reports completed and failed outputs and any partial files in its JSON result, and exits nonzero. Remove existing files or choose new paths before retrying.
+
 For a custom design, retrieve the public index, morphology map and palettes listed above, select verified IDs, and save a design specification (see the example below). Run the same command with the desired output extension. The first command generates an actual transparent PNG repeat tile. The second generates a 4K SVG surface. You can also replay an exact receipt or Remix URL.
 
 ```sh

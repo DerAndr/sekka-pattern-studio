@@ -15,9 +15,10 @@ import sys
 import tarfile
 import tempfile
 import time
+from argparse import Namespace
 from concurrent.futures import ThreadPoolExecutor
 from http.client import IncompleteRead
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlsplit
 from urllib.request import Request, urlopen
@@ -186,22 +187,33 @@ def parse_args(argv):
     kind.add_argument("--preset", help="Curated preset ID.")
     kind.add_argument("--spec", type=Path, help="JSON design specification.")
     kind.add_argument("--receipt", type=Path, help="Existing verified receipt JSON.")
+    kind.add_argument("--replay-export", type=Path, help="Replay a pattern export manifest.")
+    kind.add_argument("--batch", type=Path, help="Export 1–8 variants from a receipt and batch JSON file.")
     kind.add_argument("--remix", help="Exact editable Remix URL (quote it).")
     kind.add_argument("--list-presets", action="store_true", help="List available presets and verified motif references.")
     parser.add_argument("paths", nargs="*", type=Path, help="Output .svg or .png, optionally preceded by a receipt JSON path.")
     parser.add_argument("--mode", choices=("tile", "surface"))
     parser.add_argument("--size", help="Surface size ID, e.g. 4k, phone, or a4.")
-    parser.add_argument("--transparent-background", action="store_true")
+    parser.add_argument("--transparent-background", action=argparse.BooleanOptionalAction, default=None)
+    parser.add_argument("--export-manifest", action="store_true", help="Write an optional .export.json for a pattern export.")
     parser.add_argument("--sheet", choices=("selected", "collection"))
     parser.add_argument("--no-labels", action="store_true")
     args = parser.parse_args(argv)
+    if args.batch:
+        if args.paths or args.mode or args.size or args.sheet or args.no_labels or args.transparent_background is not None or args.export_manifest:
+            parser.error("--batch does not accept other export options or paths.")
+        try:
+            args.batch_data = read_batch(args.batch)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+        return args
     if args.list_presets:
-        if args.paths or args.mode or args.size or args.sheet or args.no_labels or args.transparent_background:
+        if args.paths or args.mode or args.size or args.sheet or args.no_labels or args.transparent_background is not None or args.export_manifest:
             parser.error("--list-presets does not accept export options.")
         return args
-    named_input = any((args.preset, args.spec, args.receipt, args.remix))
+    named_input = any((args.preset, args.spec, args.receipt, args.remix, args.replay_export))
     if len(args.paths) != (1 if named_input else 2):
-        parser.error("Supply --preset, --spec, --receipt, --remix, or a receipt JSON path, followed by output.svg or output.png.")
+        parser.error("Supply --preset, --spec, --receipt, --remix, --replay-export, or a receipt JSON path, followed by output.svg or output.png.")
     if not named_input:
         args.receipt = args.paths[0]
     args.output = args.paths[-1].resolve()
@@ -209,11 +221,100 @@ def parse_args(argv):
         parser.error("Output must end in .svg or .png.")
     if args.no_labels and not args.sheet:
         parser.error("--no-labels requires --sheet.")
+    if args.sheet and (args.replay_export or args.export_manifest):
+        parser.error("Export manifests and replay support patterns only; omit --sheet.")
+    if args.replay_export:
+        try:
+            receipt, export = read_export_manifest(args.replay_export)
+            if args.output.suffix.lower() != "." + export["format"]:
+                raise ValueError(f"Output must end in .{export['format']} to match the export manifest.")
+            for name, explicit in (("mode", args.mode), ("size", args.size),
+                                   ("transparent_background", args.transparent_background)):
+                if explicit is not None and explicit != export[name]:
+                    flag = name.replace("_", "-")
+                    raise ValueError(f"--{flag} conflicts with the export manifest; omit it or use the recorded value.")
+            args.mode = export["mode"]
+            args.size = export["size"]
+            args.transparent_background = export["transparent_background"]
+            args.replay_receipt = receipt
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
     return args
 
 
+def read_batch(path):
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or set(data) != {"schema_version", "receipt", "outputs"} or type(data["schema_version"]) is not int or data["schema_version"] != 1:
+        raise ValueError("Batch requires schema_version 1, receipt and outputs.")
+    if not isinstance(data["receipt"], dict):
+        raise ValueError("Batch receipt must be an object.")
+    outputs = data["outputs"]
+    if not isinstance(outputs, list) or not 1 <= len(outputs) <= 8:
+        raise ValueError("Batch requires 1–8 outputs.")
+    base = path.resolve().parent
+    destinations = set()
+    entries = []
+    for index, item in enumerate(outputs, 1):
+        if not isinstance(item, dict) or set(item) != {"path", "mode", "size", "transparent_background"}:
+            raise ValueError(f"Batch output {index} requires path, mode, size and transparent_background.")
+        name, mode, size, transparent = (item[key] for key in ("path", "mode", "size", "transparent_background"))
+        if (not isinstance(name, str) or not name or re.search(r'[<>:"\\|?*\x00-\x1f]', name)
+                or PureWindowsPath(name).is_absolute() or PurePosixPath(name).is_absolute()
+                or any(part in ("", ".", "..") or part.endswith((".", " "))
+                       or re.match(r"(?i)^(con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)", part)
+                       for part in name.split("/"))):
+            raise ValueError(f"Batch output {index} must be a safe relative path using forward slashes.")
+        candidate = base / name
+        if candidate.is_symlink():
+            raise ValueError(f"Batch output {index} cannot be a symbolic link.")
+        output = candidate.resolve()
+        if not output.is_relative_to(base) or output.suffix.lower() not in (".svg", ".png"):
+            raise ValueError(f"Batch output {index} must stay inside the batch directory and end in .svg or .png.")
+        if mode not in ("tile", "surface") or type(transparent) is not bool:
+            raise ValueError(f"Batch output {index} has an invalid mode or transparency.")
+        if size is not None and (not isinstance(size, str) or not size or mode != "surface"):
+            raise ValueError(f"Batch output {index} size must be null or a surface size ID.")
+        for destination in (output, Path(str(output) + ".receipt.json"), Path(str(output) + ".export.json")):
+            resolved = destination.resolve()
+            if not resolved.is_relative_to(base) or resolved in destinations or resolved == path.resolve():
+                raise ValueError(f"Batch output {index} has a destination collision.")
+            if destination.exists() or destination.is_symlink():
+                raise ValueError(f"Batch destination already exists: {destination}")
+            if any(parent.exists() and not parent.is_dir() for parent in resolved.parents):
+                raise ValueError(f"Batch destination has a non-directory parent: {destination}")
+            destinations.add(resolved)
+        entries.append(Namespace(output=output, mode=mode, size=size, transparent_background=transparent,
+                                 sheet=None, no_labels=False, export_manifest=True))
+    if any(parent in destinations for dest in destinations for parent in dest.parents):
+        raise ValueError("Batch destinations overlap a parent path.")
+    return data["receipt"], entries
+
+
+def read_export_manifest(path):
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or type(data.get("schema_version")) is not int or data["schema_version"] != 1:
+        raise ValueError("Unsupported export manifest schema_version; expected 1.")
+    receipt, export = data.get("receipt"), data.get("export")
+    if not isinstance(receipt, dict) or not isinstance(export, dict):
+        raise ValueError("Export manifest requires a receipt and export object.")
+    if set(export) != {"mode", "size", "format", "transparent_background"}:
+        raise ValueError("Export manifest requires mode, size, format and transparent_background.")
+    if export["mode"] not in ("tile", "surface") or export["format"] not in ("svg", "png"):
+        raise ValueError("Export manifest mode must be tile or surface and format must be svg or png.")
+    size = export["size"]
+    if size is not None and (not isinstance(size, str) or not size or export["mode"] != "surface"):
+        raise ValueError("Export manifest size must be null or a surface size ID.")
+    if type(export["transparent_background"]) is not bool:
+        raise ValueError("Export manifest transparent_background must be a boolean.")
+    return receipt, export
+
+
 def input_command(args, root):
-    if args.preset:
+    if args.replay_export:
+        path = root / "replay-receipt.json"
+        path.write_text(json.dumps(args.replay_receipt, ensure_ascii=False), encoding="utf-8")
+        command = [path]
+    elif args.preset:
         command = ["--preset", args.preset]
     elif args.spec:
         command = ["--spec", args.spec.resolve()]
@@ -247,6 +348,13 @@ def atomic_write(path, data):
 
 
 def run(args):
+    if not args.list_presets and not args.batch:
+        sidecar = Path(str(args.output) + (".sheet.json" if args.sheet else ".receipt.json"))
+        export_path = Path(str(args.output) + ".export.json")
+        input_path = args.spec or args.receipt or args.replay_export
+        destinations = [args.output, sidecar] + ([export_path] if args.export_manifest else [])
+        if input_path and input_path.resolve() in (path.resolve() for path in destinations):
+            raise ValueError("Choose an output path different from the input JSON or export manifest.")
     manifest = fetch(urljoin(BASE_URL, "SHA256SUMS"))
     hashes = checksums(manifest)
     with tempfile.TemporaryDirectory(prefix="sekka-online-") as temporary:
@@ -256,10 +364,8 @@ def run(args):
         cli = root / CLI
         if args.list_presets:
             return node_json(cli, "--list-presets")
-        sidecar = Path(str(args.output) + (".sheet.json" if args.sheet else ".receipt.json"))
-        input_path = args.spec or args.receipt
-        if input_path and input_path.resolve() in (args.output, sidecar):
-            raise ValueError("Choose an output path different from the input JSON.")
+        if args.batch:
+            return run_batch(args.batch_data, root, cli, hashes, manifest)
         command = input_command(args, root)
         plan = node_json(cli, *command, "--prepare")
         metadata = plan.get("sheet") or plan["receipt"]
@@ -267,41 +373,93 @@ def run(args):
         descriptors = artwork_descriptors(index, metadata["motifs"])
         print(f"Fetching {len(descriptors)} verified motif SVGs...", file=sys.stderr)
         save_artwork(root, descriptors, hashes, args.sheet == "collection")
-        svg_path = root / "pattern.svg"
-        # Output paths are the second positional value, following the design input.
-        position = 2 if command[0] in ("--preset", "--spec") else 1
-        compose_command = command[:position] + [svg_path] + command[position:]
-        result = node_json(cli, *compose_command)
-        artifact = svg_path
-        if args.output.suffix.lower() == ".png":
-            print("Rendering PNG with pinned resvg-wasm...", file=sys.stderr)
+        return render_export(args, root, root, cli, command, hashes, manifest, descriptors)
+
+
+def run_batch(batch_data, root, cli, hashes, manifest):
+    receipt, entries = batch_data
+    receipt_path = root / "batch-receipt.json"
+    receipt_path.write_text(json.dumps(receipt, ensure_ascii=False), encoding="utf-8")
+    commands = []
+    # Validate all settings and the receipt with the same CLI used for standalone exports.
+    for entry in entries:
+        command = [receipt_path, "--mode", entry.mode]
+        if entry.size:
+            command.extend(("--size", entry.size))
+        if entry.transparent_background:
+            command.append("--transparent-background")
+        commands.append(command)
+        plan = node_json(cli, *command, "--prepare")
+    index = json.loads((root / INDEX).read_text(encoding="utf-8"))
+    descriptors = artwork_descriptors(index, plan["receipt"]["motifs"])
+    print(f"Fetching {len(descriptors)} verified motif SVGs...", file=sys.stderr)
+    save_artwork(root, descriptors, hashes, False)
+    if any(entry.output.suffix.lower() == ".png" for entry in entries):
+        download_files(root, PNG_RUNTIME, hashes)
+        install_rasterizer(root, False)
+    completed, failed = [], []
+    for entry, command in zip(entries, commands):
+        try:
+            with tempfile.TemporaryDirectory(prefix="output-", dir=root) as temporary:
+                result = render_export(entry, root, Path(temporary), cli, command, hashes, manifest, descriptors,
+                                       raster_ready=True)
+            completed.append(result)
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+            paths = [entry.output, Path(str(entry.output) + ".receipt.json"), Path(str(entry.output) + ".export.json")]
+            failed.append({"output": str(entry.output), "error": str(error),
+                           "files_exist": [str(path) for path in paths if path.is_file()]})
+    return {"success": not failed, "completed": completed, "failed": failed}
+
+
+def render_export(args, root, work, cli, command, hashes, manifest, descriptors, raster_ready=False):
+    sidecar = Path(str(args.output) + (".sheet.json" if args.sheet else ".receipt.json"))
+    export_path = Path(str(args.output) + ".export.json")
+    svg_path = work / "pattern.svg"
+    # Output paths are the second positional value, following the design input.
+    position = 2 if command[0] in ("--preset", "--spec") else 1
+    compose_command = command[:position] + [svg_path] + command[position:]
+    result = node_json(cli, *compose_command)
+    artifact = svg_path
+    if args.output.suffix.lower() == ".png":
+        print("Rendering PNG with pinned resvg-wasm...", file=sys.stderr)
+        if not raster_ready:
             download_files(root, PNG_RUNTIME, hashes)
             install_rasterizer(root, bool(result.get("sheet", {}).get("labels")))
-            result_path = root / "result.json"
-            result_path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
-            artifact = root / "pattern.png"
-            try:
-                raster = node_json(root / RASTERIZER, svg_path, result_path, artifact)
-            except ValueError as error:
-                if args.sheet or "SVG raster rendering failed:" not in str(error):
-                    raise
-                print("Retrying with clipped visible vector placements...", file=sys.stderr)
-                raster = node_json(root / RASTERIZER, svg_path, result_path, artifact, "--expand-repeat")
-            result.update(raster)
-        elif args.sheet:
-            result.update(result["sheet"]["canvas"])
-        sidecar_key = "sheet_path" if args.sheet else "receipt_path"
-        atomic_write(sidecar, Path(result[sidecar_key]).read_bytes())
-        atomic_write(args.output, artifact.read_bytes())
-        result.update(output=str(args.output), format=args.output.suffix.lower()[1:],
-                      public_checksums_sha256=sha256(manifest), downloaded_motifs=len(descriptors))
-        result[sidecar_key] = str(sidecar)
-        return result
+        result_path = work / "result.json"
+        result_path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+        artifact = work / "pattern.png"
+        try:
+            raster = node_json(root / RASTERIZER, svg_path, result_path, artifact)
+        except ValueError as error:
+            if args.sheet or "SVG raster rendering failed:" not in str(error):
+                raise
+            print("Retrying with clipped visible vector placements...", file=sys.stderr)
+            raster = node_json(root / RASTERIZER, svg_path, result_path, artifact, "--expand-repeat")
+        result.update(raster)
+    elif args.sheet:
+        result.update(result["sheet"]["canvas"])
+    sidecar_key = "sheet_path" if args.sheet else "receipt_path"
+    atomic_write(sidecar, Path(result[sidecar_key]).read_bytes())
+    atomic_write(args.output, artifact.read_bytes())
+    if args.export_manifest:
+        export = {"schema_version": 1, "receipt": result["receipt"], "export": {
+            "mode": result["mode"], "size": args.size, "format": args.output.suffix.lower()[1:],
+            "transparent_background": bool(args.transparent_background),
+        }}
+        atomic_write(export_path, (json.dumps(export, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+        result["export_manifest_path"] = str(export_path)
+    result.update(output=str(args.output), format=args.output.suffix.lower()[1:],
+                  public_checksums_sha256=sha256(manifest), downloaded_motifs=len(descriptors))
+    result[sidecar_key] = str(sidecar)
+    return result
 
 
 def main(argv=None):
     try:
-        print(json.dumps(run(parse_args(argv)), ensure_ascii=True, indent=2))
+        result = run(parse_args(argv))
+        print(json.dumps(result, ensure_ascii=True, indent=2))
+        if isinstance(result, dict) and result.get("success") is False:
+            return 1
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         print(f"Sekka online export: {error}", file=sys.stderr)
         return 1

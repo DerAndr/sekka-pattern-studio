@@ -1,15 +1,15 @@
 import { COMPOSER_VERSION, SUPPORTED_DISTRIBUTIONS, SUPPORTED_TEMPLATES, SUPPORTED_LAYOUTS, composePatternSvg } from '../../packages/pattern-composer/index.js?v=20261222k';
-import { validateIndex, collectionAttribution, checkCollectionReceipt, VerifiedAssetCache, artworkForStyle, motifForReference, referenceForStyle, artworkStyle } from './collection.mjs';
-import { createReceipt, paletteColors, propose, safari, family, analyzeDirection, directionVariations, describeDirectionCandidate, matchesRenderedSizeIntent, changedFields, encodeRemix, decodeRemix } from './creative.mjs?v=20261222i';
-import { availablePresets, presetReceipt } from './presets.mjs';
+import { validateIndex, collectionAttribution, checkCollectionReceipt, VerifiedAssetCache, artworkForStyle, motifForReference, referenceForStyle, artworkStyle } from './collection.mjs?v=20261228a';
+import { createReceipt, paletteColors, propose, safari, family, analyzeDirection, directionVariations, describeDirectionCandidate, matchesRenderedSizeIntent, changedFields, encodeRemix, decodeRemix } from './creative.mjs?v=20261228a';
+import { availablePresets, presetReceipt } from './presets.mjs?v=20261228a';
 import { localModel } from '../../packages/local-art-director/selection.js?v=20261222d';
 import { selectedPlannerFiles, validatePlannerFiles } from '../../packages/local-art-director/planner.js?v=20261222d';
 import { EditQueue, rangeTransactions, readDraft, writeDraft, requestedDesign, consumeDesignRequest } from './studio-state.mjs';
-import { MORPHOLOGY_FACETS, motifFacets, facetForPrompt } from './motif-morphology.mjs?v=20261222g';
-import { libraryDirections, renderedMotifSizes, readableComposition, sizeRepair, densityEdit, libraryCandidateSummary } from './library-direction.mjs?v=20261222i';
-import { artworkContrastWarning } from './director-colors.mjs?v=20261222i';
+import { MORPHOLOGY_FACETS, motifFacets, facetForPrompt, motifMatchesSearch } from './motif-morphology.mjs?v=20261228a';
+import { libraryDirections, renderedMotifSizes, readableComposition, sizeRepair, densityEdit, libraryCandidateSummary } from './library-direction.mjs?v=20261228a';
+import { artworkContrastWarning } from './director-colors.mjs?v=20261228a';
 import { rasterizePatternPng } from './png-export.mjs?v=20261223a';
-import { SURFACE_SIZES, getSurfaceSize, surfaceReceipt, printSvg, motifSheetMetadata, composeMotifSheet } from './export-options.mjs?v=20261223a';
+import { SURFACE_SIZES, getSurfaceSize, surfaceReceipt, printSvg, exportManifest, motifSheetMetadata, composeMotifSheet } from './export-options.mjs?v=20261228a';
 
 const CROP = new URL('../../public_assets/crops/crops_110/', import.meta.url);
 const LEGACY_STEMS = ['110_r3_c1', '110_r3_c2'];
@@ -49,6 +49,7 @@ const patternValue = (receipt, name) => receipt.pattern[name] ?? PATTERN_DEFAULT
 let palettes = {};
 let attribution;
 let current;
+let lastExportManifest = null;
 let baseline;
 let history = [];
 let undoStack = [];
@@ -276,7 +277,6 @@ let motifPage = 0;
 const PAGE_SIZE = 12;
 function buildMotifControls() {
   const query = $('motif-search').value.trim().toLowerCase();
-  const queryFacet = facetForPrompt(query);
   const group = $('motif-group').value;
   const facet = $('motif-morphology').value;
   const selectedIds = new Set(current?.motifs.map(ref => ref.motif_id) || []);
@@ -284,10 +284,8 @@ function buildMotifControls() {
   const focusedMotif = document.activeElement?.dataset.motif;
   const filtered = assetDetails.filter(m => {
     const facets = motifFacets(m.id);
-    const terms = [m.id, m.group, ...facets, ...MORPHOLOGY_FACETS.filter(item => facets.includes(item.id)).flatMap(item => [item.label, item.ja, item.reading]),
-      ...(Array.isArray(m.labels) ? m.labels : Object.values(m.labels || {}))];
     return (!selectedOnly || selectedIds.has(m.id)) && (!group || m.group === group) && (!facet || facets.includes(facet)) &&
-      (!query || terms.join(' ').toLowerCase().includes(query) || facets.includes(queryFacet));
+      (!query || motifMatchesSearch(m, query));
   });
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   motifPage = Math.min(motifPage, pages - 1);
@@ -1389,12 +1387,22 @@ function exportStem(receipt, selectedMode, { transparentBackground, size }) {
   return `sekka-${receipt.seed}${style === 'historical' ? '' : '-' + style}-${selectedMode}${size ? '-' + size.id : ''}${transparentBackground ? '-transparent' : ''}`;
 }
 
+function rememberExport(manifest, stem) {
+  lastExportManifest = { json: JSON.stringify(manifest, null, 2), filename: `${stem}.export.json` };
+  $('export-manifest').disabled = false;
+  $('export-manifest-status').textContent = `Settings saved for the last completed ${manifest.export.format.toUpperCase()} export.`;
+}
+
 function exportSvg(selectedMode, settings) {
   try {
     const { transparentBackground, size } = settings;
-    const receipt = surfaceReceipt(validated(current), size);
+    const editable = validated(current);
+    const manifest = exportManifest(editable, { mode: selectedMode, size: size?.id ?? null, format: 'svg', transparentBackground });
+    const receipt = surfaceReceipt(editable, size);
     const result = compose(receipt, selectedMode, null, { transparentBackground });
-    download(`${exportStem(receipt, selectedMode, settings)}.svg`, printSvg(result, size), 'image/svg+xml');
+    const stem = exportStem(receipt, selectedMode, settings);
+    download(`${stem}.svg`, printSvg(result, size), 'image/svg+xml');
+    rememberExport(manifest, stem);
     status(`${selectedMode === 'tile' ? 'Repeat tile' : 'Surface'} SVG downloaded${transparentBackground ? ' with transparent background' : ''}${size ? ' · ' + size.label : ''}.`, false, 'export-pane');
   } catch (error) { status(error.message, true, 'export-pane'); }
 }
@@ -1411,10 +1419,14 @@ async function exportPng(selectedMode) {
   status('Rendering PNG locally…', false, 'export-pane');
   try {
     await enqueueEdit(async () => {
-      const receipt = surfaceReceipt(validated(current), size);
+      const editable = validated(current);
+      const manifest = exportManifest(editable, { mode: selectedMode, size: size?.id ?? null, format: 'png', transparentBackground });
+      const receipt = surfaceReceipt(editable, size);
       const result = compose(receipt, selectedMode, null, { transparentBackground });
       const { blob, width, height } = await rasterizePatternPng(result, receipt, { transparentBackground, dpi: size?.dpi });
-      download(`${exportStem(receipt, selectedMode, settings)}.png`, blob, 'image/png');
+      const stem = exportStem(receipt, selectedMode, settings);
+      download(`${stem}.png`, blob, 'image/png');
+      rememberExport(manifest, stem);
       status(`${selectedMode === 'tile' ? 'Repeat tile' : 'Surface'} PNG downloaded${transparentBackground ? ' with transparent background' : ''} (${width} × ${height} px).`, false, 'export-pane');
     }, 'export-pane');
   } finally {
@@ -1738,6 +1750,13 @@ function addListeners() {
   $('export-tile-png').addEventListener('click', () => exportPng('tile'));
   $('export-surface-png').addEventListener('click', () => exportPng('surface'));
   for (const format of ['svg', 'png']) $(`export-sheet-${format}`).addEventListener('click', () => exportMotifSheet(format));
+  $('export-manifest').addEventListener('click', () => {
+    if (!lastExportManifest) return;
+    try {
+      download(lastExportManifest.filename, lastExportManifest.json, 'application/json');
+      status('Export manifest downloaded.', false, 'export-pane');
+    } catch (error) { status(error.message, true, 'export-pane'); }
+  });
   $('export-recipe').addEventListener('click', () => enqueueEdit(() => {
     download(`sekka-${current.seed}-recipe.json`, JSON.stringify(validated(current), null, 2), 'application/json');
     status('Recipe JSON downloaded.', false, 'export-pane');

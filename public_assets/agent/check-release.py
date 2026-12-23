@@ -1,0 +1,162 @@
+"""Check the integrity of a staged static release using only the standard library."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+from html.parser import HTMLParser
+import json
+from pathlib import Path, PurePosixPath, PureWindowsPath
+import re
+import sys
+from urllib.parse import unquote, urlsplit
+
+INDEX = "data/processed/revival_collection/local-bundle/studio-index.json"
+MANIFEST = "SHA256SUMS"
+SKILLS = ("public_assets/agent/SKILL.md", "skills/sekka-pattern-studio/SKILL.md")
+LINE = re.compile(r"([0-9a-fA-F]{64})  (.+)")
+
+
+def digest(path):
+    h = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def safe_path(root, name):
+    if (not isinstance(name, str) or not name or "\\" in name
+            or PurePosixPath(name).is_absolute() or PureWindowsPath(name).drive
+            or any(part in ("", ".", "..") for part in name.split("/"))):
+        raise ValueError(f"Unsafe path: {name}")
+    path = (root / name).resolve()
+    if not path.is_relative_to(root):
+        raise ValueError(f"Path outside release: {name}")
+    return path
+
+
+def check_manifest(root):
+    manifest = root / MANIFEST
+    entries = {}
+    resolved_names = set()
+    for number, line in enumerate(manifest.read_text(encoding="utf-8").splitlines(), 1):
+        match = LINE.fullmatch(line)
+        if not match:
+            raise ValueError(f"Invalid manifest line {number}: {line}")
+        sha, name = match.groups()
+        path = safe_path(root, name)
+        # Reject aliases on every platform so releases also work on Windows.
+        key = str(path).casefold()
+        if (key in resolved_names or name.casefold() == MANIFEST.casefold()
+                or name.split("/")[0].casefold() == ".git"):
+            raise ValueError(f"Duplicate or reserved manifest path: {name}")
+        if not path.is_file():
+            raise ValueError(f"Missing file: {name}")
+        if digest(path) != sha.lower():
+            raise ValueError(f"Digest mismatch: {name}")
+        resolved_names.add(key)
+        entries[name] = sha.lower()
+    for path in sorted(root.rglob("*")):
+        name = path.relative_to(root).as_posix()
+        if name.split("/")[0] == ".git" or name == MANIFEST:
+            continue
+        if path.is_symlink():
+            raise ValueError(f"Release symlink: {name}")
+        if path.is_file() and name not in entries:
+            raise ValueError(f"Unlisted file: {name}")
+    return entries
+
+
+def check_collection(root, entries):
+    index_path = safe_path(root, INDEX)
+    if INDEX not in entries:
+        raise ValueError(f"Missing manifest entry: {INDEX}")
+    index = json.loads(index_path.read_text(encoding="utf-8"))
+    folder = str(PurePosixPath(INDEX).parent)
+    seen = set()
+    for motif in index["motifs"]:
+        motif_id = motif["id"]
+        if motif_id in seen or motif["status"] != "qa_pass":
+            raise ValueError(f"Duplicate or unapproved motif: {motif_id}")
+        seen.add(motif_id)
+        clean = motif["variants"]["clean"]
+        if clean["source_sha256"] != motif["assets"]["svg"]["sha256"]:
+            raise ValueError(f"Clean source mismatch: {motif_id}")
+        for pair in (motif["assets"], clean):
+            for kind in ("svg", "thumb"):
+                descriptor = pair[kind]
+                rel = descriptor["path"]
+                safe_path(root / folder, rel)
+                name = f"{folder}/{rel}"
+                path = safe_path(root, name)
+                if (name not in entries or entries[name] != descriptor["sha256"]
+                        or path.stat().st_size != descriptor["bytes"]):
+                    raise ValueError(f"Artwork receipt mismatch: {name}")
+    if not seen:
+        raise ValueError(f"Empty collection: {INDEX}")
+    return len(seen)
+
+
+class Links(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.targets = []
+
+    def handle_starttag(self, tag, attrs):
+        self.targets.extend(value for key, value in attrs
+                            if key in ("href", "src") and value is not None)
+
+    handle_startendtag = handle_starttag
+
+
+def check_links(root, entries):
+    count = 0
+    for name in sorted(entries):
+        if not name.lower().endswith((".html", ".htm")):
+            continue
+        parser = Links()
+        parser.feed((root / name).read_text(encoding="utf-8"))
+        for target in parser.targets:
+            url = urlsplit(target.strip())
+            if url.scheme or url.netloc or not url.path:
+                continue
+            raw = unquote(url.path)
+            # Root-relative links refer to the release root.
+            base = root if raw.startswith("/") else (root / name).parent
+            path = (base / raw.lstrip("/")).resolve()
+            if path.is_dir() or raw.endswith("/"):
+                path = path / "index.html"
+            if not path.is_relative_to(root) or not path.is_file():
+                raise ValueError(f"Broken local link in {name}: {target}")
+            count += 1
+    return count
+
+
+def check_release(root):
+    root = root.resolve()
+    entries = check_manifest(root)
+    motifs = check_collection(root, entries)
+    links = check_links(root, entries)
+    for name in SKILLS:
+        if name not in entries:
+            raise ValueError(f"Missing skill copy: {name}")
+    if (root / SKILLS[0]).read_bytes() != (root / SKILLS[1]).read_bytes():
+        raise ValueError(f"Skill copies differ: {SKILLS[1]}")
+    return len(entries), links, motifs
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("release", type=Path)
+    args = parser.parse_args()
+    try:
+        files, links, motifs = check_release(args.release)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"Release check failed: {exc}", file=sys.stderr)
+        return 1
+    print(f"Release OK: {files} files, {links} local links, {motifs} motifs")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

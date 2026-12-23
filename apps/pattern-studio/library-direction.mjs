@@ -1,8 +1,8 @@
-import { analyzeDirection, createReceipt, paletteColors, propose, describeColor } from './creative.mjs?v=20261222i';
-import { artworkStyle, referenceForStyle } from './collection.mjs';
-import { facetsForBrief, motifFacets } from './motif-morphology.mjs?v=20261222f';
+import { analyzeDirection, createReceipt, paletteColors, propose, describeColor } from './creative.mjs?v=20261228a';
+import { artworkStyle, referenceForStyle } from './collection.mjs?v=20261228a';
+import { facetsForBrief, motifFacets } from './motif-morphology.mjs?v=20261228a';
 import { PLAN_FIELDS, parsePlan } from '../../packages/local-art-director/planner.js?v=20261222d';
-import { artworkContrastWarning } from './director-colors.mjs?v=20261222i';
+import { artworkContrastWarning } from './director-colors.mjs?v=20261228a';
 
 const hash = text => Array.from(text).reduce((seed, char) => Math.imul(seed ^ char.codePointAt(0), 16777619) >>> 0, 2166136261);
 const lockedPattern = (base, locks) => Object.fromEntries(locks.filter(key => key in base.pattern).map(key => [key, base.pattern[key]]));
@@ -18,6 +18,27 @@ Object.assign(countWords, { thirty: 30, 'thirty-one': 31, 'thirty-two': 32 });
 const countToken = `(?:\\d{1,2}|${Object.keys(countWords).sort((a, b) => b.length - a.length).join('|')})`;
 const countNouns = 'motifs?|crystals?|snowflakes?|flakes?|shapes?|stars?|flowers?|rosettes?|hexagons?|rings?|circles?|ferns?|spokes?|outlines?|medallions?';
 const countPattern = new RegExp(`(?<![\\w-])(${countToken})\\s+((?:(?!${countToken}\\b|and\\b|or\\b|no\\b)[a-z-]+\\s+){0,4}?(?:${countNouns}))\\b`, 'gi');
+
+// Role counts describe distinct library artworks. The template repeats these
+// artworks at its own seeded placement density.
+function requestedRoleCounts(prompt) {
+  const phrase = new RegExp(`(?<![\\w-])(${countToken})\\s+((?:[a-z-]+\\s+){0,4}?(?:${countNouns}|accents?|sparks?))\\b`, 'gi');
+  const roles = { hero: [], spark: [] };
+  for (const match of prompt.matchAll(phrase)) {
+    if (/\b(?:no|not|without|avoid)\s+$/i.test(prompt.slice(0, match.index))) continue;
+    const words = match[2];
+    const role = /\b(?:large|larger|big|hero|central|centrepiece|centerpiece)\b/i.test(words) ? 'hero'
+      : /\b(?:small|smaller|tiny|accents?|sparks?)\b/i.test(words) ? 'spark' : null;
+    if (!role) continue;
+    const number = countWords[match[1].toLowerCase()] ?? Number(match[1]);
+    roles[role].push({ number, facet: facetsForBrief(words).wanted[0] ?? null });
+  }
+  if (!roles.hero.length || !roles.spark.length ||
+      !/\b(?:hero|sparks?|accents?|centerpiece|centrepiece)\b/i.test(prompt)) return null;
+  const heroes = roles.hero.reduce((sum, item) => sum + item.number, 0);
+  const sparks = roles.spark.reduce((sum, item) => sum + item.number, 0);
+  return { heroes, sparks, slots: [...roles.hero, ...roles.spark].flatMap(item => Array(item.number).fill(item.facet)) };
+}
 
 function requestedMotifCounts(prompt, wanted) {
   const quotas = new Map();
@@ -46,9 +67,10 @@ function requestedMotifCounts(prompt, wanted) {
   return { total: total ?? (quotas.size ? minimum : null), minimum, quotas };
 }
 
-function chooseMotifs(pool, wanted, count, seed, variant, quotas = new Map()) {
-  const slots = [];
+function chooseMotifs(pool, wanted, count, seed, variant, quotas = new Map(), roleSlots = null) {
+  const slots = roleSlots ? [...roleSlots] : [];
   const slotCounts = new Map(wanted.map(facet => [facet, 0]));
+  if (roleSlots) for (const facet of slots) if (facet) slotCounts.set(facet, (slotCounts.get(facet) ?? 0) + 1);
   // Select one distinct record for each explicit family slot. Interleave them
   // so adjacent roles also alternate families where the repeat supports it.
   while (slots.length < count) {
@@ -118,14 +140,21 @@ export function libraryDirections(base, prompt, tiles, palettes, locks, attribut
   if (!wanted.length && /\b(?:delicate|lacework|filigree|jewelled|brooch)\b/i.test(prompt) && !excluded.includes('ornamental')) wanted.push('ornamental');
   const modelAddedFacet = !wanted.length && plan && !excluded.includes(plan.shape);
   if (modelAddedFacet) wanted.push(plan.shape);
-  const requested = requestedMotifCounts(shapeBrief, wanted);
+  const roles = requestedRoleCounts(shapeBrief);
+  if (roles && (roles.heroes !== 1 || roles.sparks < 1 || roles.sparks > 31)) {
+    return { candidates: [], matching: [], wanted, excluded, guidance: 'Hero and Sparks supports one distinct hero artwork and up to 31 distinct accent artworks. Choose compatible artwork counts.' };
+  }
+  if (roles && /\b(?:placements?|instances?)\b|\bper (?:hero|primary|motif)\b/i.test(shapeBrief)) {
+    return { candidates: [], matching: [], wanted, excluded, guidance: 'Hero and Sparks repeats artwork on its seeded lattice. The template cannot set an exact placement ratio; specify distinct artwork counts or adjust template intensity for approximate spark density.' };
+  }
+  const requested = roles ? { total: roles.heroes + roles.sparks, minimum: 0, quotas: new Map() } : requestedMotifCounts(shapeBrief, wanted);
   const pool = tiles.filter(tile => !excluded.some(facet => motifFacets(tile.id).includes(facet)));
   const matching = pool.filter(tile => !wanted.length || wanted.some(facet => motifFacets(tile.id).includes(facet)));
   const keepMotifs = locks.includes('motifs') || /\b(?:keep|reuse|retain|use) (?:my |the |these |current |selected |existing |same )+(?:motifs|crystals|snowflakes|selection)\b(?!\s+(?:large|small|medium|wide|narrow|bold|delicate|visible|evenly|well|from|under|above|at)\b)/i.test(prompt);
   if (!matching.length || wanted.some(facet => !matching.some(tile => motifFacets(tile.id).includes(facet)))) {
     return { candidates: [], matching, wanted, excluded, guidance: 'No verified motifs match all requested shape categories. Try a broader description.' };
   }
-  if (requested.total !== null && (requested.total < 1 || requested.total > 32 || requested.minimum > requested.total || requested.total > matching.length)) {
+  if (requested.total !== null && (requested.total < 1 || requested.total > 32 || requested.minimum > requested.total || requested.total > (roles ? pool.length : matching.length))) {
     return { candidates: [], matching, wanted, excluded, guidance: 'The requested motif counts cannot be combined. Choose a total of 1–32 available distinct motifs and compatible family counts.' };
   }
   if (keepMotifs && (base.motifs.some(ref => excluded.some(facet => motifFacets(ref.motif_id).includes(facet))) ||
@@ -147,6 +176,13 @@ export function libraryDirections(base, prompt, tiles, palettes, locks, attribut
   const neutral = createReceipt(base.motifs, defaultPalette, base.attribution);
   neutral.collection_release = release;
   neutral.canvas = structuredClone(base.canvas);
+  // Match the spacing preservation language used by analyzeDirection. New
+  // compositions otherwise start from the default packing and lose the
+  // current design's explicitly retained spacing and size ratio.
+  const keepSpacing = /\b(?:(?:keep|preserve|retain|maintain) (?:the )?(?:same )?(?:spacing|density|gaps)|(?:spacing|density|gaps) unchanged|same spacing)\b/i.test(prompt);
+  if (keepSpacing) {
+    Object.assign(neutral.pattern, { density: base.pattern.density, spacing: base.pattern.spacing, scale: base.pattern.scale });
+  }
   Object.assign(neutral.pattern, lockedPattern(base, locks));
   if (locks.includes('colors')) neutral.colors = structuredClone(base.colors);
   if (locks.includes('seed')) neutral.seed = base.seed;
@@ -160,9 +196,12 @@ export function libraryDirections(base, prompt, tiles, palettes, locks, attribut
   const analysis = analyzeDirection(neutral, poeticBrief, palettes, locks, { librarySelection: true, libraryShapeExclusion: excluded.length > 0 });
   if (analysis.guidance) return { candidates: [], matching, wanted, excluded, guidance: analysis.guidance };
   let primary = analysis.direction?.receipt || neutral;
+  if (roles && primary.pattern.template !== 'hero_sparks') {
+    return { candidates: [], matching, wanted, excluded, guidance: 'Unlock the template and choose Hero and Sparks for distinct hero and accent artwork.' };
+  }
   const heroFamily = analysis.direction?.heroFamily;
   const sparkFamilies = analysis.direction?.sparkFamilies ?? [];
-  const count = Math.min(matching.length, 32, requested.total ?? Math.max(wanted.length, wanted.length === 1 ? 3 : 4));
+  const count = roles ? requested.total : Math.min(matching.length, 32, requested.total ?? Math.max(wanted.length, wanted.length === 1 ? 3 : 4));
   const templateSpecified = /\b(?:hero|sparks|centerpiece|centrepiece|flurry|snowfall|drifting snow|clusters?|ice garden|winter garden|kaleidoscope|paired motifs|geometric pair|grid|repeat|square|half.?drop|diagonal|hexagonal (?:layout|repeat)|no rotation|regular|aligned)\b/i.test(poeticBrief) || locks.includes('template') || primary.pattern.template === 'hero_sparks';
   const alternativeTemplates = wanted.includes('floral') ? ['ice_garden', 'grid', 'hero_sparks']
     : wanted.includes('geometric') ? ['grid', 'kaleidoscope', 'hero_sparks']
@@ -170,7 +209,7 @@ export function libraryDirections(base, prompt, tiles, palettes, locks, attribut
   const colorWasSpecified = analysis.colorRequested || JSON.stringify(primary.colors) !== JSON.stringify(neutral.colors) ||
     /\b(?:indigo|navy|blue|red|pink|gold|green|sage|white|black|mono|teal|plum|purple|dark|night|ink|mist|earth|tea|color|colour|palette)\b/i.test(prompt);
   let plannedSize = analysis.direction?.sizeIntent ?? null;
-  let plannedSpacing = analysis.direction?.spacingIntent ?? null;
+  let plannedSpacing = keepSpacing ? 'keep' : analysis.direction?.spacingIntent ?? null;
   if (plan) {
     const p = primary.pattern;
     const pattern = {};
@@ -203,22 +242,24 @@ export function libraryDirections(base, prompt, tiles, palettes, locks, attribut
   const visualGroups = [['branching', 'spokes'], ['floral', 'rings'], ['geometric', 'outline'], ['ornamental', 'star']];
   const candidates = [];
   for (let variant = 0; variant < (plan ? 1 : 4); variant++) {
-    const available = style === 'clean' ? matching.filter(tile => tile.variants?.clean) : matching;
+    const eligible = roles ? pool : matching;
+    const available = style === 'clean' ? eligible.filter(tile => tile.variants?.clean) : eligible;
     const preferred = wanted.length ? wanted : visualGroups[variant].filter(facet => available.some(tile => motifFacets(tile.id).includes(facet)));
-    let picked = keepMotifs ? base.motifs.map(ref => byId.get(ref.motif_id)) : chooseMotifs(available, preferred, count, seed, variant, requested.quotas);
+    let picked = keepMotifs ? base.motifs.map(ref => byId.get(ref.motif_id)) : chooseMotifs(available, preferred, count, seed, variant, requested.quotas, roles?.slots);
     if (plan && !keepMotifs && picked.length === count && !modelAddedFacet && available.length > count) {
       const rulePreferred = wanted.length ? wanted : visualGroups[0].filter(facet => available.some(tile => motifFacets(tile.id).includes(facet)));
-      const firstRuleSelection = chooseMotifs(available, rulePreferred, count, ruleSeed, 0, requested.quotas);
+      const firstRuleSelection = chooseMotifs(available, rulePreferred, count, ruleSeed, 0, requested.quotas, roles?.slots);
       if (sameSelection(picked, firstRuleSelection)) {
         for (const tile of firstRuleSelection) {
-          const alternate = chooseMotifs(available.filter(other => other.id !== tile.id), preferred, count, seed, variant, requested.quotas);
+          const alternate = chooseMotifs(available.filter(other => other.id !== tile.id), preferred, count, seed, variant, requested.quotas, roles?.slots);
           if (alternate.length === count && covers(alternate, wanted)) { picked = alternate; break; }
         }
       }
     }
     if (picked.length !== (keepMotifs ? base.motifs.length : count) || !covers(picked, wanted)) continue;
     if (keepMotifs && requested.quotas.size && !chooseMotifs(picked, wanted, picked.length, seed, variant, requested.quotas).length) continue;
-    if (heroFamily) {
+    if (roles && !roles.slots.every((facet, index) => !facet || motifFacets(picked[index].id).includes(facet))) continue;
+    if (heroFamily && !roles) {
       const eligibleHeroes = (keepMotifs ? picked.slice(0, 1) : picked).filter(tile =>
         motifFacets(tile.id).includes(heroFamily) && sparkFamilies.every(facet =>
           picked.some(other => other !== tile && motifFacets(other.id).includes(facet))));

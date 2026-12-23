@@ -1,7 +1,7 @@
 // Visual facets for the 230 released historical motifs. A motif can belong to several
 // groups based on its visible structure. These are descriptive browsing labels.
 export const MORPHOLOGY_FACETS = Object.freeze([
-  Object.freeze({ id: "branching", label: "Branching / fern", ja: "枝状", reading: "shijō", description: "Fern-like arms with smaller branches." }),
+  Object.freeze({ id: "branching", label: "Branching / fern", ja: "枝状", reading: "shijō", searchAliases: Object.freeze(["edajō"]), description: "Fern-like arms with smaller branches." }),
   Object.freeze({ id: "floral", label: "Floral / petals", ja: "花形", reading: "hanagata", description: "Rounded petals, lobes or flower-like structures." }),
   Object.freeze({ id: "star", label: "Star / pointed", ja: "星形", reading: "hoshigata", description: "Pointed or star-shaped silhouettes." }),
   Object.freeze({ id: "geometric", label: "Geometric / polygon", ja: "幾何学的", reading: "kikagakuteki", description: "Polygonal or regularly constructed forms." }),
@@ -262,6 +262,24 @@ const FACET_TERMS = {
   outline: /\b(?:outlines?|silhouettes?|hollow|simple contours?)\b/i,
   spokes: /\b(?:spokes?|spoked|rays?|radiating|open arms?)\b/i,
 };
+
+// Fold Latin macrons for search while preserving Japanese voicing marks.
+function searchText(value) {
+  return String(value ?? '').normalize('NFD')
+    .replace(/(\p{Script=Latin}\p{M}*)\u0304/gu, '$1')
+    .normalize('NFC').toLowerCase().trim();
+}
+
+export function motifMatchesSearch(motif, query) {
+  const q = searchText(query);
+  if (!q) return true;
+  const facets = motifFacets(motif.id);
+  const terms = [motif.id, motif.group, ...facets,
+    ...MORPHOLOGY_FACETS.filter(item => facets.includes(item.id))
+      .flatMap(item => [item.label, item.ja, item.reading, ...(item.searchAliases || [])]),
+    ...(Array.isArray(motif.labels) ? motif.labels : Object.values(motif.labels || {}))];
+  return searchText(terms.join(' ')).includes(q) || facets.includes(facetForPrompt(q));
+}
 
 export function facetForPrompt(prompt) {
   if (typeof prompt !== 'string') return null;

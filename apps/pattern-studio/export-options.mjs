@@ -1,5 +1,5 @@
 import { selectAssets } from '../../packages/pattern-composer/validation.js';
-import { artworkForStyle, artworkStyle, collectionAttribution, motifForReference } from './collection.mjs';
+import { artworkForStyle, artworkStyle, collectionAttribution, motifForReference } from './collection.mjs?v=20261228a';
 
 const screen = (id, label, width, height) => ({ id, label, width, height });
 const print = (id, label, width, height, unit) => {
@@ -33,6 +33,21 @@ export const SURFACE_SIZES = [
 
 export function getSurfaceSize(id) {
   return SURFACE_SIZES.flatMap(group => group.sizes).find(size => size.id === id) || null;
+}
+
+/** Snapshot the editable receipt and the options used for a completed export. */
+export function exportManifest(receipt, { mode, size = null, format, transparentBackground }) {
+  if (!receipt || typeof receipt !== 'object' || Array.isArray(receipt) ||
+      !['tile', 'surface'].includes(mode) || !['svg', 'png'].includes(format) ||
+      typeof transparentBackground !== 'boolean' ||
+      (size !== null && (mode !== 'surface' || typeof size !== 'string' || !getSurfaceSize(size)))) {
+    throw new Error('Invalid pattern export settings.');
+  }
+  return {
+    schema_version: 1,
+    receipt: structuredClone(receipt),
+    export: { mode, size, format, transparent_background: transparentBackground },
+  };
 }
 
 export function surfaceReceipt(receipt, size) {

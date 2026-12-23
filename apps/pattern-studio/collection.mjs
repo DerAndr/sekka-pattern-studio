@@ -1,5 +1,5 @@
 import { validateReceipt as validateShape } from '../../packages/pattern-composer/index.js';
-import { ATTRIBUTION_KEYS } from './creative.mjs';
+import { ATTRIBUTION_KEYS } from './creative.mjs?v=20261228a';
 
 const ID = /^sekka\.page-(?:00[1-9]|0[1-9][0-9]|[1-9][0-9]{2})\.row-[1-9][0-9]*\.column-[1-9][0-9]*$/;
 const HASH = /^[0-9a-f]{64}$/;

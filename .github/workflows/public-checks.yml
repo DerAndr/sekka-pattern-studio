@@ -1,0 +1,49 @@
+name: Public release checks
+
+on:
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  static-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Verify the checkout
+        run: python public_assets/agent/check-release.py .
+      - name: Compose and verify a local SVG
+        shell: bash
+        run: |
+          set -euo pipefail
+          node public_assets/agent/compose.mjs --preset winter-lace-2027 "$RUNNER_TEMP/overlay.svg" --mode tile --transparent-background > "$RUNNER_TEMP/compose.json"
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          temp = Path(os.environ['RUNNER_TEMP'])
+          result = json.loads((temp / 'compose.json').read_text(encoding='utf-8'))
+          assert result['artwork_verified'] is True
+          assert result['transparent_background'] is True
+          receipt = result['receipt']
+          assert receipt['motifs'] and all(m['motif_id'] and m['artifact_sha256'] for m in receipt['motifs'])
+          assert receipt['attribution']['source_url'] and receipt['attribution']['required_credit']
+          svg = temp / 'overlay.svg'
+          assert svg.is_file() and svg.stat().st_size > 0
+          root = ET.parse(svg).getroot()
+          assert root.tag == '{http://www.w3.org/2000/svg}svg'
+          assert root.find('{http://www.w3.org/2000/svg}metadata') is not None
+          print(f"Verified SVG: {svg.stat().st_size} bytes, {len(receipt['motifs'])} source motifs")
+          PY

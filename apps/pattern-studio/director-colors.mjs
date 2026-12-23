@@ -62,13 +62,21 @@ export function requestedColors(prompt, colors, { preserveUnspecified = false } 
   const find = (...patterns) => patterns.map(pattern => colorMatch(prompt, pattern)).find(Boolean);
   const backgroundMatch = find(`\\b${backgroundRole}\\b${asColor}(${color})`,
     `(${color})\\s+${backgroundRole}\\b`, `\\bon\\s+(?:an?\\s+)?(${color})`);
+  // Generic brightness is a ground constraint only when it directly describes
+  // the ground. Named and literal colors retain their exact values above.
+  const brightnessMatch = !backgroundMatch && find(
+    `\\b${backgroundRole}\\b${asColor}(dark|light)\\b(?![ -]+${color})`,
+    `\\b(dark|light)\\s+${backgroundRole}\\b`);
   const figureMatch = find(`\\b${figureRole}\\b${asColor}(${colorList})`,
     `(${colorList})\\s+${colorQualifier}${figureRole}\\b`, `(${color})\\s+${colorQualifier}${figureRole}\\b`);
   const inferredFigures = !figureMatch && find(`(${colorList})\\s+on\\s+(?:an?\\s+)?${color}`);
   const accentMatch = find(`\\b${accentRole}\\b${asColor}(${color})`, `(${color})\\s+${accentRole}\\b`);
-  const background = backgroundMatch && hexFor(backgroundMatch[1]);
+  const background = backgroundMatch ? hexFor(backgroundMatch[1]) :
+    brightnessMatch ? (brightnessMatch[1].toLowerCase() === 'dark' ? '#0D1B2A' : '#F6F1E6') : null;
   const figures = figureMatch ? hexList(figureMatch[1]) : inferredFigures ? hexList(inferredFigures[1]) : [];
   if (inferredFigures && figures.length > 1 && figures.includes(background)) figures.splice(figures.indexOf(background), 1);
+  if (figureMatch && backgroundMatch && figureMatch.index < backgroundMatch.index + backgroundMatch[0].length &&
+      figures.length > 1 && figures[0] === background) figures.shift();
   const accent = accentMatch && hexFor(accentMatch[1]);
   const pair = !figures.length && colorMatch(prompt, `(${color})\\s*(?:,?\\s+and\\s+|\\s*[&+/]\\s*)(${color})`);
   if (!background && !figures.length && !accent && !pair) return null;

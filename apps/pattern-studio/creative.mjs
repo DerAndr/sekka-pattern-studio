@@ -1,5 +1,5 @@
 import { COMPOSER_VERSION, SUPPORTED_DISTRIBUTIONS, SUPPORTED_TEMPLATES, SUPPORTED_LAYOUTS, validateReceipt as validateComposerReceipt } from '../../packages/pattern-composer/index.js';
-import { requestedColors } from './director-colors.mjs?v=20261222i';
+import { requestedColors } from './director-colors.mjs?v=20261228a';
 
 export const RELEASE = '0.0.0-demo';
 export const LAYOUTS = SUPPORTED_LAYOUTS;
@@ -265,6 +265,11 @@ export function analyzeDirection(base, prompt, palettes, locks = [], { librarySe
     if (result.negative) recognizedExclusion = true;
     return result;
   };
+  // A request to keep the selection is already satisfied by a refinement.
+  // Remove only this clause so other exclusions still receive normal handling.
+  const motifSelection = String.raw`(?:motif selection|selected motifs|current motifs|existing motifs)`;
+  const preserveMotifs = new RegExp(String.raw`\b(?:(?:do not|don't|don’t) change (?:the )?${motifSelection}|(?:keep|leave) (?:the )?${motifSelection} unchanged|(?:preserve|retain|maintain) (?:the )?${motifSelection})\b`, 'gu');
+  text = text.replace(preserveMotifs, () => { recognized = true; return ' '; });
   // Recognize these qualitative layout exclusions without consuming unrelated
   // exclusions elsewhere in the brief.
   const stripeExclusion = /\b(?:no|not|without|avoid|exclude|omit|skip|remove)\s+(?:(?:any|the|too|many|busy|distracting|obvious|repeating|repetitive|regular|rigid|strong|heavy|dominant|visible|uniform|harsh)\s+){0,4}(?:stripes?|striped (?:bands?|rows?)|bands?|(?:rigid|regular|repetitive|repeating|uniform) rows?)\b(?:\s+(?:and|or)\s+(?:visual )?clutter\b)?/gi;
