@@ -22,6 +22,8 @@ For Claude Code, use `--agent claude-code`. For all projects use `--scope user`.
 
 Start a new session and ask the agent to use the Sekka Pattern Studio skill to make a pattern, export a tile and return a Remix link.
 
+In Studio, open **AI Art Director → External AI agents · copy online prompts** to copy a self-contained prompt for a transparent repeat tile or a custom 4K wallpaper and A4 print. Each prompt points the agent to the public skill and includes example online export commands.
+
 ## Quick start online
 
 An agent with browser tools can open [Pattern Studio](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/), compose manually or with **Generate from library**, apply the chosen result, then use **Download & share** to export SVG/PNG and copy the exact Remix link. No repository checkout, local model or account is required.

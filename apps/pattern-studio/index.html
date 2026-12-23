@@ -6,8 +6,8 @@
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#f6f3eb">
   <title>Pattern Studio · Sekka Zusetsu</title>
-  <link rel="stylesheet" href="./styles.css?v=20261223a">
-  <script type="module" src="./studio.mjs?v=20261223a"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261223b">
+  <script type="module" src="./studio.mjs?v=20261223b"></script>
 </head>
 <body>
   <header class="topbar">
@@ -147,6 +147,34 @@
               </div>
             </details>
           </div>
+          <details class="agent-options"><summary>External AI agents · copy online prompts</summary>
+            <p class="muted agent-prompt-intro">Send either prompt to your own agent. It can use the online exporter without cloning the repository.</p>
+            <div class="agent-prompt-grid">
+              <article class="agent-prompt">
+                <div class="agent-prompt-heading"><h3>Transparent repeat tile</h3><button class="button secondary" type="button" data-copy-agent-prompt="agent-prompt-tile" aria-label="Copy transparent repeat tile prompt">Copy prompt</button></div>
+                <pre class="agent-command-snippet">python compose-online.py --preset winter-lace-2027 winter-lace.png --mode tile --transparent-background</pre>
+                <p class="agent-copy-feedback" role="status"></p>
+                <details class="agent-prompt-details"><summary>View full agent prompt</summary><textarea id="agent-prompt-tile" aria-label="Full transparent repeat tile prompt" rows="6" readonly>Read the Sekka Pattern Studio skill at https://derandr.github.io/sekka-pattern-studio/public_assets/agent/SKILL.md. Download its online launcher without cloning the repository. Generate the Winter Lace 2027 preset as a transparent seamless PNG tile using:
+
+python compose-online.py --preset winter-lace-2027 winter-lace.png --mode tile --transparent-background
+
+Inspect the result, return the actual PNG and its exact editable Remix URL.</textarea></details>
+              </article>
+              <article class="agent-prompt">
+                <div class="agent-prompt-heading"><h3>Custom wallpaper &amp; print</h3><button class="button secondary" type="button" data-copy-agent-prompt="agent-prompt-print" aria-label="Copy custom wallpaper and print prompt">Copy prompt</button></div>
+                <pre class="agent-command-snippet">python compose-online.py --spec design.json deco.svg --size 4k
+python compose-online.py --receipt deco.svg.receipt.json deco-print.png --size a4</pre>
+                <p class="agent-copy-feedback" role="status"></p>
+                <details class="agent-prompt-details"><summary>View full agent prompt</summary><textarea id="agent-prompt-print" aria-label="Full custom wallpaper and print prompt" rows="6" readonly>Read the Sekka Pattern Studio skill at https://derandr.github.io/sekka-pattern-studio/public_assets/agent/SKILL.md. Use its online launcher to design a forest-green and antique-gold Art Deco pattern with four distinct clean geometric or ring motifs and one floral accent. Save a verified design.json and compare previews, then run:
+
+python compose-online.py --spec design.json deco.svg --size 4k
+python compose-online.py --receipt deco.svg.receipt.json deco-print.png --size a4
+
+Return the actual 4K SVG, 300 dpi A4 PNG and exact editable Remix URLs, preserving the same composition.</textarea></details>
+              </article>
+            </div>
+            <div class="agent-actions"><a class="text-action" href="https://github.com/DerAndr/sekka-pattern-studio#install-the-agent-skill" target="_blank" rel="noopener">Install skill ↗</a><a class="text-action" href="../../public_assets/agent/SKILL.md" download="sekka-pattern-studio-SKILL.md">Download agent skill (.md) ↓</a><a class="text-action" href="../../public_assets/agent/README.md" target="_blank" rel="noopener">Agent guide ↗</a></div>
+          </details>
           <div class="director-intent segment" role="group" aria-label="Art direction mode"><button type="button" data-director-intent="compose" aria-pressed="true">Create from library</button><button type="button" data-director-intent="refine" aria-pressed="false">Refine current</button></div>
           <form id="director-form"><label for="director-prompt" class="visually-hidden">Art direction prompt</label><textarea id="director-prompt" maxlength="400" rows="2" placeholder="e.g. Three fern-like crystals on indigo, large and airy"></textarea><button id="director-submit" class="button primary" type="submit">Generate from library</button></form>
           <div class="director-run-feedback"><p id="director-run-status" role="status"></p><span id="director-run-elapsed" aria-hidden="true"></span><button id="director-view-results" class="text-action" type="button" hidden>View results ↓</button></div>
@@ -163,9 +191,6 @@
           <div class="director-library-actions"><button id="director-find-motifs" class="button secondary" type="button" hidden>Find matching motifs</button><button id="director-browse-all" class="button quiet" type="button">Browse motif library</button></div>
           <div id="director-library" class="director-library" hidden></div>
           <p id="director-feedback" class="section-feedback"></p>
-          <details class="agent-options"><summary>External AI agents</summary>
-          <div class="agent-actions"><span>For external AI agents</span><a class="text-action" href="https://github.com/DerAndr/sekka-pattern-studio#install-the-agent-skill" target="_blank" rel="noopener">Install skill ↗</a><a class="text-action" href="../../public_assets/agent/SKILL.md" download="sekka-pattern-studio-SKILL.md">Download agent skill (.md) ↓</a><a class="text-action" href="../../public_assets/agent/README.md" target="_blank" rel="noopener">Agent guide ↗</a></div>
-          </details>
         </section>
         <section id="exploration-pane" class="exploration-panel" aria-label="Explore related patterns">
           <div class="tab-list" role="tablist" aria-label="Pattern exploration"><button id="preset-tab" type="button" role="tab" aria-selected="false" aria-controls="presets-panel" data-tab="presets" hidden>Presets</button><button id="safari-tab" type="button" role="tab" aria-selected="true" aria-controls="safari-panel" data-tab="safari">Safari</button><button id="family-tab" type="button" role="tab" aria-selected="false" aria-controls="family-panel" data-tab="family">Family</button><button id="history-tab" type="button" role="tab" aria-selected="false" aria-controls="history-panel" data-tab="history">History <span id="history-count">0</span></button></div>

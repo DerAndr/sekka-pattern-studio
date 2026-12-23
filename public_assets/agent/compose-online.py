@@ -36,7 +36,7 @@ RUNTIME = (
     "packages/pattern-composer/distribution.js", "packages/pattern-composer/templates-organic.js",
     "packages/pattern-composer/templates-structured.js",
 )
-PNG_RUNTIME = (RASTERIZER, "apps/pattern-studio/png-export.mjs")
+PNG_RUNTIME = (RASTERIZER, "public_assets/agent/raster-repeat.mjs", "apps/pattern-studio/png-export.mjs")
 RESVG_URL = "https://registry.npmjs.org/@resvg/resvg-wasm/-/resvg-wasm-2.6.2.tgz"
 RESVG_SHA256 = "ff51acbb5ee0074601b75c3bea9226a18d346752af787f6d2d3adcdd98493d71"
 LABEL_FONT_URL = "https://raw.githubusercontent.com/google/fonts/1b22086d13bdbbf5ec63d01a39a49246e4ac355f/ofl/atkinsonhyperlegible/AtkinsonHyperlegible-Regular.ttf"
@@ -280,7 +280,13 @@ def run(args):
             result_path = root / "result.json"
             result_path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
             artifact = root / "pattern.png"
-            raster = node_json(root / RASTERIZER, svg_path, result_path, artifact)
+            try:
+                raster = node_json(root / RASTERIZER, svg_path, result_path, artifact)
+            except ValueError as error:
+                if args.sheet or "SVG raster rendering failed:" not in str(error):
+                    raise
+                print("Retrying with clipped visible vector placements...", file=sys.stderr)
+                raster = node_json(root / RASTERIZER, svg_path, result_path, artifact, "--expand-repeat")
             result.update(raster)
         elif args.sheet:
             result.update(result["sheet"]["canvas"])

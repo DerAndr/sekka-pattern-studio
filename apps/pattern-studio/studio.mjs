@@ -1709,6 +1709,19 @@ function addListeners() {
     $('director-prompt').value = button.dataset.directorPrompt;
     $('director-form').requestSubmit();
   });
+  for (const button of document.querySelectorAll('[data-copy-agent-prompt]')) button.addEventListener('click', async () => {
+    const prompt = $(button.dataset.copyAgentPrompt);
+    const feedback = button.closest('.agent-prompt').querySelector('.agent-copy-feedback');
+    try {
+      await navigator.clipboard.writeText(prompt.value);
+      feedback.textContent = 'Copied. Paste this prompt into your agent.';
+    } catch {
+      prompt.closest('details').open = true;
+      prompt.focus();
+      prompt.select();
+      feedback.textContent = 'Prompt selected. Copy it using your browser or keyboard.';
+    }
+  });
   $('director-enable').addEventListener('click', toggleLocalAi);
   $('director-model')?.addEventListener('change', changeLocalModel);
   $('planner-files').addEventListener('change', () => {
