@@ -1,4 +1,4 @@
-import { COMPOSER_VERSION, SUPPORTED_DISTRIBUTIONS, SUPPORTED_TEMPLATES, SUPPORTED_LAYOUTS, composePatternSvg } from '../../packages/pattern-composer/index.js';
+import { COMPOSER_VERSION, SUPPORTED_DISTRIBUTIONS, SUPPORTED_TEMPLATES, SUPPORTED_LAYOUTS, composePatternSvg } from '../../packages/pattern-composer/index.js?v=20261222k';
 import { validateIndex, collectionAttribution, checkCollectionReceipt, VerifiedAssetCache, artworkForStyle, motifForReference, referenceForStyle, artworkStyle } from './collection.mjs';
 import { createReceipt, paletteColors, propose, safari, family, analyzeDirection, directionVariations, describeDirectionCandidate, matchesRenderedSizeIntent, changedFields, encodeRemix, decodeRemix } from './creative.mjs?v=20261222i';
 import { availablePresets, presetReceipt } from './presets.mjs';
@@ -8,7 +8,7 @@ import { EditQueue, rangeTransactions, readDraft, writeDraft, requestedDesign, c
 import { MORPHOLOGY_FACETS, motifFacets, facetForPrompt } from './motif-morphology.mjs?v=20261222g';
 import { libraryDirections, renderedMotifSizes, readableComposition, sizeRepair, densityEdit, libraryCandidateSummary } from './library-direction.mjs?v=20261222i';
 import { artworkContrastWarning } from './director-colors.mjs?v=20261222i';
-import { rasterizePatternPng } from './png-export.mjs?v=20261222j';
+import { rasterizePatternPng } from './png-export.mjs?v=20261222k';
 
 const CROP = new URL('../../public_assets/crops/crops_110/', import.meta.url);
 const LEGACY_STEMS = ['110_r3_c1', '110_r3_c2'];
@@ -228,10 +228,10 @@ async function prepare(receipt) {
   return { receipt: valid, loaded };
 }
 
-function compose(receipt, selectedMode = 'surface', loaded = null) {
+function compose(receipt, selectedMode = 'surface', loaded = null, { transparentBackground = false } = {}) {
   const selected = loaded || receipt.motifs.map(ref => assets.find(a => refKey(a) === refKey(ref)) || resolved.get(refKey(ref)));
   if (selected.some(a => !a)) throw new Error('Artwork is not loaded.');
-  return composePatternSvg(receipt, selected, { mode: selectedMode });
+  return composePatternSvg(receipt, selected, { mode: selectedMode, transparentBackground });
 }
 
 function revokeImage(image) {
@@ -1352,16 +1352,17 @@ function download(filename, content, mimeType) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function exportSvg(selectedMode) {
+function exportSvg(selectedMode, transparentBackground) {
   try {
-    const result = compose(validated(current), selectedMode);
+    const result = compose(validated(current), selectedMode, null, { transparentBackground });
     const style = artworkStyle(current.motifs, byId);
-    download(`sekka-${current.seed}${style === 'historical' ? '' : '-' + style}-${selectedMode}.svg`, result.svg, 'image/svg+xml');
-    status(`${selectedMode === 'tile' ? 'Repeat tile' : 'Surface'} SVG downloaded.`, false, 'export-pane');
+    download(`sekka-${current.seed}${style === 'historical' ? '' : '-' + style}-${selectedMode}${transparentBackground ? '-transparent' : ''}.svg`, result.svg, 'image/svg+xml');
+    status(`${selectedMode === 'tile' ? 'Repeat tile' : 'Surface'} SVG downloaded${transparentBackground ? ' with transparent background' : ''}.`, false, 'export-pane');
   } catch (error) { status(error.message, true, 'export-pane'); }
 }
 
 async function exportPng(selectedMode) {
+  const transparentBackground = $('export-transparent').checked;
   const buttons = [$('export-tile-png'), $('export-surface-png')];
   const selected = $(`export-${selectedMode}-png`);
   const label = selected.textContent;
@@ -1372,11 +1373,11 @@ async function exportPng(selectedMode) {
   try {
     await enqueueEdit(async () => {
       const receipt = validated(current);
-      const result = compose(receipt, selectedMode);
-      const { blob, width, height } = await rasterizePatternPng(result, receipt);
+      const result = compose(receipt, selectedMode, null, { transparentBackground });
+      const { blob, width, height } = await rasterizePatternPng(result, receipt, { transparentBackground });
       const style = artworkStyle(receipt.motifs, byId);
-      download(`sekka-${receipt.seed}${style === 'historical' ? '' : '-' + style}-${selectedMode}.png`, blob, 'image/png');
-      status(`${selectedMode === 'tile' ? 'Repeat tile' : 'Surface'} PNG downloaded (${width} × ${height} px).`, false, 'export-pane');
+      download(`sekka-${receipt.seed}${style === 'historical' ? '' : '-' + style}-${selectedMode}${transparentBackground ? '-transparent' : ''}.png`, blob, 'image/png');
+      status(`${selectedMode === 'tile' ? 'Repeat tile' : 'Surface'} PNG downloaded${transparentBackground ? ' with transparent background' : ''} (${width} × ${height} px).`, false, 'export-pane');
     }, 'export-pane');
   } finally {
     for (const button of buttons) button.disabled = false;
@@ -1611,8 +1612,10 @@ function addListeners() {
   updateDirectorControls();
   $('save-history').addEventListener('click', () => enqueueEdit(() => saveHistory('export-pane'), 'export-pane'));
   $('save-history-secondary').addEventListener('click', () => enqueueEdit(() => saveHistory('exploration-pane'), 'exploration-pane'));
-  $('export-tile').addEventListener('click', () => enqueueEdit(() => exportSvg('tile'), 'export-pane'));
-  $('export-surface').addEventListener('click', () => enqueueEdit(() => exportSvg('surface'), 'export-pane'));
+  for (const mode of ['tile', 'surface']) $('export-' + mode).addEventListener('click', () => {
+    const transparentBackground = $('export-transparent').checked;
+    enqueueEdit(() => exportSvg(mode, transparentBackground), 'export-pane');
+  });
   $('export-tile-png').addEventListener('click', () => exportPng('tile'));
   $('export-surface-png').addEventListener('click', () => exportPng('surface'));
   $('export-recipe').addEventListener('click', () => enqueueEdit(() => {

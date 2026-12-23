@@ -31,7 +31,7 @@ function textChunk(keyword, value) {
   return chunk;
 }
 
-export async function withPngMetadata(png, receipt) {
+export async function withPngMetadata(png, receipt, { transparentBackground = false } = {}) {
   const header = new Uint8Array(await png.slice(0, 33).arrayBuffer());
   if (header.length !== 33 || !PNG_SIGNATURE.every((byte, i) => header[i] === byte) ||
       new DataView(header.buffer).getUint32(8) !== 13 || String.fromCharCode(...header.subarray(12, 16)) !== 'IHDR') {
@@ -39,12 +39,14 @@ export async function withPngMetadata(png, receipt) {
   }
   const description = [receipt.attribution.required_credit, receipt.attribution.source_url].join('\n');
   return new Blob([
-    png.slice(0, 33), textChunk('Description', description), textChunk('Sekka Recipe', JSON.stringify(receipt)), png.slice(33),
+    png.slice(0, 33), textChunk('Description', description), textChunk('Sekka Recipe', JSON.stringify(receipt)),
+    ...(transparentBackground ? [textChunk('Sekka Export', JSON.stringify({ transparent_background: true }))] : []),
+    png.slice(33),
   ], { type: 'image/png' });
 }
 
 /** Rasterize the verified, self-contained SVG locally, with the original repeat period. */
-export async function rasterizePatternPng(result, receipt) {
+export async function rasterizePatternPng(result, receipt, { transparentBackground = false } = {}) {
   const { width, height } = pngDimensions(result.width, result.height);
   const root = new DOMParser().parseFromString(result.svg, 'image/svg+xml').documentElement;
   if (root.localName !== 'svg') throw new Error('The pattern SVG could not be decoded.');
@@ -69,7 +71,7 @@ export async function rasterizePatternPng(result, receipt) {
     context.drawImage(image, 0, 0, width, height);
     const png = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!png) throw new Error('PNG encoding failed. Try a smaller image or download SVG.');
-    return { blob: await withPngMetadata(png, receipt), width, height };
+    return { blob: await withPngMetadata(png, receipt, { transparentBackground }), width, height };
   } finally {
     URL.revokeObjectURL(url);
     canvas.width = canvas.height = 1;

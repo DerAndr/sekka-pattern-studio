@@ -1204,6 +1204,8 @@ dialog>label {
 #director-find-motifs { margin:5px 0; white-space:normal; }
 .agent-options .agent-actions { border-top:0; margin-top:0; padding-top:0; }
 .download-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.export-background { width:fit-content; margin-bottom:9px; }
+.export-background small { display:block; font-size:12px; font-weight:400; }
 .download-options > div { background:#fffdf8; border:1px solid var(--line); border-radius:6px; padding:13px; }
 .download-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
 .share-options { display:flex; flex-wrap:wrap; gap:8px; border-top:1px solid var(--line); margin-top:14px; padding-top:14px; }

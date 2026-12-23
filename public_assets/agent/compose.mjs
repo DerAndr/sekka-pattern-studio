@@ -14,9 +14,9 @@ const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
 
 const USAGE = `Usage (from an approved public repository checkout):
   node public_assets/agent/compose.mjs --list-presets
-  node public_assets/agent/compose.mjs --preset <preset-id> [output.svg] [--mode tile|surface]
-  node public_assets/agent/compose.mjs --spec <design.json> [output.svg] [--mode tile|surface]
-  node public_assets/agent/compose.mjs <receipt.json> [output.svg] [--mode tile|surface]
+  node public_assets/agent/compose.mjs --preset <preset-id> [output.svg] [--mode tile|surface] [--transparent-background]
+  node public_assets/agent/compose.mjs --spec <design.json> [output.svg] [--mode tile|surface] [--transparent-background]
+  node public_assets/agent/compose.mjs <receipt.json> [output.svg] [--mode tile|surface] [--transparent-background]
 
 The default export mode is tile. Every compose command returns JSON with the verified receipt and Remix URL. If output.svg is supplied, the SVG and its exact output.svg.receipt.json sidecar are written. Python 3 is required for SVG parsing (set PYTHON to its executable if necessary).`;
 
@@ -30,13 +30,16 @@ function parseArgs(argv) {
     if (!['tile', 'surface'].includes(mode)) throw new Error('Export mode must be tile or surface.');
     args.splice(modeIndex, 2);
   }
+  const transparentIndex = args.indexOf('--transparent-background');
+  const transparentBackground = transparentIndex >= 0;
+  if (transparentBackground) args.splice(transparentIndex, 1);
   let kind = 'receipt';
   if (['--spec', '--preset'].includes(args[0])) kind = args.shift().slice(2);
   const [input, output] = args;
   if (!input || input.startsWith('--') || args.length > 2 || (output && !output.toLowerCase().endsWith('.svg'))) {
     throw new Error('Invalid arguments. Supply a preset ID or a JSON path, optionally followed by output.svg.');
   }
-  return { kind, input, output, mode };
+  return { kind, input, output, mode, transparentBackground };
 }
 
 function requireObject(value, fields, label) {
@@ -138,8 +141,8 @@ function main(argv) {
   const verified = checkCollectionReceipt(receipt, byId, index.version, null, index.compatibleReleases);
   const assets = readArtwork(verified, byId);
   // Preview and export share the same periodic cell. Ensure that both sizes are viable.
-  const tile = composePatternSvg(verified, assets, { mode: 'tile' });
-  const surface = composePatternSvg(verified, assets, { mode: 'surface' });
+  const tile = composePatternSvg(verified, assets, { mode: 'tile', transparentBackground: args.transparentBackground });
+  const surface = composePatternSvg(verified, assets, { mode: 'surface', transparentBackground: args.transparentBackground });
   const result = args.mode === 'tile' ? tile : surface;
   const remixUrl = STUDIO_URL + '#recipe=' + encodeRemix(verified);
   let output;
@@ -152,7 +155,7 @@ function main(argv) {
     writeFileSync(receiptPath, JSON.stringify(verified, null, 2) + '\n', 'utf8');
   }
   console.log(JSON.stringify({ receipt: verified, remix_url: remixUrl, mode: args.mode, width: result.width, height: result.height,
-    placement_count: result.placementCount, artwork_verified: true, ...(output ? { output, receipt_path: receiptPath } : {}) }, null, 2));
+    placement_count: result.placementCount, artwork_verified: true, ...(args.transparentBackground ? { transparent_background: true } : {}), ...(output ? { output, receipt_path: receiptPath } : {}) }, null, 2));
 }
 
 try {

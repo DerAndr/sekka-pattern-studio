@@ -34,6 +34,8 @@ node public_assets/agent/compose.mjs --preset hero-and-sparks pattern.svg
 
 Record the revision from Git for reproducibility. Use Node.js 20+ and Python 3. No package installation is needed. The command above writes a seamless tile, `pattern.svg.receipt.json` with complete provenance, and prints an editable Remix URL. Add `--mode surface` for a finite canvas. Supply `--spec design.json` to select motifs and composition, or pass an existing receipt's JSON path to replay it.
 
+Add `--transparent-background` to export SVG artwork with alpha-transparent negative space. In Pattern Studio, enable **Transparent background** in Download & share to export a transparent SVG or PNG for either mode. The editable receipt retains the original palette.
+
 Read [SKILL.md](./SKILL.md) for the design spec format, pattern controls, public data URLs and source-attribution requirements. The composer uses the same validated recipes as the browser and verifies selected artwork SHA-256 digests. See [source notices](https://derandr.github.io/sekka-pattern-studio/NOTICE.md) for reuse conditions.
 
 ## Explore and compose

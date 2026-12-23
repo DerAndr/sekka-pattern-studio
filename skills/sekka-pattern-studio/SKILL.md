@@ -87,6 +87,14 @@ Open [Snowfall](https://derandr.github.io/sekka-pattern-studio/apps/snowfall/) f
 
 Give the user the returned `remix_url`. Studio validates the receipt, renders a preview and lets the user apply it and export the same design. The browser's Download & share panel offers SVG and PNG for both repeat tiles and full surfaces. PNGs preserve the recipe and source credits in their metadata and use the selected canvas size for surface exports. A Remix URL embeds UTF-8 JSON encoded as unpadded base64url in the `#recipe=` fragment. Use the CLI or `encodeRemix` from `apps/pattern-studio/creative.mjs` to build it and keep the exact verified receipt alongside the export. For continuous repeat downloads use `--mode tile`; for a finite canvas use `--mode surface`.
 
+For overlays and design software, enable **Transparent background** in Download & share before downloading an SVG or PNG. This applies to both tile and surface downloads and preserves all motif colors, sizes and placements. The SVG CLI supports the same export option:
+
+```sh
+node public_assets/agent/compose.mjs --preset midnight-aqua-2027 overlay.svg --mode tile --transparent-background
+```
+
+Use the same flag with `--spec` or a saved receipt. Transparency is an export setting. The receipt and Remix link retain the editable background color, and transparent PNG metadata records the export setting. For a transparent PNG, open the exact Remix link in the browser and enable the option before exporting.
+
 ## Guardrails
 
 - Preserve the original motif identity, its verified artwork SHA-256 and exact `collection_release`.
