@@ -6,6 +6,7 @@ import { COMPOSER_VERSION, composePatternSvg } from '../../packages/pattern-comp
 import { artworkForStyle, checkCollectionReceipt, collectionAttribution, motifForReference, validateIndex } from '../../apps/pattern-studio/collection.mjs';
 import { createReceipt, encodeRemix } from '../../apps/pattern-studio/creative.mjs';
 import { availablePresets, presetReceipt } from '../../apps/pattern-studio/presets.mjs';
+import { getSurfaceSize, surfaceReceipt, printSvg, motifSheetMetadata, composeMotifSheet, SURFACE_SIZES } from '../../apps/pattern-studio/export-options.mjs';
 
 const STUDIO_URL = 'https://derandr.github.io/sekka-pattern-studio/';
 const INDEX = new URL('../../data/processed/revival_collection/local-bundle/studio-index.json', import.meta.url);
@@ -14,11 +15,12 @@ const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
 
 const USAGE = `Usage (from an approved public repository checkout):
   node public_assets/agent/compose.mjs --list-presets
-  node public_assets/agent/compose.mjs --preset <preset-id> [output.svg] [--mode tile|surface] [--transparent-background]
-  node public_assets/agent/compose.mjs --spec <design.json> [output.svg] [--mode tile|surface] [--transparent-background]
-  node public_assets/agent/compose.mjs <receipt.json> [output.svg] [--mode tile|surface] [--transparent-background]
+  node public_assets/agent/compose.mjs --preset <preset-id> [output.svg] [--mode tile|surface] [--transparent-background] [--size <size-id>]
+  node public_assets/agent/compose.mjs --spec <design.json> [output.svg] [--mode tile|surface] [--transparent-background] [--size <size-id>]
+  node public_assets/agent/compose.mjs <receipt.json> [output.svg] [--mode tile|surface] [--transparent-background] [--size <size-id>]
+  node public_assets/agent/compose.mjs --preset <preset-id> [output.svg] --sheet selected|collection [--no-labels] [--transparent-background]
 
-The default export mode is tile. Every compose command returns JSON with the verified receipt and Remix URL. If output.svg is supplied, the SVG and its exact output.svg.receipt.json sidecar are written. Python 3 is required for SVG parsing (set PYTHON to its executable if necessary).`;
+Size IDs: ${SURFACE_SIZES.flatMap(group => group.sizes.map(size => size.id)).join(', ')}. Sizes select surface export. Motif sheets write a .sheet.json sidecar. Pattern exports return the verified receipt and Remix URL; supplying output.svg writes the SVG and .receipt.json sidecar. The default export mode is tile. Python 3 is required for SVG parsing (set PYTHON to its executable if necessary).`;
 
 function parseArgs(argv) {
   const args = [...argv];
@@ -33,13 +35,34 @@ function parseArgs(argv) {
   const transparentIndex = args.indexOf('--transparent-background');
   const transparentBackground = transparentIndex >= 0;
   if (transparentBackground) args.splice(transparentIndex, 1);
+  const sizeIndex = args.indexOf('--size');
+  let size = null;
+  if (sizeIndex >= 0) {
+    size = getSurfaceSize(args[sizeIndex + 1]);
+    if (!size || modeIndex >= 0 && mode !== 'surface') throw new Error('Choose a supported surface size.');
+    mode = 'surface';
+    args.splice(sizeIndex, 2);
+  }
+  const sheetIndex = args.indexOf('--sheet');
+  let sheet = null;
+  if (sheetIndex >= 0) {
+    sheet = args[sheetIndex + 1];
+    if (!['selected', 'collection'].includes(sheet) || size || modeIndex >= 0) throw new Error('Choose a sheet scope without a pattern size or mode.');
+    args.splice(sheetIndex, 2);
+  }
+  const labelsIndex = args.indexOf('--no-labels');
+  const labels = labelsIndex < 0;
+  if (!labels) {
+    if (!sheet) throw new Error('--no-labels requires --sheet.');
+    args.splice(labelsIndex, 1);
+  }
   let kind = 'receipt';
   if (['--spec', '--preset'].includes(args[0])) kind = args.shift().slice(2);
   const [input, output] = args;
   if (!input || input.startsWith('--') || args.length > 2 || (output && !output.toLowerCase().endsWith('.svg'))) {
     throw new Error('Invalid arguments. Supply a preset ID or a JSON path, optionally followed by output.svg.');
   }
-  return { kind, input, output, mode, transparentBackground };
+  return { kind, input, output, mode, transparentBackground, size, sheet, labels };
 }
 
 function requireObject(value, fields, label) {
@@ -138,7 +161,21 @@ function main(argv) {
   } else {
     receipt = readJson(args.input);
   }
-  const verified = checkCollectionReceipt(receipt, byId, index.version, null, index.compatibleReleases);
+  const verified = surfaceReceipt(checkCollectionReceipt(receipt, byId, index.version, null, index.compatibleReleases), args.size);
+  if (args.sheet) {
+    const sheet = motifSheetMetadata(verified, byId, args.sheet, args.labels, args.transparentBackground, { collectionRelease: index.version });
+    const result = composeMotifSheet(sheet, readArtwork(sheet, byId));
+    let output, sheetPath;
+    if (args.output) {
+      output = resolve(args.output);
+      sheetPath = output + '.sheet.json';
+      if (args.kind !== 'preset' && [output, sheetPath].includes(resolve(args.input))) throw new Error('Choose an output path different from the input JSON.');
+      writeFileSync(output, result.svg, 'utf8');
+      writeFileSync(sheetPath, JSON.stringify(result.metadata, null, 2) + '\n', 'utf8');
+    }
+    console.log(JSON.stringify({ sheet: result.metadata, artwork_verified: true, ...(output ? { output, sheet_path: sheetPath } : {}) }, null, 2));
+    return;
+  }
   const assets = readArtwork(verified, byId);
   // Preview and export share the same periodic cell. Ensure that both sizes are viable.
   const tile = composePatternSvg(verified, assets, { mode: 'tile', transparentBackground: args.transparentBackground });
@@ -151,11 +188,12 @@ function main(argv) {
     output = resolve(args.output);
     receiptPath = output + '.receipt.json';
     if (args.kind !== 'preset' && [output, receiptPath].includes(resolve(args.input))) throw new Error('Choose an output path different from the input JSON.');
-    writeFileSync(output, result.svg, 'utf8');
+    writeFileSync(output, printSvg(result, args.size), 'utf8');
     writeFileSync(receiptPath, JSON.stringify(verified, null, 2) + '\n', 'utf8');
   }
   console.log(JSON.stringify({ receipt: verified, remix_url: remixUrl, mode: args.mode, width: result.width, height: result.height,
-    placement_count: result.placementCount, artwork_verified: true, ...(args.transparentBackground ? { transparent_background: true } : {}), ...(output ? { output, receipt_path: receiptPath } : {}) }, null, 2));
+    placement_count: result.placementCount, artwork_verified: true, ...(args.size ? { size_id: args.size.id, ...(args.size.dpi ? { print_dpi: args.size.dpi, physical_size: args.size.physical } : {}) } : {}),
+    ...(args.transparentBackground ? { transparent_background: true } : {}), ...(output ? { output, receipt_path: receiptPath } : {}) }, null, 2));
 }
 
 try {

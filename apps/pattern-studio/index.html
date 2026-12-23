@@ -6,8 +6,8 @@
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#f6f3eb">
   <title>Pattern Studio · Sekka Zusetsu</title>
-  <link rel="stylesheet" href="./styles.css?v=20261222k">
-  <script type="module" src="./studio.mjs?v=20261222k"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261223a">
+  <script type="module" src="./studio.mjs?v=20261223a"></script>
 </head>
 <body>
   <header class="topbar">
@@ -193,7 +193,8 @@
           <label class="check-option export-background" for="export-transparent"><input id="export-transparent" type="checkbox"><span>Transparent background <small class="muted">For SVG and PNG downloads</small></span></label>
           <div class="download-options">
             <div><h3>Seamless repeat tile</h3><p class="muted">A tile that can repeat across any surface.</p><div class="download-actions"><button id="export-tile" class="button secondary" type="button">Download tile SVG</button><button id="export-tile-png" class="button secondary" type="button">Download tile PNG</button></div></div>
-            <div><h3>Full pattern surface</h3><p class="muted">A complete image at your chosen canvas size.</p><div class="download-actions"><button id="export-surface" class="button secondary" type="button">Download surface SVG</button><button id="export-surface-png" class="button primary" type="button">Download surface PNG</button></div></div>
+            <div><h3>Full pattern surface</h3><p class="muted">A complete image at your chosen export size.</p><label class="export-field" for="export-size">Output size<select id="export-size"><option value="current">Current canvas</option></select></label><p id="export-size-note" class="muted"></p><div class="download-actions"><button id="export-surface" class="button secondary" type="button">Download surface SVG</button><button id="export-surface-png" class="button primary" type="button">Download surface PNG</button></div></div>
+            <div class="motif-sheet-options"><h3>Snow crystal motif sheet</h3><p class="muted">One copy of each unique motif, in an evenly spaced grid. Uses your current ink color and background setting.</p><div class="sheet-fields"><label class="export-field" for="sheet-scope">Motifs<select id="sheet-scope"><option value="selected">Current selection</option><option value="collection">Entire collection</option></select></label><label class="check-option" for="sheet-labels"><input id="sheet-labels" type="checkbox" checked>Include motif IDs</label></div><div class="download-actions"><button id="export-sheet-svg" class="button secondary" type="button">Download motif sheet SVG</button><button id="export-sheet-png" class="button secondary" type="button">Download motif sheet PNG</button></div></div>
           </div>
           <div class="share-options"><button id="export-recipe" class="button secondary" type="button" disabled>Recipe JSON</button><button id="remix-open" class="button secondary" type="button">Share or remix</button><button id="save-history" class="button secondary" type="button" disabled>Save to history</button></div>
           <p id="export-feedback" class="section-feedback"></p>

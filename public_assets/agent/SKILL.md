@@ -95,6 +95,17 @@ node public_assets/agent/compose.mjs --preset midnight-aqua-2027 overlay.svg --m
 
 Use the same flag with `--spec` or a saved receipt. Transparency is an export setting. The receipt and Remix link retain the editable background color, and transparent PNG metadata records the export setting. For a transparent PNG, open the exact Remix link in the browser and enable the option before exporting.
 
+For wallpapers or print, choose **Output size** in Full pattern surface. Desktop sizes include Full HD, QHD, 4K, ultrawide and 16:10; mobile/social sizes include portrait and square. Print presets include A5, A4 portrait/landscape, A3, US Letter and 4 × 6 in. PNG print exports contain 300 dpi density metadata; print SVGs have physical dimensions. The repeat tile keeps its original period. CLI examples:
+
+```sh
+node public_assets/agent/compose.mjs --preset winter-lace-2027 wallpaper.svg --size 4k
+node public_assets/agent/compose.mjs --preset midnight-aqua-2027 print.svg --size a4 --transparent-background
+node public_assets/agent/compose.mjs --preset winter-lace-2027 motifs.svg --sheet selected --no-labels --transparent-background
+node public_assets/agent/compose.mjs --preset winter-lace-2027 library.svg --sheet collection
+```
+
+**Snow crystal motif sheet** exports one copy of each unique motif in the current selection or the full verified collection, with optional motif IDs, current ink color and background. Sheet SVG/PNG downloads carry the exact artwork references and source credits in metadata; CLI SVG sheets also write a `.sheet.json` sidecar. Whole-collection sheets use the clean line style when the current pattern is clean and historical ink otherwise. The selected sheet preserves each exact artwork digest. For PNG sheet export use the browser.
+
 ## Guardrails
 
 - Preserve the original motif identity, its verified artwork SHA-256 and exact `collection_release`.

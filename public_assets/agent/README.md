@@ -36,6 +36,8 @@ Record the revision from Git for reproducibility. Use Node.js 20+ and Python 3. 
 
 Add `--transparent-background` to export SVG artwork with alpha-transparent negative space. In Pattern Studio, enable **Transparent background** in Download & share to export a transparent SVG or PNG for either mode. The editable receipt retains the original palette.
 
+Choose `--size 4k` for a 3840 × 2160 surface or `--size a4` for a physical-size print SVG. Use `--sheet selected` or `--sheet collection` to export a unique-motif SVG sheet with a provenance sidecar. Add `--no-labels` for an artwork-only sheet. The browser also offers wallpaper and 300 dpi print PNGs and motif sheets in PNG.
+
 Read [SKILL.md](./SKILL.md) for the design spec format, pattern controls, public data URLs and source-attribution requirements. The composer uses the same validated recipes as the browser and verifies selected artwork SHA-256 digests. See [source notices](https://derandr.github.io/sekka-pattern-studio/NOTICE.md) for reuse conditions.
 
 ## Explore and compose

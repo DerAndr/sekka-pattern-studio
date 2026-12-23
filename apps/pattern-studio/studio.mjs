@@ -8,7 +8,8 @@ import { EditQueue, rangeTransactions, readDraft, writeDraft, requestedDesign, c
 import { MORPHOLOGY_FACETS, motifFacets, facetForPrompt } from './motif-morphology.mjs?v=20261222g';
 import { libraryDirections, renderedMotifSizes, readableComposition, sizeRepair, densityEdit, libraryCandidateSummary } from './library-direction.mjs?v=20261222i';
 import { artworkContrastWarning } from './director-colors.mjs?v=20261222i';
-import { rasterizePatternPng } from './png-export.mjs?v=20261222k';
+import { rasterizePatternPng } from './png-export.mjs?v=20261223a';
+import { SURFACE_SIZES, getSurfaceSize, surfaceReceipt, printSvg, motifSheetMetadata, composeMotifSheet } from './export-options.mjs?v=20261223a';
 
 const CROP = new URL('../../public_assets/crops/crops_110/', import.meta.url);
 const LEGACY_STEMS = ['110_r3_c1', '110_r3_c2'];
@@ -113,10 +114,10 @@ function consumeRequest() {
   window.history.replaceState(null, '', url.pathname + url.search + url.hash);
 }
 
-async function fetchLocal(url) {
+async function fetchLocal(url, timeout = 10000) {
   // A local static server can briefly reset an idle connection. Retry only
   // a network failure; sizes, digests and HTTP status still validate normally.
-  const request = () => fetch(url, typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(10000) } : {});
+  const request = () => fetch(url, typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(timeout) } : {});
   try { return await request(); }
   catch {
     await new Promise(resolve => setTimeout(resolve, 150));
@@ -141,6 +142,11 @@ async function readVerifiedMotif(tile) {
   let bytes;
   try { bytes = await read(); }
   catch { bytes = await read(); }
+  return verifyMotifBytes(tile, bytes);
+}
+
+async function verifyMotifBytes(tile, bytes) {
+  const descriptor = tile.assets.svg;
   if (bytes.byteLength !== descriptor.bytes) throw new Error('Artwork size mismatch.');
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
   const artifact_sha256 = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
@@ -468,6 +474,7 @@ function refreshControls() {
   $('seed').value = current.seed;
   $('width').value = current.canvas.width;
   $('height').value = current.canvas.height;
+  refreshExportOptions();
   $('undo').disabled = $('mobile-undo').disabled = $('desktop-undo').disabled = undoStack.length === 0;
   refreshPresetSelection();
 }
@@ -1352,18 +1359,50 @@ function download(filename, content, mimeType) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function exportSvg(selectedMode, transparentBackground) {
+function refreshExportOptions() {
+  if (!current) return;
+  const size = getSurfaceSize($('export-size').value);
+  const { width, height } = size || current.canvas;
+  $('export-size-note').textContent = `${width} × ${height} px${size?.dpi ? ' · 300 dpi PNG · physical-size SVG' : ''}`;
+  $('sheet-scope').options[0].textContent = `Current selection (${current.motifs.length})`;
+  $('sheet-scope').options[1].textContent = `Entire collection (${assetDetails.length})`;
+}
+
+function populateExportSizes() {
+  for (const group of SURFACE_SIZES) {
+    const options = document.createElement('optgroup');
+    options.label = group.label;
+    for (const size of group.sizes) {
+      const option = new Option(`${size.label} · ${size.width} × ${size.height}`, size.id);
+      options.append(option);
+    }
+    $('export-size').append(options);
+  }
+}
+
+function exportSettings(selectedMode) {
+  return { transparentBackground: $('export-transparent').checked, size: selectedMode === 'surface' ? getSurfaceSize($('export-size').value) : null };
+}
+
+function exportStem(receipt, selectedMode, { transparentBackground, size }) {
+  const style = artworkStyle(receipt.motifs, byId);
+  return `sekka-${receipt.seed}${style === 'historical' ? '' : '-' + style}-${selectedMode}${size ? '-' + size.id : ''}${transparentBackground ? '-transparent' : ''}`;
+}
+
+function exportSvg(selectedMode, settings) {
   try {
-    const result = compose(validated(current), selectedMode, null, { transparentBackground });
-    const style = artworkStyle(current.motifs, byId);
-    download(`sekka-${current.seed}${style === 'historical' ? '' : '-' + style}-${selectedMode}${transparentBackground ? '-transparent' : ''}.svg`, result.svg, 'image/svg+xml');
-    status(`${selectedMode === 'tile' ? 'Repeat tile' : 'Surface'} SVG downloaded${transparentBackground ? ' with transparent background' : ''}.`, false, 'export-pane');
+    const { transparentBackground, size } = settings;
+    const receipt = surfaceReceipt(validated(current), size);
+    const result = compose(receipt, selectedMode, null, { transparentBackground });
+    download(`${exportStem(receipt, selectedMode, settings)}.svg`, printSvg(result, size), 'image/svg+xml');
+    status(`${selectedMode === 'tile' ? 'Repeat tile' : 'Surface'} SVG downloaded${transparentBackground ? ' with transparent background' : ''}${size ? ' · ' + size.label : ''}.`, false, 'export-pane');
   } catch (error) { status(error.message, true, 'export-pane'); }
 }
 
 async function exportPng(selectedMode) {
-  const transparentBackground = $('export-transparent').checked;
-  const buttons = [$('export-tile-png'), $('export-surface-png')];
+  const settings = exportSettings(selectedMode);
+  const { transparentBackground, size } = settings;
+  const buttons = [$('export-tile-png'), $('export-surface-png'), $('export-sheet-svg'), $('export-sheet-png')];
   const selected = $(`export-${selectedMode}-png`);
   const label = selected.textContent;
   for (const button of buttons) button.disabled = true;
@@ -1372,11 +1411,10 @@ async function exportPng(selectedMode) {
   status('Rendering PNG locally…', false, 'export-pane');
   try {
     await enqueueEdit(async () => {
-      const receipt = validated(current);
+      const receipt = surfaceReceipt(validated(current), size);
       const result = compose(receipt, selectedMode, null, { transparentBackground });
-      const { blob, width, height } = await rasterizePatternPng(result, receipt, { transparentBackground });
-      const style = artworkStyle(receipt.motifs, byId);
-      download(`sekka-${receipt.seed}${style === 'historical' ? '' : '-' + style}-${selectedMode}${transparentBackground ? '-transparent' : ''}.png`, blob, 'image/png');
+      const { blob, width, height } = await rasterizePatternPng(result, receipt, { transparentBackground, dpi: size?.dpi });
+      download(`${exportStem(receipt, selectedMode, settings)}.png`, blob, 'image/png');
       status(`${selectedMode === 'tile' ? 'Repeat tile' : 'Surface'} PNG downloaded${transparentBackground ? ' with transparent background' : ''} (${width} × ${height} px).`, false, 'export-pane');
     }, 'export-pane');
   } finally {
@@ -1384,6 +1422,72 @@ async function exportPng(selectedMode) {
     selected.textContent = label;
     selected.removeAttribute('aria-busy');
   }
+}
+
+async function exportMotifSheet(format) {
+  const scope = $('sheet-scope').value;
+  const labels = $('sheet-labels').checked;
+  const transparent = $('export-transparent').checked;
+  const buttons = [$('export-tile-png'), $('export-surface-png'), $('export-sheet-svg'), $('export-sheet-png')];
+  const button = $(`export-sheet-${format}`), label = button.textContent;
+  buttons.forEach(control => { control.disabled = true; });
+  button.textContent = 'Preparing sheet…';
+  button.setAttribute('aria-busy', 'true');
+  status('Preparing motif sheet…', false, 'export-pane');
+  try {
+    const receipt = await enqueueEdit(() => validated(current), 'export-pane');
+    if (!receipt) return;
+    const sheet = motifSheetMetadata(receipt, byId, scope, labels, transparent, { demo, collectionRelease: collectionVersion });
+    const descriptors = sheet.motifs.map(ref => motifForReference(byId.get(ref.motif_id), ref));
+    const loaded = await loadSheetArtwork(descriptors, scope);
+    status(`Composing ${sheet.motifs.length} unique motifs…`, false, 'export-pane');
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const result = composeMotifSheet(sheet, loaded);
+    const stem = `sekka-motif-sheet-${scope}-${sheet.motifs.length}${transparent ? '-transparent' : ''}`;
+    if (format === 'svg') download(`${stem}.svg`, result.svg, 'image/svg+xml');
+    else {
+      status('Rendering motif sheet PNG locally…', false, 'export-pane');
+      const { blob } = await rasterizePatternPng(result, result.metadata, { transparentBackground: transparent, metadataKeyword: 'Sekka Motif Sheet' });
+      download(`${stem}.png`, blob, 'image/png');
+    }
+    status(`${sheet.motifs.length} unique motifs · ${format.toUpperCase()} sheet downloaded${transparent ? ' with transparent background' : ''}.`, false, 'export-pane');
+  } catch (error) { status(error.message, true, 'export-pane'); }
+  finally {
+    buttons.forEach(control => { control.disabled = false; });
+    button.textContent = label;
+    button.removeAttribute('aria-busy');
+  }
+}
+
+async function loadSheetArtwork(descriptors, scope) {
+  let packed = null;
+  if (scope === 'collection' && !demo && typeof DecompressionStream !== 'undefined') {
+    const style = descriptors.every(motif => motif.artworkStyle === 'clean') ? 'clean' : 'historical';
+    status('Downloading the verified motif collection…', false, 'export-pane');
+    const url = new URL(`sheet-packs/${style}.svgpack.gz`, INDEX);
+    url.searchParams.set('release', collectionVersion);
+    const response = await fetchLocal(url, 60000);
+    if (response.ok) {
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      const isGzip = bytes[0] === 31 && bytes[1] === 139;
+      packed = isGzip ? new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : bytes;
+      if (packed.byteLength !== descriptors.reduce((sum, motif) => sum + motif.assets.svg.bytes, 0)) throw new Error('Collection pack size mismatch.');
+    } else if (response.status !== 404) throw new Error('Could not download the verified motif collection.');
+  }
+  const loaded = [];
+  let cursor = 0;
+  for (let offset = 0; offset < descriptors.length; offset += 4) {
+    const batch = descriptors.slice(offset, offset + 4);
+    loaded.push(...await Promise.all(batch.map(motif => {
+      if (!packed) return cache.get(motif);
+      const end = cursor + motif.assets.svg.bytes;
+      const bytes = packed.subarray(cursor, end);
+      cursor = end;
+      return verifyMotifBytes(motif, bytes);
+    })));
+    if (offset % 20 === 0 || loaded.length === descriptors.length) status(`Loading verified motifs · ${loaded.length} / ${descriptors.length}`, false, 'export-pane');
+  }
+  return loaded;
 }
 
 function openRemix(input = '') {
@@ -1465,6 +1569,8 @@ function observeWorkbench() {
 }
 
 function addListeners() {
+  populateExportSizes();
+  $('export-size').addEventListener('change', refreshExportOptions);
   document.querySelector('.snow-link').addEventListener('click', event => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -1613,11 +1719,12 @@ function addListeners() {
   $('save-history').addEventListener('click', () => enqueueEdit(() => saveHistory('export-pane'), 'export-pane'));
   $('save-history-secondary').addEventListener('click', () => enqueueEdit(() => saveHistory('exploration-pane'), 'exploration-pane'));
   for (const mode of ['tile', 'surface']) $('export-' + mode).addEventListener('click', () => {
-    const transparentBackground = $('export-transparent').checked;
-    enqueueEdit(() => exportSvg(mode, transparentBackground), 'export-pane');
+    const settings = exportSettings(mode);
+    enqueueEdit(() => exportSvg(mode, settings), 'export-pane');
   });
   $('export-tile-png').addEventListener('click', () => exportPng('tile'));
   $('export-surface-png').addEventListener('click', () => exportPng('surface'));
+  for (const format of ['svg', 'png']) $(`export-sheet-${format}`).addEventListener('click', () => exportMotifSheet(format));
   $('export-recipe').addEventListener('click', () => enqueueEdit(() => {
     download(`sekka-${current.seed}-recipe.json`, JSON.stringify(validated(current), null, 2), 'application/json');
     status('Recipe JSON downloaded.', false, 'export-pane');
