@@ -30,6 +30,25 @@ Agents with web access can read the [verified collection index](https://derandr.
 
 > Use the Sekka Pattern Studio skill online. Create a seamless indigo pattern with three fern-like snow crystals and two floral motifs. Apply the best preview, export a transparent PNG tile if the browser supports downloads, and return its exact editable Remix link.
 
+## Quick start online without a browser
+
+Use the hosted launcher from any working folder with Python 3.10+ and Node.js 20+. It downloads the verified shared composer and only the artwork needed for the request. PNG output uses the pinned [resvg WASM renderer](https://github.com/thx/resvg-js) from the npm registry (MPL-2.0); motif-sheet PNG labels additionally use [Atkinson Hyperlegible](https://github.com/google/fonts/tree/1b22086d13bdbbf5ec63d01a39a49246e4ac355f/ofl/atkinsonhyperlegible) (OFL). Both are fetched only when needed. No package installation or repository clone is required.
+
+```sh
+curl -fsSL https://derandr.github.io/sekka-pattern-studio/public_assets/agent/compose-online.py -o compose-online.py
+python3 compose-online.py --preset winter-lace-2027 overlay.png --transparent-background
+python3 compose-online.py --preset midnight-aqua-2027 wallpaper.svg --size 4k
+```
+
+PowerShell:
+
+```powershell
+Invoke-WebRequest 'https://derandr.github.io/sekka-pattern-studio/public_assets/agent/compose-online.py' -OutFile 'compose-online.py'
+python compose-online.py --preset winter-lace-2027 overlay.png --transparent-background
+```
+
+Choose `.svg` or `.png` as the output suffix. The launcher accepts `--list-presets`, `--spec design.json`, `--receipt receipt.json`, a quoted `--remix` URL, `--mode tile|surface`, `--size`, `--sheet selected|collection`, `--no-labels` and `--transparent-background`. It writes the output and provenance sidecar and returns a Remix link for pattern exports. PNG output uses the same dimensions, transparency, recipe metadata and print density as Studio's browser exporter. The [skill](./SKILL.md) contains a complete custom design example.
+
 ## Quick start locally
 
 ```sh

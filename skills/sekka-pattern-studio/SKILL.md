@@ -14,6 +14,7 @@ description: Use the live Sekka Pattern Studio website or local composer to crea
 - [Snowfall](https://derandr.github.io/sekka-pattern-studio/apps/snowfall/)
 - [Palettes](https://derandr.github.io/sekka-pattern-studio/public_assets/palettes.json)
 - [Example v1.2 receipt](https://derandr.github.io/sekka-pattern-studio/public_assets/agent/example-receipt.json)
+- [Online export command](https://derandr.github.io/sekka-pattern-studio/public_assets/agent/compose-online.py)
 - [Receipt JSON schema](https://derandr.github.io/sekka-pattern-studio/packages/contracts/schemas/pattern-receipt.schema.json) and [common schema](https://derandr.github.io/sekka-pattern-studio/packages/contracts/schemas/common.schema.json)
 - [Source notices and reuse conditions](https://derandr.github.io/sekka-pattern-studio/NOTICE.md)
 - [Public repository](https://github.com/DerAndr/sekka-pattern-studio)
@@ -22,14 +23,43 @@ Studio is a static site. Retrieve the JSON index to discover approved motif iden
 
 ## Choose a workflow
 
-Use the live Studio when browser tools are available or the user requests an editable online design. Use the hosted JSON resources and Remix links for web-capable agents that can work without a browser session. Use the local CLI when the user needs offline generation, batch production, a pinned reproducible build, or SVG files that the agent cannot download through the browser. Installing this skill does not require cloning the full repository. No account, API key or AI model download is needed for ordinary composition.
+Use the live Studio when browser tools are available. For an agent with shell and web access, use the online export command below to make actual SVG or PNG files without opening a browser or cloning the repository. For a web-only agent, use the hosted JSON resources and Remix links. Use the local CLI checkout when fully offline, batch production or a pinned repository build is needed. No account, API key or AI model download is needed for ordinary composition.
+
+## Export online without a browser or repository clone
+
+The public [compose-online.py](https://derandr.github.io/sekka-pattern-studio/public_assets/agent/compose-online.py) launcher requires Python 3.10+ and Node.js 20+. Download this single script in your working folder and run it. It fetches the published checksums, only the required composer modules and exact selected artwork, validates each digest, and renders locally. PNG requests additionally download the pinned open-source [resvg WASM renderer](https://github.com/thx/resvg-js) (about 1 MB compressed). No npm installation, Git checkout, browser, local AI model, or server-side rendering is required.
+
+```sh
+curl -fsSL https://derandr.github.io/sekka-pattern-studio/public_assets/agent/compose-online.py -o compose-online.py
+python3 compose-online.py --list-presets
+python3 compose-online.py --preset winter-lace-2027 overlay.png --transparent-background
+```
+
+On Windows PowerShell use `curl.exe` or `Invoke-WebRequest` and `python` instead of `python3` if appropriate:
+
+```powershell
+Invoke-WebRequest 'https://derandr.github.io/sekka-pattern-studio/public_assets/agent/compose-online.py' -OutFile 'compose-online.py'
+python compose-online.py --preset midnight-aqua-2027 wallpaper.svg --size 4k
+```
+
+For a custom design, retrieve the public index, morphology map and palettes listed above, select verified IDs, and save a design specification (see the example below). Run the same command with the desired output extension. The first command generates an actual transparent PNG repeat tile. The second generates a 4K SVG surface. You can also replay an exact receipt or Remix URL.
+
+```sh
+python3 compose-online.py --spec design.json pattern.png --mode tile --transparent-background
+python3 compose-online.py --spec design.json wallpaper.svg --size 4k
+python3 compose-online.py --receipt receipt.json print.png --size a4
+python3 compose-online.py --remix 'https://derandr.github.io/sekka-pattern-studio/#recipe=YOUR_VALID_ENCODED_RECEIPT' repeat.svg
+python3 compose-online.py --preset winter-lace-2027 motifs.png --sheet selected --no-labels --transparent-background
+```
+
+Use a real Remix URL, never the placeholder. The command writes the requested SVG or PNG and its `.receipt.json` sidecar, prints JSON with the verified receipt and `remix_url`, output path, size and `artwork_verified: true`. Motif sheets use `.sheet.json` and contain the selected or complete verified artwork references. PNGs preserve source attribution, recipe metadata, alpha if requested and 300 dpi for print sizes. Render with the browser if exact browser-specific raster appearance is needed. Use the actual file and the exact `remix_url` in your response. Inspect PNGs, or preview SVG files with a compatible renderer/browser, before describing their appearance.
 
 ## Compose online
 
 1. Open [Pattern Studio](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/) and wait for the verified collection to load. Start from a preset, browse motifs and compose manually, or use **AI Art Director → Create from library → Generate from library**. For an existing design use **Refine current**. The built-in library workflow works immediately; enable a local AI model only when the user requests it or approves the download.
 2. Select the requested motifs and line style, template, repeat layout, palette, scale, spacing and controlled randomness. Inspect the preview and ensure the result follows the brief. If using the Art Director, apply the chosen result before exporting.
 3. Open **Download & share** (the **Export** tab on a phone). Download the seamless repeat tile or full pattern surface as SVG or PNG. Select **Output size** for wallpapers or print, or **Snow crystal motif sheet** for unique artwork. Enable **Transparent background** when requested. Save **Recipe JSON** and use **Share or remix → Copy current remix link** to return the exact editable design.
-4. If the browser tool exposes downloaded files, return them with the Remix link. If it only supports web navigation, return the tested editable link and explain which requested file still needs to be downloaded. Never claim that an export was retrieved or visually checked unless it was.
+4. If the browser tool exposes downloaded files, return them with the Remix link. If it cannot retrieve the file but shell access is available, pass the exact Remix URL to the online launcher. With web navigation alone, return the tested editable link and identify any file still needing download. Never claim that an export was retrieved or visually checked unless it was.
 
 For immediate access, link directly to an approved preset or motif. For example, [Winter Lace](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/?preset=winter-lace-2027), [Midnight Aqua](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/?preset=midnight-aqua-2027), or [one historical crystal](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/?motif=sekka.page-110.row-2.column-1). A preset or motif URL is a starting point. Use a Remix link for the exact customized receipt.
 
@@ -70,7 +100,7 @@ Adapt the selection and design fields to the brief. `checkCollectionReceipt` val
 
 ## Compose locally with a pinned checkout
 
-Use the shared browser composer and collection validation from a pinned public repository checkout when local generation is appropriate. Obtain the checkout in a suitable working folder only if needed, record its full commit SHA and perform the requested composition directly. Node.js 20+ and Python 3 (standard library only) are needed for the CLI. No npm dependency is required.
+Use the shared browser composer and collection validation from a pinned public repository checkout when fully offline or pinned local generation is appropriate. Obtain the checkout in a suitable working folder only if needed, record its full commit SHA and perform the requested composition directly. Node.js 20+ and Python 3 (standard library only) are needed for the CLI. No npm dependency is required. The online launcher accepts the same design spec and receipt format shown below.
 
 ```sh
 git clone https://github.com/DerAndr/sekka-pattern-studio.git
@@ -123,7 +153,7 @@ The command returns JSON containing a validated `receipt`, `remix_url`, export m
 
 ## Browser art direction
 
-The Studio has an AI Art Director with English examples. `Generate from library` works immediately without a model; it assembles candidate patterns using verified motifs. The optional [Sekka Planner 135M](https://huggingface.co/AndrHolz/sekka-planner-135m-onnx) creates a composition plan locally after the user deliberately selects **Enable AI · 179 MB**. The first download and inference have visible progress and elapsed time. The button then reads **Generate with AI**. The smaller and larger SmolLM2 models in Model settings rank existing candidates; Sekka Planner is the specialist composition model. Use **Create from library** for new designs and **Refine current** to modify the current receipt. Results include selectable motif thumbnails and previews; Apply commits the chosen design. External agents can compose directly through the CLI above without any model download. Keep the user's prompt, chosen source artwork and explicit constraints intact.
+The Studio has an AI Art Director with English examples. `Generate from library` works immediately without a model; it assembles candidate patterns using verified motifs. The optional [Sekka Planner 135M](https://huggingface.co/AndrHolz/sekka-planner-135m-onnx) creates a composition plan locally after the user deliberately selects **Enable AI · 179 MB**. The first download and inference have visible progress and elapsed time. The button then reads **Generate with AI**. The smaller and larger SmolLM2 models in Model settings rank existing candidates; Sekka Planner is the specialist composition model. Use **Create from library** for new designs and **Refine current** to modify the current receipt. Results include selectable motif thumbnails and previews; Apply commits the chosen design. External agents can compose directly through the online or local CLI without any model download. Keep the user's prompt, chosen source artwork and explicit constraints intact.
 
 For color refinements, use explicit roles such as “Change the background color to pink” or “The background should be pink. Motifs should be green.” A color-only refinement preserves the other recipe fields and offers the exact edit. Named or hexadecimal motif and background colors are handled directly, and explicit color requests take priority over the local planner's palette suggestions. When existing ink has low contrast on a newly requested ground, the preview shows a warning so the user can decide whether to recolor it.
 
@@ -141,7 +171,7 @@ For overlays and design software, enable **Transparent background** in Download 
 node public_assets/agent/compose.mjs --preset midnight-aqua-2027 overlay.svg --mode tile --transparent-background
 ```
 
-Use the same flag with `--spec` or a saved receipt. Transparency is an export setting. The receipt and Remix link retain the editable background color, and transparent PNG metadata records the export setting. For a transparent PNG, open the exact Remix link in the browser and enable the option before exporting.
+Use the same flag with `--spec` or a saved receipt. Transparency is an export setting. The receipt and Remix link retain the editable background color, and transparent PNG metadata records the export setting. For a transparent PNG, use `compose-online.py` with a `.png` output filename and `--transparent-background`, or enable the option before exporting in the browser.
 
 For wallpapers or print, choose **Output size** in Full pattern surface. Desktop sizes include Full HD, QHD, 4K, ultrawide and 16:10; mobile/social sizes include portrait and square. Print presets include A5, A4 portrait/landscape, A3, US Letter and 4 × 6 in. PNG print exports contain 300 dpi density metadata; print SVGs have physical dimensions. The repeat tile keeps its original period. CLI examples:
 
@@ -152,7 +182,7 @@ node public_assets/agent/compose.mjs --preset winter-lace-2027 motifs.svg --shee
 node public_assets/agent/compose.mjs --preset winter-lace-2027 library.svg --sheet collection
 ```
 
-**Snow crystal motif sheet** exports one copy of each unique motif in the current selection or the full verified collection, with optional motif IDs, current ink color and background. Sheet SVG/PNG downloads carry the exact artwork references and source credits in metadata; CLI SVG sheets also write a `.sheet.json` sidecar. Whole-collection sheets use the clean line style when the current pattern is clean and historical ink otherwise. The selected sheet preserves each exact artwork digest. For PNG sheet export use the browser.
+**Snow crystal motif sheet** exports one copy of each unique motif in the current selection or the full verified collection, with optional motif IDs, current ink color and background. Sheet SVG/PNG downloads carry the exact artwork references and source credits in metadata; CLI sheets also write a `.sheet.json` sidecar. Whole-collection sheets use the clean line style when the current pattern is clean and historical ink otherwise. The selected sheet preserves each exact artwork digest. For PNG sheet export use `compose-online.py` or the browser.
 
 ## Guardrails
 

@@ -20,11 +20,14 @@ const USAGE = `Usage (from an approved public repository checkout):
   node public_assets/agent/compose.mjs <receipt.json> [output.svg] [--mode tile|surface] [--transparent-background] [--size <size-id>]
   node public_assets/agent/compose.mjs --preset <preset-id> [output.svg] --sheet selected|collection [--no-labels] [--transparent-background]
 
-Size IDs: ${SURFACE_SIZES.flatMap(group => group.sizes.map(size => size.id)).join(', ')}. Sizes select surface export. Motif sheets write a .sheet.json sidecar. Pattern exports return the verified receipt and Remix URL; supplying output.svg writes the SVG and .receipt.json sidecar. The default export mode is tile. Python 3 is required for SVG parsing (set PYTHON to its executable if necessary).`;
+Size IDs: ${SURFACE_SIZES.flatMap(group => group.sizes.map(size => size.id)).join(', ')}. Sizes select surface export. Motif sheets write a .sheet.json sidecar. Pattern exports return the verified receipt and Remix URL; supplying output.svg writes the SVG and .receipt.json sidecar. The default export mode is tile. Add --prepare without an output path to validate the input and identify required artwork before fetching it. Python 3 is required for SVG parsing (set PYTHON to its executable if necessary).`;
 
 function parseArgs(argv) {
   const args = [...argv];
   if (args.length === 1 && args[0] === '--list-presets') return { list: true };
+  const prepareIndex = args.indexOf('--prepare');
+  const prepare = prepareIndex >= 0;
+  if (prepare) args.splice(prepareIndex, 1);
   let mode = 'tile';
   const modeIndex = args.indexOf('--mode');
   if (modeIndex >= 0) {
@@ -62,7 +65,8 @@ function parseArgs(argv) {
   if (!input || input.startsWith('--') || args.length > 2 || (output && !output.toLowerCase().endsWith('.svg'))) {
     throw new Error('Invalid arguments. Supply a preset ID or a JSON path, optionally followed by output.svg.');
   }
-  return { kind, input, output, mode, transparentBackground, size, sheet, labels };
+  if (prepare && output) throw new Error('--prepare returns artwork references without writing a file.');
+  return { kind, input, output, mode, transparentBackground, size, sheet, labels, prepare };
 }
 
 function requireObject(value, fields, label) {
@@ -162,6 +166,11 @@ function main(argv) {
     receipt = readJson(args.input);
   }
   const verified = surfaceReceipt(checkCollectionReceipt(receipt, byId, index.version, null, index.compatibleReleases), args.size);
+  if (args.prepare) {
+    const sheet = args.sheet ? motifSheetMetadata(verified, byId, args.sheet, args.labels, args.transparentBackground, { collectionRelease: index.version }) : null;
+    console.log(JSON.stringify({ receipt: verified, ...(sheet ? { sheet } : {}), artwork_verified: false }, null, 2));
+    return;
+  }
   if (args.sheet) {
     const sheet = motifSheetMetadata(verified, byId, args.sheet, args.labels, args.transparentBackground, { collectionRelease: index.version });
     const result = composeMotifSheet(sheet, readArtwork(sheet, byId));

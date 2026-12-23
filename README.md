@@ -78,7 +78,7 @@ Open a new agent session in the project and paste a brief like this.
 
 > Use the sekka-pattern-studio skill. Make a seamless navy and ivory pattern with three fern-like snow crystals and two circular medallions. Export the SVG tile and return an editable Remix link.
 
-The skill guides the agent through two workflows. With browser tools, it can open the live Studio, compose and preview patterns, export SVG/PNG, and return an exact Remix link. Agents with web access can also use hosted collection data and a validated receipt to build a shareable link. For offline or batch SVG generation, the agent can use a pinned repository checkout with Node.js 20+ and Python 3. No API key or local model download is required for ordinary external-agent composition.
+The skill guides the agent through several workflows. With browser tools, it can open the live Studio, compose and preview patterns, export SVG/PNG, and return an exact Remix link. Agents with web access can run the [online export command](public_assets/agent/README.md#quick-start-online-without-a-browser) for verified SVG or PNG files using Python 3 and Node.js 20+. It downloads only the composer and requested artwork. For offline or batch SVG generation, the agent can use a pinned repository checkout. No API key or local model download is required for ordinary external-agent composition.
 
 [Read the installed skill](skills/sekka-pattern-studio/SKILL.md) · [Download as Markdown](public_assets/agent/SKILL.md) · [Agent guide and CLI examples](public_assets/agent/README.md).
 
