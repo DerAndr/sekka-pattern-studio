@@ -1,4 +1,4 @@
-import { COMPOSER_VERSION, SUPPORTED_DISTRIBUTIONS, SUPPORTED_TEMPLATES, SUPPORTED_LAYOUTS, composePatternSvg } from '../../packages/pattern-composer/index.js?v=20261222k';
+import { COMPOSER_VERSION, SUPPORTED_DISTRIBUTIONS, SUPPORTED_TEMPLATES, SUPPORTED_LAYOUTS, composePatternSvg } from '../../packages/pattern-composer/index.js?v=20261229a';
 import { validateIndex, collectionAttribution, checkCollectionReceipt, VerifiedAssetCache, artworkForStyle, motifForReference, referenceForStyle, artworkStyle } from './collection.mjs?v=20261228a';
 import { createReceipt, paletteColors, propose, safari, family, analyzeDirection, directionVariations, describeDirectionCandidate, matchesRenderedSizeIntent, changedFields, encodeRemix, decodeRemix } from './creative.mjs?v=20261228a';
 import { availablePresets, presetReceipt } from './presets.mjs?v=20261228b';
@@ -8,8 +8,8 @@ import { EditQueue, rangeTransactions, readDraft, writeDraft, requestedDesign, c
 import { MORPHOLOGY_FACETS, motifFacets, facetForPrompt, motifMatchesSearch } from './motif-morphology.mjs?v=20261228a';
 import { libraryDirections, renderedMotifSizes, readableComposition, sizeRepair, densityEdit, libraryCandidateSummary } from './library-direction.mjs?v=20261228a';
 import { artworkContrastWarning } from './director-colors.mjs?v=20261228a';
-import { rasterizePatternPng } from './png-export.mjs?v=20261223a';
-import { SURFACE_SIZES, getSurfaceSize, surfaceReceipt, printSvg, exportManifest, motifSheetMetadata, composeMotifSheet } from './export-options.mjs?v=20261228a';
+import { rasterizePatternPng } from './png-export.mjs?v=20261229a';
+import { SURFACE_SIZES, getSurfaceSize, surfaceReceipt, printSvg, exportManifest, motifSheetMetadata, composeMotifSheet } from './export-options.mjs?v=20261229a';
 
 const CROP = new URL('../../public_assets/crops/crops_110/', import.meta.url);
 const LEGACY_STEMS = ['110_r3_c1', '110_r3_c2'];
@@ -54,6 +54,7 @@ let baseline;
 let history = [];
 let undoStack = [];
 let mode = 'surface';
+let blackAndWhite = false;
 let previewRepeatCell;
 let batch = 0;
 let activeTab = 'presets';
@@ -236,10 +237,10 @@ async function prepare(receipt) {
   return { receipt: valid, loaded };
 }
 
-function compose(receipt, selectedMode = 'surface', loaded = null, { transparentBackground = false } = {}) {
+function compose(receipt, selectedMode = 'surface', loaded = null, { transparentBackground = false, blackAndWhite = false } = {}) {
   const selected = loaded || receipt.motifs.map(ref => assets.find(a => refKey(a) === refKey(ref)) || resolved.get(refKey(ref)));
   if (selected.some(a => !a)) throw new Error('Artwork is not loaded.');
-  return composePatternSvg(receipt, selected, { mode: selectedMode, transparentBackground });
+  return composePatternSvg(receipt, selected, { mode: selectedMode, transparentBackground, blackAndWhite });
 }
 
 function revokeImage(image) {
@@ -478,7 +479,7 @@ function refreshControls() {
   refreshPresetSelection();
 }
 
-function renderMain(result = compose(current, mode)) {
+function renderMain(result = compose(current, mode, null, { blackAndWhite })) {
   previewRepeatCell = result.repeatCell;
   const sizes = renderedMotifSizes(previewRepeatCell);
   if (sizes) {
@@ -495,6 +496,7 @@ function renderMain(result = compose(current, mode)) {
   const title = preset?.title || (template === 'grid' ? palette?.label || 'Custom colors' : TEMPLATE_INFO[template].title);
   $('pattern-name').textContent = `${title} · ${pretty(current.pattern.layout)}`;
   $('pattern-details').textContent = `${Math.round(result.width)} × ${Math.round(result.height)} px · ${sizes ? 'Main motif ≈ ' + Math.round(sizes.median) + ' px · ' : ''}${result.placementCount} placements per repeat · ${distributionLabel(patternValue(current, 'distribution'))} · Seed ${current.seed} · ${styleLabel(artworkStyle(current.motifs, byId))}`;
+  $('export-print-status').textContent = blackAndWhite ? 'Black & white print output · Black ink on white paper, or transparency if selected.' : 'Color output · Change Black & white print above the preview.';
   $('mode-surface').setAttribute('aria-pressed', String(mode === 'surface'));
   $('mode-tile').setAttribute('aria-pressed', String(mode === 'tile'));
 }
@@ -542,7 +544,7 @@ function commit(next, { pushUndo = true, message = '', loaded = assets, section 
       if (message) status(message, false, section);
       return true;
     }
-    const result = compose(receipt, mode, loaded);
+    const result = compose(receipt, mode, loaded, { blackAndWhite });
     // Both output modes must remain usable for export.
     compose(receipt, mode === 'surface' ? 'tile' : 'surface', loaded);
     if (pushUndo && (!transaction || !transaction.undoRecorded)) {
@@ -1385,12 +1387,12 @@ function populateExportSizes() {
 }
 
 function exportSettings(selectedMode) {
-  return { transparentBackground: $('export-transparent').checked, size: selectedMode === 'surface' ? getSurfaceSize($('export-size').value) : null };
+  return { blackAndWhite, transparentBackground: $('export-transparent').checked, size: selectedMode === 'surface' ? getSurfaceSize($('export-size').value) : null };
 }
 
-function exportStem(receipt, selectedMode, { transparentBackground, size }) {
+function exportStem(receipt, selectedMode, { transparentBackground, size, blackAndWhite }) {
   const style = artworkStyle(receipt.motifs, byId);
-  return `sekka-${receipt.seed}${style === 'historical' ? '' : '-' + style}-${selectedMode}${size ? '-' + size.id : ''}${transparentBackground ? '-transparent' : ''}`;
+  return `sekka-${receipt.seed}${style === 'historical' ? '' : '-' + style}-${selectedMode}${size ? '-' + size.id : ''}${blackAndWhite ? '-black-white' : ''}${transparentBackground ? '-transparent' : ''}`;
 }
 
 function rememberExport(manifest, stem) {
@@ -1401,11 +1403,11 @@ function rememberExport(manifest, stem) {
 
 function exportSvg(selectedMode, settings) {
   try {
-    const { transparentBackground, size } = settings;
+    const { transparentBackground, size, blackAndWhite } = settings;
     const editable = validated(current);
-    const manifest = exportManifest(editable, { mode: selectedMode, size: size?.id ?? null, format: 'svg', transparentBackground });
+    const manifest = exportManifest(editable, { mode: selectedMode, size: size?.id ?? null, format: 'svg', transparentBackground, blackAndWhite });
     const receipt = surfaceReceipt(editable, size);
-    const result = compose(receipt, selectedMode, null, { transparentBackground });
+    const result = compose(receipt, selectedMode, null, { transparentBackground, blackAndWhite });
     const stem = exportStem(receipt, selectedMode, settings);
     download(`${stem}.svg`, printSvg(result, size), 'image/svg+xml');
     rememberExport(manifest, stem);
@@ -1415,7 +1417,7 @@ function exportSvg(selectedMode, settings) {
 
 async function exportPng(selectedMode) {
   const settings = exportSettings(selectedMode);
-  const { transparentBackground, size } = settings;
+  const { transparentBackground, size, blackAndWhite } = settings;
   const buttons = [$('export-tile-png'), $('export-surface-png'), $('export-sheet-svg'), $('export-sheet-png')];
   const selected = $(`export-${selectedMode}-png`);
   const label = selected.textContent;
@@ -1426,10 +1428,10 @@ async function exportPng(selectedMode) {
   try {
     await enqueueEdit(async () => {
       const editable = validated(current);
-      const manifest = exportManifest(editable, { mode: selectedMode, size: size?.id ?? null, format: 'png', transparentBackground });
+      const manifest = exportManifest(editable, { mode: selectedMode, size: size?.id ?? null, format: 'png', transparentBackground, blackAndWhite });
       const receipt = surfaceReceipt(editable, size);
-      const result = compose(receipt, selectedMode, null, { transparentBackground });
-      const { blob, width, height } = await rasterizePatternPng(result, receipt, { transparentBackground, dpi: size?.dpi });
+      const result = compose(receipt, selectedMode, null, { transparentBackground, blackAndWhite });
+      const { blob, width, height } = await rasterizePatternPng(result, receipt, { transparentBackground, blackAndWhite, dpi: size?.dpi });
       const stem = exportStem(receipt, selectedMode, settings);
       download(`${stem}.png`, blob, 'image/png');
       rememberExport(manifest, stem);
@@ -1667,6 +1669,7 @@ function addListeners() {
   $('motif-prev').addEventListener('click', () => { motifPage = Math.max(0, motifPage - 1); buildMotifControls(); });
   $('motif-next').addEventListener('click', () => { motifPage++; buildMotifControls(); });
   $('remix-input').addEventListener('input', () => { remixJob++; clearContent($('remix-result')); });
+  $('black-white-print').addEventListener('change', event => { blackAndWhite = event.target.checked; renderMain(); });
   for (const selectedMode of ['surface', 'tile']) $(`mode-${selectedMode}`).addEventListener('click', () => { mode = selectedMode; renderMain(); });
   for (const tab of document.querySelectorAll('[data-tab]')) tab.addEventListener('click', () => selectTab(tab.dataset.tab));
   document.querySelector('.tab-list').addEventListener('keydown', event => {

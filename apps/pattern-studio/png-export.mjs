@@ -56,14 +56,14 @@ async function printDensity(png, dpi) {
   return chunks;
 }
 
-export async function withPngMetadata(png, receipt, { transparentBackground = false, dpi, metadataKeyword = 'Sekka Recipe' } = {}) {
+export async function withPngMetadata(png, receipt, { transparentBackground = false, blackAndWhite = false, dpi, metadataKeyword = 'Sekka Recipe' } = {}) {
   const header = new Uint8Array(await png.slice(0, 33).arrayBuffer());
   if (header.length !== 33 || !PNG_SIGNATURE.every((byte, i) => header[i] === byte) ||
       new DataView(header.buffer).getUint32(8) !== 13 || String.fromCharCode(...header.subarray(12, 16)) !== 'IHDR') {
     throw new Error('The browser did not produce a valid PNG.');
   }
   const description = [receipt.attribution.required_credit, receipt.attribution.source_url].join('\n');
-  const exportMetadata = { ...(transparentBackground ? { transparent_background: true } : {}), ...(dpi ? { dpi } : {}) };
+  const exportMetadata = { ...(blackAndWhite ? { black_white_print: true } : {}), ...(transparentBackground ? { transparent_background: true } : {}), ...(dpi ? { dpi } : {}) };
   return new Blob([
     png.slice(0, 33), textChunk('Description', description), textChunk(metadataKeyword, JSON.stringify(receipt)),
     ...(Object.keys(exportMetadata).length ? [textChunk('Sekka Export', JSON.stringify(exportMetadata))] : []),

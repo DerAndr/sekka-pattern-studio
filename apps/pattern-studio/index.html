@@ -6,8 +6,8 @@
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#f6f3eb">
   <title>Pattern Studio · Sekka Zusetsu</title>
-  <link rel="stylesheet" href="./styles.css?v=20261228b">
-  <script type="module" src="./studio.mjs?v=20261228b"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261229a">
+  <script type="module" src="./studio.mjs?v=20261229a"></script>
 </head>
 <body>
   <header class="topbar">
@@ -29,8 +29,10 @@
         <section id="preview-panel" class="preview-panel" aria-label="Live pattern preview">
           <div class="preview-toolbar">
             <div class="segment" role="group" aria-label="Preview mode"><button id="mode-surface" type="button" aria-pressed="true">Surface</button><button id="mode-tile" type="button" aria-pressed="false">Repeat tile</button></div>
+            <label class="check-option print-toggle" for="black-white-print"><input id="black-white-print" type="checkbox" aria-describedby="print-help"><span>Black &amp; white print</span></label>
             <div class="preview-tools"><button id="browse-presets" type="button" class="button secondary" hidden>Presets</button><button id="undo" type="button" class="text-action" disabled>↶ Undo</button></div>
           </div>
+          <span id="print-help" class="visually-hidden">Black ink on white paper. Transparent downloads retain black ink.</span>
           <div class="preview-stage" id="preview-stage"><img id="pattern-preview" alt="Current seamless snow-crystal pattern"></div>
           <div class="preview-footer"><div><strong id="pattern-name">Pattern preview</strong><span id="pattern-details" class="muted"></span></div><button id="open-export" class="button primary" type="button">Download &amp; share</button></div>
           <p id="preview-feedback" class="section-feedback"></p>
@@ -220,7 +222,8 @@ Return the actual 4K SVG, 300 dpi A4 PNG and exact editable Remix URLs, preservi
         </section>
         <section id="export-pane" class="export-panel" aria-labelledby="export-title">
           <div class="panel-intro"><div><h2 id="export-title">Download &amp; share</h2><p id="draft-status" class="muted">Your current design is kept in this browser.</p></div></div>
-          <label class="check-option export-background" for="export-transparent"><input id="export-transparent" type="checkbox"><span>Transparent background <small class="muted">For SVG and PNG downloads</small></span></label>
+          <label class="check-option export-background" for="export-transparent"><input id="export-transparent" type="checkbox"><span>Transparent background <small class="muted">For SVG and PNG downloads. Black &amp; white print uses black ink on transparency.</small></span></label>
+          <p id="export-print-status" class="muted" role="status">Color output · Change Black &amp; white print above the preview.</p>
           <div class="download-options">
             <div><h3>Seamless repeat tile</h3><p class="muted">A tile that can repeat across any surface.</p><div class="download-actions"><button id="export-tile" class="button secondary" type="button">Download tile SVG</button><button id="export-tile-png" class="button secondary" type="button">Download tile PNG</button></div></div>
             <div><h3>Full pattern surface</h3><p class="muted">A complete image at your chosen export size.</p><label class="export-field" for="export-size">Output size<select id="export-size"><option value="current">Current canvas</option></select></label><p id="export-size-note" class="muted"></p><div class="download-actions"><button id="export-surface" class="button secondary" type="button">Download surface SVG</button><button id="export-surface-png" class="button primary" type="button">Download surface PNG</button></div></div>

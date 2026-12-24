@@ -37,6 +37,7 @@ try {
   if (image.width !== width || image.height !== height) throw new Error('PNG renderer returned unexpected dimensions.');
   const png = await withPngMetadata(new Blob([image.asPng()], { type: 'image/png' }), metadata, {
     transparentBackground: result.transparent_background || result.sheet?.transparent_background || false,
+    blackAndWhite: result.black_white_print || false,
     dpi: result.print_dpi,
     metadataKeyword: result.sheet ? 'Sekka Motif Sheet' : 'Sekka Recipe',
   });

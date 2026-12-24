@@ -1388,3 +1388,7 @@ dialog>label {
 .preset-filter { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 14px; }
 .preset-filter select { width:auto; max-width:100%; }
 .preset-filter p { flex-basis:100%; margin:0; }
+
+/* Print output is independent of the editable palette. */
+.print-toggle { font-size:13px; font-weight:600; white-space:nowrap; }
+.print-toggle input { flex:none; margin:0; accent-color:var(--accent); }

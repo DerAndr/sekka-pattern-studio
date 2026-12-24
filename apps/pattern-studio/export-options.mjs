@@ -36,17 +36,17 @@ export function getSurfaceSize(id) {
 }
 
 /** Snapshot the editable receipt and the options used for a completed export. */
-export function exportManifest(receipt, { mode, size = null, format, transparentBackground }) {
+export function exportManifest(receipt, { mode, size = null, format, transparentBackground, blackAndWhite = false }) {
   if (!receipt || typeof receipt !== 'object' || Array.isArray(receipt) ||
       !['tile', 'surface'].includes(mode) || !['svg', 'png'].includes(format) ||
-      typeof transparentBackground !== 'boolean' ||
+      typeof transparentBackground !== 'boolean' || typeof blackAndWhite !== 'boolean' ||
       (size !== null && (mode !== 'surface' || typeof size !== 'string' || !getSurfaceSize(size)))) {
     throw new Error('Invalid pattern export settings.');
   }
   return {
     schema_version: 1,
     receipt: structuredClone(receipt),
-    export: { mode, size, format, transparent_background: transparentBackground },
+    export: { mode, size, format, transparent_background: transparentBackground, ...(blackAndWhite ? { black_white_print: true } : {}) },
   };
 }
 

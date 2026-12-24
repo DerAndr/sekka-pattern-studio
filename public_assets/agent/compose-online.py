@@ -195,12 +195,13 @@ def parse_args(argv):
     parser.add_argument("--mode", choices=("tile", "surface"))
     parser.add_argument("--size", help="Surface size ID, e.g. 4k, phone, or a4.")
     parser.add_argument("--transparent-background", action=argparse.BooleanOptionalAction, default=None)
+    parser.add_argument("--black-white-print", action=argparse.BooleanOptionalAction, default=None, help="Render patterns in black ink on white paper.")
     parser.add_argument("--export-manifest", action="store_true", help="Write an optional .export.json for a pattern export.")
     parser.add_argument("--sheet", choices=("selected", "collection"))
     parser.add_argument("--no-labels", action="store_true")
     args = parser.parse_args(argv)
     if args.batch:
-        if args.paths or args.mode or args.size or args.sheet or args.no_labels or args.transparent_background is not None or args.export_manifest:
+        if args.paths or args.mode or args.size or args.sheet or args.no_labels or args.transparent_background is not None or args.black_white_print is not None or args.export_manifest:
             parser.error("--batch does not accept other export options or paths.")
         try:
             args.batch_data = read_batch(args.batch)
@@ -208,7 +209,7 @@ def parse_args(argv):
             parser.error(str(error))
         return args
     if args.list_presets:
-        if args.paths or args.mode or args.size or args.sheet or args.no_labels or args.transparent_background is not None or args.export_manifest:
+        if args.paths or args.mode or args.size or args.sheet or args.no_labels or args.transparent_background is not None or args.black_white_print is not None or args.export_manifest:
             parser.error("--list-presets does not accept export options.")
         return args
     named_input = any((args.preset, args.spec, args.receipt, args.remix, args.replay_export))
@@ -221,6 +222,8 @@ def parse_args(argv):
         parser.error("Output must end in .svg or .png.")
     if args.no_labels and not args.sheet:
         parser.error("--no-labels requires --sheet.")
+    if args.sheet and args.black_white_print is not None:
+        parser.error("--black-white-print applies to patterns only.")
     if args.sheet and (args.replay_export or args.export_manifest):
         parser.error("Export manifests and replay support patterns only; omit --sheet.")
     if args.replay_export:
@@ -229,13 +232,14 @@ def parse_args(argv):
             if args.output.suffix.lower() != "." + export["format"]:
                 raise ValueError(f"Output must end in .{export['format']} to match the export manifest.")
             for name, explicit in (("mode", args.mode), ("size", args.size),
-                                   ("transparent_background", args.transparent_background)):
-                if explicit is not None and explicit != export[name]:
+                                   ("transparent_background", args.transparent_background), ("black_white_print", args.black_white_print)):
+                if explicit is not None and explicit != export.get(name, False):
                     flag = name.replace("_", "-")
                     raise ValueError(f"--{flag} conflicts with the export manifest; omit it or use the recorded value.")
             args.mode = export["mode"]
             args.size = export["size"]
             args.transparent_background = export["transparent_background"]
+            args.black_white_print = export.get("black_white_print", False)
             args.replay_receipt = receipt
         except (OSError, ValueError) as error:
             parser.error(str(error))
@@ -297,7 +301,8 @@ def read_export_manifest(path):
     receipt, export = data.get("receipt"), data.get("export")
     if not isinstance(receipt, dict) or not isinstance(export, dict):
         raise ValueError("Export manifest requires a receipt and export object.")
-    if set(export) != {"mode", "size", "format", "transparent_background"}:
+    required = {"mode", "size", "format", "transparent_background"}
+    if not required <= set(export) or set(export) - required - {"black_white_print"}:
         raise ValueError("Export manifest requires mode, size, format and transparent_background.")
     if export["mode"] not in ("tile", "surface") or export["format"] not in ("svg", "png"):
         raise ValueError("Export manifest mode must be tile or surface and format must be svg or png.")
@@ -306,6 +311,8 @@ def read_export_manifest(path):
         raise ValueError("Export manifest size must be null or a surface size ID.")
     if type(export["transparent_background"]) is not bool:
         raise ValueError("Export manifest transparent_background must be a boolean.")
+    if "black_white_print" in export and type(export["black_white_print"]) is not bool:
+        raise ValueError("Export manifest black_white_print must be a boolean.")
     return receipt, export
 
 
@@ -329,6 +336,8 @@ def input_command(args, root):
             command.extend((flag, value))
     if args.transparent_background:
         command.append("--transparent-background")
+    if getattr(args, "black_white_print", False):
+        command.append("--black-white-print")
     if args.no_labels:
         command.append("--no-labels")
     return command
@@ -445,6 +454,7 @@ def render_export(args, root, work, cli, command, hashes, manifest, descriptors,
         export = {"schema_version": 1, "receipt": result["receipt"], "export": {
             "mode": result["mode"], "size": args.size, "format": args.output.suffix.lower()[1:],
             "transparent_background": bool(args.transparent_background),
+            **({"black_white_print": True} if getattr(args, "black_white_print", False) else {}),
         }}
         atomic_write(export_path, (json.dumps(export, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
         result["export_manifest_path"] = str(export_path)

@@ -253,11 +253,12 @@ function escapeXml(text) {
  * surface preview. All artwork comes from normalized path records.
  * @param {object} receipt V1 pattern receipt
  * @param {MotifAsset[]} assets Approved, normalized assets matching receipt references
- * @param {{mode?: "surface"|"tile", idPrefix?: string, transparentBackground?: boolean}} [options]
+ * @param {{mode?: "surface"|"tile", idPrefix?: string, transparentBackground?: boolean, blackAndWhite?: boolean}} [options]
  * @returns {{svg: string, width: number, height: number, repeatCell: RepeatCell, placementCount: number}}
  */
-export function composePatternSvg(receipt, assets, { mode = "surface", idPrefix = "sekka", transparentBackground = false } = {}) {
+export function composePatternSvg(receipt, assets, { mode = "surface", idPrefix = "sekka", transparentBackground = false, blackAndWhite = false } = {}) {
   if (mode !== "surface" && mode !== "tile") throw new TypeError(`Unsupported SVG export mode: ${mode}`);
+  if (typeof blackAndWhite !== "boolean") throw new TypeError("blackAndWhite must be a boolean");
   if (typeof transparentBackground !== "boolean") throw new TypeError("transparentBackground must be a boolean");
   if (typeof idPrefix !== "string" || !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(idPrefix) || /\s/.test(idPrefix)) {
     throw new TypeError("Invalid SVG ID prefix");
@@ -284,7 +285,7 @@ export function composePatternSvg(receipt, assets, { mode = "surface", idPrefix 
   const uses = repeatCell.uses.map((placement) => {
     const symbolId = symbolById.get(placement.motif_id);
     const transform = `translate(${placement.x} ${placement.y}) rotate(${placement.rotation})`;
-    return `      <use href="#${symbolId}" x="${-placement.width / 2}" y="${-placement.height / 2}" width="${placement.width}" height="${placement.height}" color="${placement.color}" transform="${transform}"/>`;
+    return `      <use href="#${symbolId}" x="${-placement.width / 2}" y="${-placement.height / 2}" width="${placement.width}" height="${placement.height}" color="${blackAndWhite ? "#000000" : placement.color}" transform="${transform}"/>`;
   });
   const attribution = receipt.attribution;
   const metadata = escapeXml([
@@ -294,6 +295,7 @@ export function composePatternSvg(receipt, assets, { mode = "surface", idPrefix 
     `composer_version=${receipt.composer_version}`,
     `collection_release=${receipt.collection_release}`,
     ...(transparentBackground ? ["export_background=transparent"] : []),
+    ...(blackAndWhite ? ["export_ink=black_and_white"] : []),
     ...receipt.motifs.map((ref) => `${ref.motif_id} sha256=${ref.artifact_sha256}`),
   ].join("\n"));
   const patternId = `${idPrefix}-repeat`;
@@ -307,7 +309,7 @@ export function composePatternSvg(receipt, assets, { mode = "surface", idPrefix 
     ...uses,
     "    </pattern>",
     "  </defs>",
-    ...(transparentBackground ? [] : [`  <rect width="${width}" height="${height}" fill="${receipt.colors.background.toUpperCase()}"/>`]),
+    ...(transparentBackground ? [] : [`  <rect width="${width}" height="${height}" fill="${blackAndWhite ? "#FFFFFF" : receipt.colors.background.toUpperCase()}"/>`]),
     `  <rect width="${width}" height="${height}" fill="url(#${patternId})"/>`,
     "</svg>",
   ].join("\n");

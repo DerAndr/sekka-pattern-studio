@@ -15,9 +15,9 @@ const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
 
 const USAGE = `Usage (from an approved public repository checkout):
   node public_assets/agent/compose.mjs --list-presets
-  node public_assets/agent/compose.mjs --preset <preset-id> [output.svg] [--mode tile|surface] [--transparent-background] [--size <size-id>]
-  node public_assets/agent/compose.mjs --spec <design.json> [output.svg] [--mode tile|surface] [--transparent-background] [--size <size-id>]
-  node public_assets/agent/compose.mjs <receipt.json> [output.svg] [--mode tile|surface] [--transparent-background] [--size <size-id>]
+  node public_assets/agent/compose.mjs --preset <preset-id> [output.svg] [--mode tile|surface] [--transparent-background] [--black-white-print] [--size <size-id>]
+  node public_assets/agent/compose.mjs --spec <design.json> [output.svg] [--mode tile|surface] [--transparent-background] [--black-white-print] [--size <size-id>]
+  node public_assets/agent/compose.mjs <receipt.json> [output.svg] [--mode tile|surface] [--transparent-background] [--black-white-print] [--size <size-id>]
   node public_assets/agent/compose.mjs --preset <preset-id> [output.svg] --sheet selected|collection [--no-labels] [--transparent-background]
 
 Size IDs: ${SURFACE_SIZES.flatMap(group => group.sizes.map(size => size.id)).join(', ')}. Sizes select surface export. Motif sheets write a .sheet.json sidecar. Pattern exports return the verified receipt and Remix URL; supplying output.svg writes the SVG and .receipt.json sidecar. The default export mode is tile. Add --prepare without an output path to validate the input and identify required artwork before fetching it. Python 3 is required for SVG parsing (set PYTHON to its executable if necessary).`;
@@ -38,6 +38,9 @@ function parseArgs(argv) {
   const transparentIndex = args.indexOf('--transparent-background');
   const transparentBackground = transparentIndex >= 0;
   if (transparentBackground) args.splice(transparentIndex, 1);
+  const blackWhiteIndex = args.indexOf('--black-white-print');
+  const blackAndWhite = blackWhiteIndex >= 0;
+  if (blackAndWhite) args.splice(blackWhiteIndex, 1);
   const sizeIndex = args.indexOf('--size');
   let size = null;
   if (sizeIndex >= 0) {
@@ -53,6 +56,7 @@ function parseArgs(argv) {
     if (!['selected', 'collection'].includes(sheet) || size || modeIndex >= 0) throw new Error('Choose a sheet scope without a pattern size or mode.');
     args.splice(sheetIndex, 2);
   }
+  if (sheet && blackAndWhite) throw new Error('--black-white-print applies to patterns only.');
   const labelsIndex = args.indexOf('--no-labels');
   const labels = labelsIndex < 0;
   if (!labels) {
@@ -66,7 +70,7 @@ function parseArgs(argv) {
     throw new Error('Invalid arguments. Supply a preset ID or a JSON path, optionally followed by output.svg.');
   }
   if (prepare && output) throw new Error('--prepare returns artwork references without writing a file.');
-  return { kind, input, output, mode, transparentBackground, size, sheet, labels, prepare };
+  return { kind, input, output, mode, transparentBackground, blackAndWhite, size, sheet, labels, prepare };
 }
 
 function requireObject(value, fields, label) {
@@ -187,8 +191,8 @@ function main(argv) {
   }
   const assets = readArtwork(verified, byId);
   // Preview and export share the same periodic cell. Ensure that both sizes are viable.
-  const tile = composePatternSvg(verified, assets, { mode: 'tile', transparentBackground: args.transparentBackground });
-  const surface = composePatternSvg(verified, assets, { mode: 'surface', transparentBackground: args.transparentBackground });
+  const tile = composePatternSvg(verified, assets, { mode: 'tile', transparentBackground: args.transparentBackground, blackAndWhite: args.blackAndWhite });
+  const surface = composePatternSvg(verified, assets, { mode: 'surface', transparentBackground: args.transparentBackground, blackAndWhite: args.blackAndWhite });
   const result = args.mode === 'tile' ? tile : surface;
   const remixUrl = STUDIO_URL + '#recipe=' + encodeRemix(verified);
   let output;
@@ -202,7 +206,7 @@ function main(argv) {
   }
   console.log(JSON.stringify({ receipt: verified, remix_url: remixUrl, mode: args.mode, width: result.width, height: result.height,
     placement_count: result.placementCount, artwork_verified: true, ...(args.size ? { size_id: args.size.id, ...(args.size.dpi ? { print_dpi: args.size.dpi, physical_size: args.size.physical } : {}) } : {}),
-    ...(args.transparentBackground ? { transparent_background: true } : {}), ...(output ? { output, receipt_path: receiptPath } : {}) }, null, 2));
+    ...(args.transparentBackground ? { transparent_background: true } : {}), ...(args.blackAndWhite ? { black_white_print: true } : {}), ...(output ? { output, receipt_path: receiptPath } : {}) }, null, 2));
 }
 
 try {
