@@ -6,8 +6,8 @@
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#f6f3eb">
   <title>Pattern Studio · Sekka Zusetsu</title>
-  <link rel="stylesheet" href="./styles.css?v=20261223b">
-  <script type="module" src="./studio.mjs?v=20261228a"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261228b">
+  <script type="module" src="./studio.mjs?v=20261228b"></script>
 </head>
 <body>
   <header class="topbar">
@@ -44,7 +44,7 @@
         <nav class="workbench-tabs" aria-label="Pattern editing tools">
           <button type="button" data-tool="create" aria-pressed="true" aria-controls="create-pane exploration-pane">Create</button>
           <button type="button" data-tool="motifs" aria-pressed="false" aria-controls="motifs-pane">Motifs</button>
-          <button type="button" data-tool="ai" aria-pressed="false" aria-controls="director-pane">AI Director</button>
+          <button type="button" data-tool="ai" aria-label="AI Art Director" aria-pressed="false" aria-controls="director-pane">Director</button>
           <button type="button" data-tool="export" aria-pressed="false" aria-controls="export-pane">Export</button>
         </nav>
       </div>
@@ -134,11 +134,16 @@
           <button id="desktop-undo" type="button" class="button quiet" disabled>Undo</button>
         </div>
         <section id="director-pane" class="director-panel" aria-labelledby="director-title">
-          <div class="director-heading"><div><h2 id="director-title">AI Art Director</h2><p class="muted">Describe the pattern you want. Compose with real snow crystals from the historical library, or refine your current design.</p></div><span id="director-mode" class="small-chip">AI off</span></div>
+          <div class="director-heading"><div><h2 id="director-title">AI Art Director</h2><p class="muted">Library generation is ready. Describe a pattern using the historical snow crystals, or refine your current design. No model needed.</p></div><span id="director-mode" class="small-chip">AI off</span></div>
+          <div class="director-intent segment" role="group" aria-label="Art direction mode"><button type="button" data-director-intent="compose" aria-pressed="true">Create from library</button><button type="button" data-director-intent="refine" aria-pressed="false">Refine current</button></div>
+          <form id="director-form"><label for="director-prompt" class="visually-hidden">Art direction prompt</label><textarea id="director-prompt" maxlength="400" rows="2" placeholder="e.g. Three fern-like crystals on indigo, large and airy"></textarea><button id="director-submit" class="button primary" type="submit">Generate from library</button></form>
+          <div class="director-run-feedback"><p id="director-run-status" role="status"></p><span id="director-run-elapsed" aria-hidden="true"></span><button id="director-view-results" class="text-action" type="button" hidden>View results ↓</button></div>
+          <div id="director-result" class="director-result" aria-label="Generated pattern previews"></div>
           <div class="ai-setup">
-            <div class="ai-setup-main"><div><strong id="director-model-name">Sekka Planner 135M</strong><p id="director-model-summary">Optional local AI · 179 MB first download. Enable it for AI-generated designs.</p></div><button id="director-enable" class="button primary" type="button">Enable AI · 179 MB</button></div>
+            <span class="ai-setup-label">Optional local AI</span>
+            <div class="ai-setup-main"><div><strong id="director-model-name">Sekka Planner 135M</strong><p id="director-model-summary">Optional local AI · 179 MB first download. Enable it for AI-generated designs.</p></div><button id="director-enable" class="button secondary" type="button">Load local model</button></div>
             <div class="ai-load-state"><p id="director-ai-status" role="status">AI is off. You can generate library patterns now.</p><progress id="director-ai-progress" max="100" aria-label="Model download progress" hidden></progress><span id="director-ai-elapsed" class="muted" aria-hidden="true"></span></div>
-            <details class="model-options"><summary>Model settings &amp; license</summary>
+            <details class="model-options" open><summary>Model settings &amp; license</summary>
               <div class="model-picker" aria-label="Local AI model">
                 <div class="model-picker-intro"><strong>AI runs on your device</strong><span>Model files download only when enabled. Your prompts stay in your browser.</span></div>
                 <div class="model-picker-controls"><label for="director-model">Choose a model</label><div class="model-picker-inputs"><select id="director-model" aria-describedby="director-model-detail"><option value="planner">Sekka Planner 135M · recommended</option><option value="light">SmolLM2 135M · recipe ranking</option><option value="recommended">SmolLM2 360M · recipe ranking</option><option value="planner-local">Sekka Planner 135M · local folder</option></select></div></div>
@@ -147,6 +152,18 @@
               </div>
             </details>
           </div>
+          <div class="prompt-examples" role="group" aria-label="Example prompts">
+            <p class="prompt-guide">Try a brief about atmosphere, a motif family, color, size or placement.</p>
+            <button type="button" data-director-prompt="Like a hush falling over a frozen pond, barely touching"><strong>Quiet snowfall</strong><span>Like a hush falling over a frozen pond, barely touching.</span></button>
+            <button type="button" data-director-prompt="Five fern-like crystals on indigo, large and airy"><strong>Specific motifs</strong><span>Five fern-like crystals on indigo, large and airy.</span></button>
+            <button type="button" data-director-prompt="Spare geometry on ivory paper inspired by a Japanese woodblock"><strong>Historical print</strong><span>Spare geometry on ivory paper inspired by a Japanese woodblock.</span></button>
+            <button type="button" data-director-prompt="Hero and Sparks, bold motifs with warm gold accents and gentle handmade variation"><strong>Hero &amp; sparks</strong><span>Bold Hero and Sparks motifs with warm gold and gentle handmade variation.</span></button>
+            <button type="button" data-director-prompt="Ice Garden, botanical clusters in sage green and generous spacing"><strong>Ice garden</strong><span>Botanical clusters in sage green with generous spacing.</span></button>
+            <button type="button" data-director-prompt="Three fern-like crystals and two circular medallions, navy ink on ivory, airy half-drop repeat"><strong>Mix motif families</strong><span>Three fern-like crystals and two circular medallions, navy ink on ivory, airy half-drop repeat.</span></button>
+          </div>
+          <div class="director-library-actions"><button id="director-find-motifs" class="button secondary" type="button" hidden>Find matching motifs</button><button id="director-browse-all" class="button quiet" type="button">Browse motif library</button></div>
+          <div id="director-library" class="director-library" hidden></div>
+          <p id="director-feedback" class="section-feedback"></p>
           <details class="agent-options"><summary>External AI agents · copy online prompts</summary>
             <p class="muted agent-prompt-intro">Send either prompt to your own agent. It can use the online exporter without cloning the repository.</p>
             <div class="agent-prompt-grid">
@@ -173,30 +190,18 @@ python compose-online.py --receipt deco.svg.receipt.json deco-print.png --size a
 Return the actual 4K SVG, 300 dpi A4 PNG and exact editable Remix URLs, preserving the same composition.</textarea></details>
               </article>
             </div>
-            <div class="agent-actions"><a class="text-action" href="https://github.com/DerAndr/sekka-pattern-studio#install-the-agent-skill" target="_blank" rel="noopener">Install skill ↗</a><a class="text-action" href="../../public_assets/agent/SKILL.md" download="sekka-pattern-studio-SKILL.md">Download agent skill (.md) ↓</a><a class="text-action" href="../../public_assets/agent/README.md" target="_blank" rel="noopener">Agent guide ↗</a></div>
+            <div class="agent-actions"><a class="text-action" href="../agents/">Use with your agent</a><a class="text-action" href="https://github.com/DerAndr/sekka-pattern-studio#install-the-agent-skill" target="_blank" rel="noopener">Install skill ↗</a><a class="text-action" href="../../public_assets/agent/SKILL.md" download="sekka-pattern-studio-SKILL.md">Download agent skill (.md) ↓</a><a class="text-action" href="../../public_assets/agent/README.md" target="_blank" rel="noopener">Agent guide ↗</a></div>
           </details>
-          <div class="director-intent segment" role="group" aria-label="Art direction mode"><button type="button" data-director-intent="compose" aria-pressed="true">Create from library</button><button type="button" data-director-intent="refine" aria-pressed="false">Refine current</button></div>
-          <form id="director-form"><label for="director-prompt" class="visually-hidden">Art direction prompt</label><textarea id="director-prompt" maxlength="400" rows="2" placeholder="e.g. Three fern-like crystals on indigo, large and airy"></textarea><button id="director-submit" class="button primary" type="submit">Generate from library</button></form>
-          <div class="director-run-feedback"><p id="director-run-status" role="status"></p><span id="director-run-elapsed" aria-hidden="true"></span><button id="director-view-results" class="text-action" type="button" hidden>View results ↓</button></div>
-          <div id="director-result" class="director-result" aria-label="Generated pattern previews"></div>
-          <div class="prompt-examples" role="group" aria-label="Example prompts">
-            <p class="prompt-guide">Try a brief about atmosphere, a motif family, color, size or placement.</p>
-            <button type="button" data-director-prompt="Like a hush falling over a frozen pond, barely touching"><strong>Quiet snowfall</strong><span>Like a hush falling over a frozen pond, barely touching.</span></button>
-            <button type="button" data-director-prompt="Five fern-like crystals on indigo, large and airy"><strong>Specific motifs</strong><span>Five fern-like crystals on indigo, large and airy.</span></button>
-            <button type="button" data-director-prompt="Spare geometry on ivory paper inspired by a Japanese woodblock"><strong>Historical print</strong><span>Spare geometry on ivory paper inspired by a Japanese woodblock.</span></button>
-            <button type="button" data-director-prompt="Hero and Sparks, bold motifs with warm gold accents and gentle handmade variation"><strong>Hero &amp; sparks</strong><span>Bold Hero and Sparks motifs with warm gold and gentle handmade variation.</span></button>
-            <button type="button" data-director-prompt="Ice Garden, botanical clusters in sage green and generous spacing"><strong>Ice garden</strong><span>Botanical clusters in sage green with generous spacing.</span></button>
-            <button type="button" data-director-prompt="Three fern-like crystals and two circular medallions, navy ink on ivory, airy half-drop repeat"><strong>Mix motif families</strong><span>Three fern-like crystals and two circular medallions, navy ink on ivory, airy half-drop repeat.</span></button>
-          </div>
-          <div class="director-library-actions"><button id="director-find-motifs" class="button secondary" type="button" hidden>Find matching motifs</button><button id="director-browse-all" class="button quiet" type="button">Browse motif library</button></div>
-          <div id="director-library" class="director-library" hidden></div>
-          <p id="director-feedback" class="section-feedback"></p>
         </section>
         <section id="exploration-pane" class="exploration-panel" aria-label="Explore related patterns">
           <div class="tab-list" role="tablist" aria-label="Pattern exploration"><button id="preset-tab" type="button" role="tab" aria-selected="false" aria-controls="presets-panel" data-tab="presets" hidden>Presets</button><button id="safari-tab" type="button" role="tab" aria-selected="true" aria-controls="safari-panel" data-tab="safari">Safari</button><button id="family-tab" type="button" role="tab" aria-selected="false" aria-controls="family-panel" data-tab="family">Family</button><button id="history-tab" type="button" role="tab" aria-selected="false" aria-controls="history-panel" data-tab="history">History <span id="history-count">0</span></button></div>
           <p id="exploration-feedback" class="section-feedback"></p>
           <section id="presets-panel" class="tab-panel" role="tabpanel" aria-labelledby="preset-tab" hidden>
             <div class="panel-intro"><div><h2>Pattern library</h2><p class="muted">Explore curated compositions and make each one your own.</p></div><div class="preset-pagination"><button id="preset-prev" type="button" class="button quiet" aria-label="Previous presets">‹</button><span id="preset-page" class="muted"></span><button id="preset-next" type="button" class="button quiet" aria-label="Next presets">›</button></div></div>
+            <div class="preset-filter"><label for="preset-filter">Show presets</label>
+              <select id="preset-filter"><option value="all">All presets</option><option value="bw-print">Black &amp; white print</option></select>
+              <p class="muted" id="print-preset-help" hidden>For paper output, open Export and choose A4 portrait or US Letter under Full pattern surface → Output size. Both are optional.</p>
+            </div>
             <div id="preset-cards" class="pattern-cards preset-cards" aria-live="polite"></div>
           </section>
           <section id="safari-panel" class="tab-panel" role="tabpanel" aria-labelledby="safari-tab">
@@ -227,7 +232,7 @@ Return the actual 4K SVG, 300 dpi A4 PNG and exact editable Remix URLs, preservi
         </section>
       </div>
     </div>
-    <footer><span>Pattern toolkit and processed motif assets by Andrey Holz. <a href="../history/" target="_blank" rel="noopener">History &amp; tribute</a> · <a href="../case-study/" target="_blank" rel="noopener">Restoration case study</a></span><details><summary>Selected motif sources</summary><div id="source-credits"></div></details></footer>
+    <footer><span>Pattern toolkit and processed motif assets by Andrey Holz. <a href="../history/" target="_blank" rel="noopener">History &amp; tribute</a> · <a href="../case-study/" target="_blank" rel="noopener">Restoration case study</a> · <a href="../agents/">Use with your agent</a></span><details><summary>Selected motif sources</summary><div id="source-credits"></div></details></footer>
   </main>
 
   <dialog id="remix-dialog" aria-labelledby="remix-title"><form method="dialog" class="dialog-header"><h2 id="remix-title">Remix recipe</h2><button type="submit" class="icon-button" aria-label="Close remix dialog">×</button></form><p class="muted">Share a reproducible design, or import a recipe for this collection. Imported changes are previewed before you apply them.</p><button id="copy-link" type="button" class="button secondary" disabled>Copy current remix link</button><label for="remix-input">Recipe JSON or remix link</label><textarea id="remix-input" rows="5" maxlength="24000" placeholder="Paste a Pattern Studio recipe or link"></textarea><div class="remix-actions"><button id="remix-preview" type="button" class="button primary" disabled>Preview remix</button></div><p id="remix-message" class="muted" role="status"></p><div id="remix-result" class="director-result"></div></dialog>

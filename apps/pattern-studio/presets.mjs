@@ -428,6 +428,33 @@ export const PRESETS = [
       template_intensity: 0.42,
     },
   },
+  {
+    id: "ink-open-geometry", title: "Ink Open Geometry", family: "Geometry", collection: "bw-print",
+    description: "Spaced angular crystals in black ink on white paper.",
+    colors: { background: "#FFFFFF", figures: ["#000000"] },
+    style: "clean", seed: 1458,
+    motif_ids: ["sekka.page-128.row-1.column-1", "sekka.page-114.row-1.column-1", "sekka.page-123.row-1.column-2"],
+    pattern: { layout: "square", scale: 1.12, density: 0.78, spacing: 22, orientation_deg: 0,
+      placement_jitter: 0, rotation_jitter_deg: 0, distribution: "interleaved", scale_jitter: 0 },
+  },
+  {
+    id: "ink-branching-study", title: "Ink Branching Study", family: "Botanical", collection: "bw-print",
+    description: "Airy branching leaves and winter sprigs on white paper.",
+    colors: { background: "#FFFFFF", figures: ["#000000"] },
+    style: "clean", seed: 1729,
+    motif_ids: ["sekka.page-001.row-2.column-3", "sekka.page-118.row-1.column-1", "sekka.page-113.row-2.column-2"],
+    pattern: { layout: "halfdrop", scale: 1.22, density: 0.76, spacing: 24, orientation_deg: 0,
+      placement_jitter: 0.12, rotation_jitter_deg: 10, distribution: "balanced", scale_jitter: 0.07 },
+  },
+  {
+    id: "ink-ornamental-medallions", title: "Ink Ornamental Medallions", family: "Ornamental", collection: "bw-print",
+    description: "Separated floral medallions and small ornamental accents in black ink.",
+    colors: { background: "#FFFFFF", figures: ["#000000"] },
+    style: "clean", seed: 2061,
+    motif_ids: ["sekka.page-111.row-1.column-2", "sekka.page-114.row-2.column-1", "sekka.page-110.row-2.column-1"],
+    pattern: { layout: "hex", scale: 1.15, density: 0.75, spacing: 24, orientation_deg: 0,
+      placement_jitter: 0.04, rotation_jitter_deg: 3, distribution: "balanced", scale_jitter: 0.04 },
+  },
 ];
 
 /** A curated preset is available only if every requested artwork style exists. */

@@ -3,7 +3,7 @@
 Compose seamless snow-crystal patterns using historical ink or smooth vector
 artwork, then export a repeat tile or full surface as SVG or PNG with an optional transparent background. Choose a wallpaper or 300 dpi print size, download a sheet of unique motifs, or save a reproducible pattern recipe.
 
-[Open Pattern Studio](https://derandr.github.io/sekka-pattern-studio/) · [Snowfall](https://derandr.github.io/sekka-pattern-studio/apps/snowfall/) · [History and tribute](https://derandr.github.io/sekka-pattern-studio/apps/history/) · [Restoration case study](https://derandr.github.io/sekka-pattern-studio/apps/case-study/)
+[Open Pattern Studio](https://derandr.github.io/sekka-pattern-studio/) · [Snowfall](https://derandr.github.io/sekka-pattern-studio/apps/snowfall/) · [History and tribute](https://derandr.github.io/sekka-pattern-studio/apps/history/) · [Restoration case study](https://derandr.github.io/sekka-pattern-studio/apps/case-study/) · [Use with your agent](https://derandr.github.io/sekka-pattern-studio/apps/agents/)
 
 The browser composes patterns from 230 verified historical motifs using static artwork and JavaScript. An optional [Sekka Planner 135M model](https://huggingface.co/AndrHolz/sekka-planner-135m-onnx) runs inference on the user's device after a deliberate download. Snowfall offers an animated desktop or mobile background with color presets, adjustable snowfall speed, music and an optional clock.
 
@@ -12,6 +12,8 @@ Try the two 2027 Aqua Splash-inspired presets and customize them in Pattern Stud
 The [collection index](data/processed/revival_collection/local-bundle/studio-index.json) records individual motif credits and checksums. See [source notices](NOTICE.md) for institution-specific reuse terms.
 
 ## Install the agent skill
+
+The [Use with your agent guide](https://derandr.github.io/sekka-pattern-studio/apps/agents/) includes launcher setup, transparent PNG, batch print and exact replay workflows.
 
 Give your own agent the ability to compose patterns from the verified collection, export SVG/PNG artwork and return editable Remix links. A web-capable agent can use [the live Studio](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/) and [online skill instructions](https://derandr.github.io/sekka-pattern-studio/public_assets/agent/SKILL.md) directly. You can also [read the skill](skills/sekka-pattern-studio/SKILL.md) before installation.
 

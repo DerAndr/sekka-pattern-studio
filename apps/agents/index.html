@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Use with your agent · Sekka Pattern Studio</title>
+  <link rel="stylesheet" href="agents.css">
+  <script type="module" src="agents.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="../pattern-studio/"><span class="mark" aria-hidden="true">雪</span> Sekka Pattern Studio</a>
+    <nav aria-label="Site"><a href="../pattern-studio/">Open Studio</a><a href="#setup">Setup</a><a href="#workflows">Workflows</a></nav>
+  </header>
+  <main id="main">
+    <p class="eyebrow">Studio resources</p>
+    <h1>Use with your agent</h1>
+    <p class="lead">Give your agent the Sekka skill or export artwork yourself from a terminal. The online launcher fetches verified assets and renders locally. No clone, account or AI model is needed.</p>
+    <div class="links"><a href="../../public_assets/agent/SKILL.md" download="sekka-pattern-studio-SKILL.md">Download skill (.md)</a><a href="../../public_assets/agent/SKILL.md">Read raw SKILL.md</a><a href="../pattern-studio/">Open Pattern Studio</a></div>
+    <section id="setup">
+      <h2>1. Download the launcher</h2>
+      <p>Use Python 3.10+ and Node.js 20+ with an internet connection. Run these commands in a working folder. The launcher downloads verified components as needed.</p>
+      <h3>macOS, Linux or Git Bash</h3>
+      <div class="codebox"><pre id="setup-sh">curl -fsSL https://derandr.github.io/sekka-pattern-studio/public_assets/agent/compose-online.py -o compose-online.py</pre><button type="button" data-copy="setup-sh">Copy command</button><span class="feedback" role="status"></span></div>
+      <h3>Windows PowerShell</h3>
+      <div class="codebox"><pre id="setup-ps">$env:PYTHONUTF8='1'
+Invoke-WebRequest 'https://derandr.github.io/sekka-pattern-studio/public_assets/agent/compose-online.py' -OutFile 'compose-online.py'</pre><button type="button" data-copy="setup-ps">Copy commands</button><span class="feedback" role="status"></span></div>
+      <p class="note">Examples below use <code>python</code>. On macOS or Linux, use <code>python3</code> if that is your Python 3 command.</p>
+    </section>
+    <section id="workflows">
+      <h2>2. Choose a workflow</h2>
+      <article>
+        <h3>Transparent repeat PNG</h3>
+        <p>Export the Winter Lace preset as a seamless tile. The launcher writes the PNG and its receipt and prints an editable Remix link.</p>
+        <div class="codebox"><pre id="tile">python compose-online.py --preset winter-lace-2027 winter-lace.png --mode tile --transparent-background</pre><button type="button" data-copy="tile">Copy command</button><span class="feedback" role="status"></span></div>
+        <details><summary>Copy a prompt for your agent</summary>
+          <div class="codebox"><pre id="tile-prompt">Read https://derandr.github.io/sekka-pattern-studio/public_assets/agent/SKILL.md. Download the online launcher as described there and export the Winter Lace 2027 preset as a transparent seamless PNG tile. Inspect the result and return the PNG and its exact editable Remix URL.</pre><button type="button" data-copy="tile-prompt">Copy prompt</button><span class="feedback" role="status"></span></div>
+        </details>
+      </article>
+      <article>
+        <h3>One recipe, wallpaper and A4 print</h3>
+        <p>Copy and run this block in the launcher folder. It exports a verified Midnight Aqua receipt, writes the complete batch file and exports both surfaces.</p>
+        <div class="codebox"><pre id="batch-run">python compose-online.py --preset midnight-aqua-2027 source.svg --mode surface --size 4k
+python -c "import json; from pathlib import Path; receipt=json.loads(Path('source.svg.receipt.json').read_text(encoding='utf-8')); outputs=[{'path':'wallpaper.svg','mode':'surface','size':'4k','transparent_background':False},{'path':'print.png','mode':'surface','size':'a4','transparent_background':False}]; Path('batch.json').write_text(json.dumps({'schema_version':1,'receipt':receipt,'outputs':outputs},ensure_ascii=False,indent=2),encoding='utf-8')"
+python compose-online.py --batch batch.json</pre><button type="button" data-copy="batch-run">Copy commands</button><span class="feedback" role="status"></span></div>
+        <details><summary>Inspect the batch output settings</summary>
+          <p>The commands insert the verified receipt into this structure.</p>
+          <div class="codebox"><pre id="batch">{
+  "schema_version": 1,
+  "receipt": null,
+  "outputs": [
+    {
+      "path": "wallpaper.svg",
+      "mode": "surface",
+      "size": "4k",
+      "transparent_background": false
+    },
+    {
+      "path": "print.png",
+      "mode": "surface",
+      "size": "a4",
+      "transparent_background": false
+    }
+  ]
+}</pre><button type="button" data-copy="batch">Copy template</button><span class="feedback" role="status"></span></div>
+        </details>
+        <p class="note">The batch creates a 3840 × 2160 SVG and a 300 dpi A4 PNG, each with a receipt and export manifest. Batch destinations must be new files. Choose new names or move previous outputs before rerunning.</p>
+      </article>
+      <article>
+        <h3>Replay an exact export</h3>
+        <p>Request an export manifest when creating artwork. Keep it with the output, then replay it using the same file format. This example records the tile settings and replays them.</p>
+        <div class="codebox"><pre id="replay">python compose-online.py --preset winter-lace-2027 original.png --mode tile --transparent-background --export-manifest
+python compose-online.py --replay-export original.png.export.json replay.png</pre><button type="button" data-copy="replay">Copy commands</button><span class="feedback" role="status"></span></div>
+        <p class="note">A Remix link alone does not capture every export option. The export manifest records the format, size, mode and transparency.</p>
+      </article>
+    </section>
+    <footer><a href="../../public_assets/agent/README.md">Agent documentation</a> · <a href="../pattern-studio/">Return to Studio</a></footer>
+  </main>
+</body>
+</html>

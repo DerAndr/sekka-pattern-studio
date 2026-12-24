@@ -1,5 +1,7 @@
 # External AI agents
 
+[Use with your agent](https://derandr.github.io/sekka-pattern-studio/apps/agents/) provides copyable launcher setup, transparent PNG, batch export and exact replay workflows.
+
 [Download the agent skill](https://derandr.github.io/sekka-pattern-studio/public_assets/agent/SKILL.md) · [Example pattern receipt](https://derandr.github.io/sekka-pattern-studio/public_assets/agent/example-receipt.json) · [Open Pattern Studio](https://derandr.github.io/sekka-pattern-studio/)
 
 Give `SKILL.md` to an external AI agent that supports Markdown skills, or share its public URL with a web-capable agent. The skill shows how to select verified motif IDs and mixed families, use Japanese shape labels, create or refine a composition online or locally, export attributed artwork, and return an editable Remix link. It also explains the optional AI Art Director and Snowfall scene controls.

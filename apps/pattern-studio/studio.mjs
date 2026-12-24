@@ -1,7 +1,7 @@
 import { COMPOSER_VERSION, SUPPORTED_DISTRIBUTIONS, SUPPORTED_TEMPLATES, SUPPORTED_LAYOUTS, composePatternSvg } from '../../packages/pattern-composer/index.js?v=20261222k';
 import { validateIndex, collectionAttribution, checkCollectionReceipt, VerifiedAssetCache, artworkForStyle, motifForReference, referenceForStyle, artworkStyle } from './collection.mjs?v=20261228a';
 import { createReceipt, paletteColors, propose, safari, family, analyzeDirection, directionVariations, describeDirectionCandidate, matchesRenderedSizeIntent, changedFields, encodeRemix, decodeRemix } from './creative.mjs?v=20261228a';
-import { availablePresets, presetReceipt } from './presets.mjs?v=20261228a';
+import { availablePresets, presetReceipt } from './presets.mjs?v=20261228b';
 import { localModel } from '../../packages/local-art-director/selection.js?v=20261222d';
 import { selectedPlannerFiles, validatePlannerFiles } from '../../packages/local-art-director/planner.js?v=20261222d';
 import { EditQueue, rangeTransactions, readDraft, writeDraft, requestedDesign, consumeDesignRequest } from './studio-state.mjs';
@@ -59,6 +59,7 @@ let batch = 0;
 let activeTab = 'presets';
 let curatedPresets = [];
 let presetPage = 0;
+let presetFilter = 'all';
 let presetRenderJob = 0;
 const PRESET_PAGE_SIZE = 6;
 let refreshTimer;
@@ -633,10 +634,15 @@ function replaceCards(container, items, builder = card, emptyMessage = 'Save the
   for (const item of items) container.append(builder(item));
 }
 
+function filteredPresets() {
+  return presetFilter === 'all' ? curatedPresets : curatedPresets.filter(preset => preset.collection === presetFilter);
+}
+
 async function renderPresets() {
   const job = ++presetRenderJob;
   const container = $('preset-cards');
-  const pageCount = Math.max(1, Math.ceil(curatedPresets.length / PRESET_PAGE_SIZE));
+  const presets = filteredPresets();
+  const pageCount = Math.max(1, Math.ceil(presets.length / PRESET_PAGE_SIZE));
   presetPage = Math.min(presetPage, pageCount - 1);
   $('preset-page').textContent = `${presetPage + 1} / ${pageCount}`;
   $('preset-prev').disabled = presetPage === 0;
@@ -644,7 +650,7 @@ async function renderPresets() {
   clearContent(container);
   const pending = element('p', 'muted', 'Preparing curated patterns…');
   container.append(pending);
-  const visible = curatedPresets.slice(presetPage * PRESET_PAGE_SIZE, (presetPage + 1) * PRESET_PAGE_SIZE);
+  const visible = presets.slice(presetPage * PRESET_PAGE_SIZE, (presetPage + 1) * PRESET_PAGE_SIZE);
   for (const preset of visible) {
     let node;
     try {
@@ -906,9 +912,9 @@ function updateModelDetail() {
   $('director-model-summary').textContent = ready ? (model.planner ? 'Ready to compose new designs from your brief.' : 'Ready to rank library compositions.')
     : aiEnabled ? 'First download may take a few minutes, depending on your connection. Library generation is still available.'
       : model.localFiles ? 'Choose model files in settings, then load them.' : `Optional local AI · ${size} first download. ${model.planner ? 'Enable it for AI-generated designs.' : 'Enable it for AI-ranked designs.'}`;
-  button.textContent = ready ? 'Unload AI' : aiEnabled ? 'Cancel loading' : model.localFiles ? 'Load local model' : `Enable AI · ${size}`;
-  button.classList.toggle('primary', !aiEnabled);
-  button.classList.toggle('secondary', aiEnabled);
+  button.textContent = ready ? 'Unload AI' : aiEnabled ? 'Cancel loading' : model.localFiles ? 'Load local model' : `Load local model · ${size}`;
+  button.classList.remove('primary');
+  button.classList.add('secondary');
 }
 
 function disableLocalAi(message = AI_NOTICE) {
@@ -1673,6 +1679,12 @@ function addListeners() {
     selectTab(next.dataset.tab);
     next.focus();
   });
+  $('preset-filter').addEventListener('change', event => {
+    presetFilter = event.target.value;
+    presetPage = 0;
+    $('print-preset-help').hidden = presetFilter !== 'bw-print';
+    renderPresets();
+  });
   $('preset-prev').addEventListener('click', () => { presetPage = Math.max(0, presetPage - 1); renderPresets(); });
   $('preset-next').addEventListener('click', () => { presetPage++; renderPresets(); });
   $('browse-presets').addEventListener('click', () => {
@@ -1880,7 +1892,13 @@ async function start() {
     $('history-count').textContent = history.length;
     refreshControls();
     renderMain();
-    const matchingPreset = curatedPresets.findIndex(preset => matchesPreset(current, preset));
+    const openedPreset = curatedPresets.find(preset => matchesPreset(current, preset));
+    if (openedPreset?.collection === 'bw-print') {
+      presetFilter = 'bw-print';
+      $('preset-filter').value = presetFilter;
+      $('print-preset-help').hidden = false;
+    }
+    const matchingPreset = filteredPresets().findIndex(preset => matchesPreset(current, preset));
     if (matchingPreset >= 0) presetPage = Math.floor(matchingPreset / PRESET_PAGE_SIZE);
     selectTab(curatedPresets.length ? 'presets' : 'safari');
     addListeners();

@@ -7,6 +7,8 @@ description: Use Sekka Pattern Studio online via a browser or browserless export
 
 ## Public resources
 
+- [Use with your agent](https://derandr.github.io/sekka-pattern-studio/apps/agents/) for copyable setup and export workflows.
+
 - [Open Studio](https://derandr.github.io/sekka-pattern-studio/)
 - [Verified motif collection index](https://derandr.github.io/sekka-pattern-studio/data/processed/revival_collection/local-bundle/studio-index.json)
 - [Motif families and Japanese shape vocabulary](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/motif-morphology.mjs)
