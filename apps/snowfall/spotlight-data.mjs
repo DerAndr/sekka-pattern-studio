@@ -1,0 +1,40 @@
+import { MORPHOLOGY_FACETS, motifFacets } from '../pattern-studio/motif-morphology.mjs';
+
+// Editorial cards describe the historical artwork. Other motifs use the
+// catalogue's descriptive tags, without inferring an individual interpretation.
+export function spotlightCard(motif, cards = {}) {
+  const facets = motifFacets(motif.id)
+    .map(id => MORPHOLOGY_FACETS.find(facet => facet.id === id)).filter(Boolean);
+  const card = Object.hasOwn(cards, motif.id) ? cards[motif.id] : null;
+  const shape = facets[0]?.label.split(' / ')[0] || 'Snow crystal';
+  return {
+    title: card?.title || shape + (facets.length ? ' crystal' : ''),
+    geometry: card?.geometry || (facets.length
+      ? 'Catalogue shape tags include ' + facets.map(facet => facet.label).join(', ') + '.'
+      : 'Historical snow crystal drawing.'),
+    impression: card?.impression || null,
+    suggestion: card?.suggestion || 'Try a spacious repeat on paper to give the outline room to stand out.',
+    facet: facets[0],
+  };
+}
+
+export function spotlightOrder(motifs, cards = {}) {
+  const byId = new Map(motifs.map(motif => [motif.id, motif]));
+  const curated = Object.keys(cards).filter(id => byId.has(id));
+  return curated.length ? curated : motifs.map(motif => motif.id);
+}
+
+export function spotlightStep(order, current, direction) {
+  if (!order.length) return null;
+  const index = order.indexOf(current);
+  if (index < 0) return direction < 0 ? order.at(-1) : order[0];
+  return order[(index + direction + order.length) % order.length];
+}
+
+export function spotlightUrl(base, id) {
+  const url = new URL(base);
+  url.search = '';
+  url.hash = '';
+  if (id) url.searchParams.set('motif', id);
+  return url;
+}

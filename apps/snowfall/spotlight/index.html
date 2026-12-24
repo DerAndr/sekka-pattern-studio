@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101d35">
+  <title>Crystal Spotlight · Sekka</title>
+  <link rel="stylesheet" href="./spotlight.css?v=20261229b">
+  <script type="module" src="./spotlight.mjs?v=20261229a"></script>
+</head>
+<body data-light="false" data-paused="true">
+  <div class="winter" aria-hidden="true"></div>
+  <header class="masthead">
+    <nav aria-label="Sekka pages">
+      <a href="../">← Snowfall</a>
+      <a href="../../pattern-studio/">Pattern Studio</a>
+    </nav>
+    <span class="seal" aria-label="Sekka">雪</span>
+  </header>
+  <main>
+    <div class="heading">
+      <p class="eyebrow">Snowfall · Gallery</p>
+      <h1>Crystal Spotlight</h1>
+      <p>Take a closer look at a historical snow crystal.</p>
+    </div>
+    <div class="gallery">
+      <section class="stage" aria-label="Crystal display">
+        <div class="stage-ring" aria-hidden="true"></div>
+        <div class="art-wrap">
+          <img id="spotlight-art" alt="" hidden>
+          <p id="art-status" role="status">Preparing the crystal…</p>
+        </div>
+        <div class="stage-controls">
+          <button id="spotlight-prev" type="button" disabled>← Previous</button>
+          <button id="spotlight-next" type="button" disabled>Next →</button>
+          <button id="spotlight-pause" type="button">Pause rotation</button>
+        </div>
+      </section>
+      <article id="spotlight-caption" class="caption" aria-live="polite">
+        <p id="spotlight-count" class="eyebrow">Crystal study</p>
+        <h2 id="spotlight-title">Loading collection</h2>
+        <p id="spotlight-facet" class="facet" hidden></p>
+        <dl>
+          <div><dt>Geometry</dt><dd id="geometry"></dd></div>
+          <div id="impression-row"><dt>Visual impression</dt><dd id="impression"></dd></div>
+          <div><dt>Try it in a pattern</dt><dd id="suggestion"></dd></div>
+        </dl>
+        <div class="source">
+          <span class="eyebrow">Source</span>
+          <p id="source-credit"></p>
+          <a id="source-link" hidden>Archive record ↗</a>
+          <details id="source-disclosure" hidden>
+            <summary>Source details</summary>
+            <p id="source-details"></p>
+          </details>
+        </div>
+      </article>
+    </div>
+    <div class="toolbar" aria-label="Spotlight actions">
+      <div class="actions">
+        <button id="spotlight-share" type="button" disabled>Copy share link</button>
+        <a id="spotlight-studio" class="primary" hidden>Use this motif in Studio ↗</a>
+      </div>
+    </div>
+    <div id="share-fallback" class="share-fallback" hidden>
+      <label for="share-url">Copy this link</label>
+      <input id="share-url" type="url" readonly>
+    </div>
+    <p id="action-status" class="action-status" role="status"></p>
+  </main>
+</body>
+</html>

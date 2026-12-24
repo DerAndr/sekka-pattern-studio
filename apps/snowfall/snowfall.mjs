@@ -84,10 +84,10 @@ function updateSpotlight(advance = false) {
   const motif = readyMotifs[spotlightIndex];
   const facet = MORPHOLOGY_FACETS.find(item => motifFacets(motif.id).includes(item.id));
   $('spotlight-image').src = sprites[spotlightIndex].toDataURL('image/png');
-  link.title = facet ? `${facet.ja} (${facet.reading}) · ${facet.label}. ${facet.description}` : 'Open this historical crystal in Pattern Studio';
+  link.title = facet ? `${facet.ja} (${facet.reading}) · ${facet.label}. ${facet.description}` : 'Open this historical crystal in Crystal Spotlight';
   $('spotlight-title').textContent = facet ? `${facet.ja} · ${facet.reading}` : 'Snow crystal';
-  $('spotlight-detail').textContent = `${motif.id.replace('sekka.page-', '').replace('.row-', ' · R').replace('.column-', ' C')} ↗`;
-  const url = new URL('../pattern-studio/', location.href);
+  $('spotlight-detail').textContent = `${motif.id.replace('sekka.page-', '').replace('.row-', ' · R').replace('.column-', ' C')} · Spotlight ↗`;
+  const url = new URL('./spotlight/', location.href);
   url.searchParams.set('motif', motif.id);
   link.href = url.href;
 }
