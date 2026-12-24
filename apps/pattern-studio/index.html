@@ -6,8 +6,8 @@
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#f6f3eb">
   <title>Pattern Studio · Sekka Zusetsu</title>
-  <link rel="stylesheet" href="./styles.css?v=20261229a">
-  <script type="module" src="./studio.mjs?v=20261229a"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261230a">
+  <script type="module" src="./studio.mjs?v=20261230a"></script>
 </head>
 <body>
   <header class="topbar">
@@ -222,9 +222,22 @@ Return the actual 4K SVG, 300 dpi A4 PNG and exact editable Remix URLs, preservi
         </section>
         <section id="export-pane" class="export-panel" aria-labelledby="export-title">
           <div class="panel-intro"><div><h2 id="export-title">Download &amp; share</h2><p id="draft-status" class="muted">Your current design is kept in this browser.</p></div></div>
-          <label class="check-option export-background" for="export-transparent"><input id="export-transparent" type="checkbox"><span>Transparent background <small class="muted">For SVG and PNG downloads. Black &amp; white print uses black ink on transparency.</small></span></label>
+          <label class="check-option export-background" for="export-transparent"><input id="export-transparent" type="checkbox"><span>Transparent background <small class="muted">Applies to SVG and PNG. PDF uses white paper for transparent areas.</small></span></label>
           <p id="export-print-status" class="muted" role="status">Color output · Change Black &amp; white print above the preview.</p>
           <div class="download-options">
+            <div class="print-pdf-options"><details id="print-pdf-details">
+              <summary>Print PDF</summary>
+              <p class="muted">Preview a portrait sheet at 300 dpi. The pattern starts at the top-left margin and is clipped at the other margins.</p>
+              <div class="print-pdf-fields">
+                <label class="export-field" for="print-paper">Paper size<select id="print-paper"><option value="a4">A4 · 210 × 297 mm</option><option value="letter">US Letter · 8.5 × 11 in</option></select></label>
+                <label class="export-field" for="print-margin">All margins (mm)<input id="print-margin" type="number" min="0" step="any" value="10" inputmode="decimal" aria-describedby="print-margin-error"></label>
+              </div>
+              <p id="print-margin-error" class="muted" role="status"></p>
+              <div class="print-page-preview"><img id="print-page-image" alt="Printable page preview" hidden></div>
+              <p id="print-page-note" class="muted"></p>
+              <button id="export-print-pdf" class="button primary" type="button" disabled>Download print PDF</button>
+              <p id="print-pdf-status" class="muted" role="status">Print at actual size for the selected margins.</p>
+            </details></div>
             <div><h3>Seamless repeat tile</h3><p class="muted">A tile that can repeat across any surface.</p><div class="download-actions"><button id="export-tile" class="button secondary" type="button">Download tile SVG</button><button id="export-tile-png" class="button secondary" type="button">Download tile PNG</button></div></div>
             <div><h3>Full pattern surface</h3><p class="muted">A complete image at your chosen export size.</p><label class="export-field" for="export-size">Output size<select id="export-size"><option value="current">Current canvas</option></select></label><p id="export-size-note" class="muted"></p><div class="download-actions"><button id="export-surface" class="button secondary" type="button">Download surface SVG</button><button id="export-surface-png" class="button primary" type="button">Download surface PNG</button></div></div>
             <div class="motif-sheet-options"><h3>Snow crystal motif sheet</h3><p class="muted">One copy of each unique motif, in an evenly spaced grid. Uses your current ink color and background setting.</p><div class="sheet-fields"><label class="export-field" for="sheet-scope">Motifs<select id="sheet-scope"><option value="selected">Current selection</option><option value="collection">Entire collection</option></select></label><label class="check-option" for="sheet-labels"><input id="sheet-labels" type="checkbox" checked>Include motif IDs</label></div><div class="download-actions"><button id="export-sheet-svg" class="button secondary" type="button">Download motif sheet SVG</button><button id="export-sheet-png" class="button secondary" type="button">Download motif sheet PNG</button></div></div>

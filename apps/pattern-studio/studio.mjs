@@ -8,6 +8,7 @@ import { EditQueue, rangeTransactions, readDraft, writeDraft, requestedDesign, c
 import { MORPHOLOGY_FACETS, motifFacets, facetForPrompt, motifMatchesSearch } from './motif-morphology.mjs?v=20261228a';
 import { libraryDirections, renderedMotifSizes, readableComposition, sizeRepair, densityEdit, libraryCandidateSummary } from './library-direction.mjs?v=20261228a';
 import { artworkContrastWarning } from './director-colors.mjs?v=20261228a';
+import { printLayout, printPageSvg, makePrintPdf } from './print-pdf.mjs?v=20261230a';
 import { rasterizePatternPng } from './png-export.mjs?v=20261229a';
 import { SURFACE_SIZES, getSurfaceSize, surfaceReceipt, printSvg, exportManifest, motifSheetMetadata, composeMotifSheet } from './export-options.mjs?v=20261229a';
 
@@ -480,6 +481,7 @@ function refreshControls() {
 }
 
 function renderMain(result = compose(current, mode, null, { blackAndWhite })) {
+  schedulePrintPreview();
   previewRepeatCell = result.repeatCell;
   const sizes = renderedMotifSizes(previewRepeatCell);
   if (sizes) {
@@ -1365,6 +1367,63 @@ function download(filename, content, mimeType) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+let printPreviewFrame = 0;
+let printBusy = false;
+function printPage() {
+  const layout = printLayout($('print-paper').value, $('print-margin').value);
+  const receipt = surfaceReceipt(validated(current), layout.size);
+  const options = { transparentBackground: $('export-transparent').checked, blackAndWhite };
+  const page = printPageSvg(compose(receipt, 'surface', null, options), layout);
+  return { layout, receipt, options, page };
+}
+
+function schedulePrintPreview() {
+  if (!$('print-pdf-details')?.open || printPreviewFrame) return;
+  printPreviewFrame = requestAnimationFrame(() => {
+    printPreviewFrame = 0;
+    if (!$('print-pdf-details').open || !current) return;
+    try {
+      const { layout, page } = printPage();
+      assignSvg($('print-page-image'), page.svg);
+      $('print-page-image').hidden = false;
+      $('print-margin-error').textContent = '';
+      $('print-margin').removeAttribute('aria-invalid');
+      $('export-print-pdf').disabled = printBusy;
+      $('print-page-note').textContent = `${layout.size.label} · ${Number(layout.contentWidth.toFixed(2))} × ${Number(layout.contentHeight.toFixed(2))} mm printable area · 300 dpi`;
+    } catch (error) {
+      revokeImage($('print-page-image'));
+      $('print-page-image').hidden = true;
+      $('print-margin-error').textContent = error.message;
+      $('print-margin').setAttribute('aria-invalid', 'true');
+      $('print-page-note').textContent = '';
+      $('export-print-pdf').disabled = true;
+    }
+  });
+}
+
+async function exportPrintPdf() {
+  if (printBusy) return;
+  printBusy = true;
+  const button = $('export-print-pdf');
+  button.disabled = true;
+  button.textContent = 'Preparing PDF…';
+  $('print-pdf-status').textContent = 'Rendering the page locally at 300 dpi…';
+  try {
+    await editQueue.run(() => {});
+    const { layout, receipt, options, page } = printPage();
+    const blob = await makePrintPdf(page, receipt, layout, { ...options, dpi: 300 });
+    const stem = exportStem(receipt, 'print', { ...options, size: layout.size });
+    download(`${stem}.pdf`, blob, 'application/pdf');
+    $('print-pdf-status').textContent = 'PDF downloaded. Print at actual size for the selected margins.';
+  } catch (error) {
+    $('print-pdf-status').textContent = `PDF could not be downloaded. ${error.message}`;
+  } finally {
+    printBusy = false;
+    button.textContent = 'Download print PDF';
+    schedulePrintPreview();
+  }
+}
+
 function refreshExportOptions() {
   if (!current) return;
   const size = getSurfaceSize($('export-size').value);
@@ -1590,6 +1649,11 @@ function observeWorkbench() {
 
 function addListeners() {
   populateExportSizes();
+  $('print-pdf-details').addEventListener('toggle', schedulePrintPreview);
+  $('print-paper').addEventListener('change', schedulePrintPreview);
+  $('print-margin').addEventListener('input', schedulePrintPreview);
+  $('export-transparent').addEventListener('change', schedulePrintPreview);
+  $('export-print-pdf').addEventListener('click', exportPrintPdf);
   $('export-size').addEventListener('change', refreshExportOptions);
   document.querySelector('.snow-link').addEventListener('click', event => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
