@@ -1,5 +1,5 @@
 import { analyzeDirection, createReceipt, paletteColors, propose, describeColor } from './creative.mjs?v=20261228a';
-import { artworkStyle, referenceForStyle } from './collection.mjs?v=20261228a';
+import { artworkStyle, referenceForStyle } from './collection.mjs?v=20261230c';
 import { facetsForBrief, motifFacets } from './motif-morphology.mjs?v=20261228a';
 import { PLAN_FIELDS, parsePlan } from '../../packages/local-art-director/planner.js?v=20261222d';
 import { artworkContrastWarning } from './director-colors.mjs?v=20261228a';

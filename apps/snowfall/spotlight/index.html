@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101d35">
   <title>Crystal Spotlight · Sekka</title>
-  <link rel="stylesheet" href="./spotlight.css?v=20261229d">
-  <script type="module" src="./spotlight.mjs?v=20261229c"></script>
+  <link rel="stylesheet" href="./spotlight.css?v=20261229e">
+  <script type="module" src="./spotlight.mjs?v=20261229d"></script>
 </head>
 <body data-light="false" data-paused="true">
   <div class="winter" aria-hidden="true"></div>
@@ -43,6 +43,14 @@
         <p id="spotlight-count" class="eyebrow">Crystal study</p>
         <h2 id="spotlight-title">Loading collection</h2>
         <p id="spotlight-facet" class="facet" hidden></p>
+        <label id="spotlight-style-field" class="line-style" hidden>
+          Line style
+          <select id="spotlight-style">
+            <option value="historical">Historical ink</option>
+            <option value="clean">Clean vector</option>
+            <option value="geometry">Geometric vector</option>
+          </select>
+        </label>
         <section class="swatch" aria-labelledby="swatch-heading">
           <div class="swatch-heading">
             <h3 id="swatch-heading">Seamless repeat</h3>

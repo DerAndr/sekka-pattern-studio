@@ -69,6 +69,11 @@ body[data-paused="true"] #spotlight-art { animation-play-state: paused; }
 .caption { padding: clamp(20px, 3vw, 35px); display: flex; flex-direction: column; }
 h2 { font-size: clamp(1.7rem, 3vw, 2.65rem); overflow-wrap: anywhere; }
 .facet { color: var(--muted); margin: .55rem 0 0; }
+.line-style { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; margin-top: .9rem; font-size: .85rem; }
+.line-style select {
+  min-height: 44px; max-width: 100%; padding: .4rem .55rem; font: inherit; color: var(--ink);
+  background: var(--panel); border: 1px solid var(--line); border-radius: .55rem;
+}
 dl { margin: 1.35rem 0; display: grid; gap: 1rem; }
 dt { color: var(--muted); }
 dd { margin: .25rem 0 0; line-height: 1.5; }

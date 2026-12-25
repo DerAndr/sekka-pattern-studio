@@ -1,8 +1,8 @@
 import { parseMotif } from '../../pattern-studio/parse-motif.mjs';
-import { AdvanceClock, spotlightReceipt, spotlightPatternUrl, spotlightSurface } from '../spotlight-swatch.mjs';
-import { validateIndex } from '../../pattern-studio/collection.mjs';
+import { AdvanceClock, spotlightReceipt, spotlightPatternUrl, spotlightSurface } from '../spotlight-swatch.mjs?v=20261230c';
+import { artworkForStyle, validateIndex } from '../../pattern-studio/collection.mjs?v=20261230c';
 import { lightScene, scenePreferences } from '../scene-settings.mjs';
-import { spotlightCard, spotlightOrder, spotlightStep, spotlightUrl } from '../spotlight-data.mjs';
+import { spotlightCard, spotlightOrder, spotlightStep, spotlightUrl } from '../spotlight-data.mjs?v=20261230c';
 import { SPOTLIGHT_CARDS } from '../spotlight-cards.mjs';
 
 const $ = id => document.getElementById(id);
@@ -20,6 +20,7 @@ let motifs = new Map(), order = [], selected = null, request = null, objectUrl =
 let generation = 0, loaded = false, release = null, swatchUrl = null, verifiedBytes = null, swatchJob = 0;
 let auto = !new URL(location.href).searchParams.has('motif') && !reduced.matches;
 let timer = null, pageActive = true, focusView = false;
+let preferredStyle = 'historical';
 const clock = new AdvanceClock();
 
 function scheduleAdvance() {
@@ -69,8 +70,10 @@ async function renderSwatch(motif, bytes, token) {
   const job = ++swatchJob;
   let url;
   try {
-    const asset = parseMotif(bytes, motif.id, motif.assets.svg.sha256);
-    const receipt = spotlightReceipt(motif, release);
+    const style = $('spotlight-style').value;
+    const artwork = artworkForStyle(motif, style);
+    const asset = parseMotif(bytes, motif.id, artwork.assets.svg.sha256);
+    const receipt = spotlightReceipt(motif, release, style);
     const svg = spotlightSurface(receipt, asset);
     url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
     const probe = new Image();
@@ -126,7 +129,8 @@ async function loadArtwork(motif) {
   status.textContent = 'Preparing the crystal…';
   let url;
   try {
-    const descriptor = motif.assets.svg;
+    const style = $('spotlight-style').value;
+    const descriptor = artworkForStyle(motif, style).assets.svg;
     const response = await fetch(new URL(descriptor.path, indexUrl), { signal: controller.signal });
     if (!response.ok) throw new Error('Artwork unavailable');
     const bytes = await response.arrayBuffer();
@@ -143,7 +147,7 @@ async function loadArtwork(motif) {
     objectUrl = url;
     url = null;
     const image = $('spotlight-art');
-    image.alt = 'Historical snow crystal ' + motif.id;
+    image.alt = $('spotlight-style').selectedOptions[0].textContent + ' of ' + motif.id;
     image.src = objectUrl;
     image.hidden = false;
     $('spotlight-details').disabled = false;
@@ -161,11 +165,25 @@ async function loadArtwork(motif) {
   }
 }
 function setText(id, value) { $(id).textContent = value; }
+function refreshLineStyle(motif) {
+  const input = $('spotlight-style');
+  $('spotlight-style-field').hidden = !motif?.variants;
+  for (const option of input.options) {
+    const available = option.value === 'historical' || !!motif?.variants?.[option.value];
+    option.disabled = option.hidden = !available;
+  }
+  input.value = motif?.variants?.[preferredStyle] ? preferredStyle
+    : preferredStyle === 'geometry' && motif?.variants?.clean ? 'clean' : 'historical';
+}
+
+const currentSpotlightUrl = () => spotlightUrl(location.href, selected, $('spotlight-style').value);
+
 function showSelection(id, writeHistory = false) {
   const motif = motifs.get(id);
   clock.reset();
   clearArtwork();
   selected = motif?.id || null;
+  refreshLineStyle(motif);
   scheduleAdvance();
   $('share-fallback').hidden = true;
   setText('action-status', '');
@@ -200,7 +218,7 @@ function showSelection(id, writeHistory = false) {
   const studio = new URL('../../pattern-studio/', location.href);
   studio.searchParams.set('motif', motif.id);
   $('spotlight-studio').href = studio.href;
-  if (writeHistory) history.pushState(null, '', spotlightUrl(location.href, motif.id));
+  if (writeHistory) history.pushState(null, '', currentSpotlightUrl());
   if (!document.hidden) loadArtwork(motif);
 }
 function navigate(direction) {
@@ -209,6 +227,16 @@ function navigate(direction) {
 }
 $('spotlight-prev').addEventListener('click', () => navigate(-1));
 $('spotlight-next').addEventListener('click', () => navigate(1));
+$('spotlight-style').addEventListener('change', () => {
+  if (!selected) return;
+  preferredStyle = $('spotlight-style').value;
+  $('share-fallback').hidden = true;
+  setText('action-status', '');
+  clock.reset();
+  scheduleAdvance();
+  history.replaceState(null, '', currentSpotlightUrl());
+  loadArtwork(motifs.get(selected));
+});
 $('spotlight-details').addEventListener('click', () => showFocusView(!focusView));
 document.addEventListener('keydown', event => {
   if (focusView && event.key === 'Escape') {
@@ -250,20 +278,23 @@ window.addEventListener('pageshow', event => {
 });
 function readLocation() {
   if (!loaded) return;
-  const id = new URL(location.href).searchParams.get('motif');
+  const params = new URL(location.href).searchParams;
+  const id = params.get('motif');
+  const style = params.get('style');
+  preferredStyle = ['clean', 'geometry'].includes(style) ? style : 'historical';
   if (id !== null) auto = false;
   showSelection(id === null ? order[0] : id);
 }
 window.addEventListener('popstate', readLocation);
 $('spotlight-share').addEventListener('click', async () => {
   if (!selected) return;
-  const url = spotlightUrl(location.href, selected).href;
+  const url = currentSpotlightUrl().href;
   try {
     if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
     await navigator.clipboard.writeText(url);
-    if (url === spotlightUrl(location.href, selected).href) setText('action-status', 'Share link copied.');
+    if (url === currentSpotlightUrl().href) setText('action-status', 'Share link copied.');
   } catch {
-    if (!selected || url !== spotlightUrl(location.href, selected).href) return;
+    if (!selected || url !== currentSpotlightUrl().href) return;
     $('share-url').value = url;
     $('share-fallback').hidden = false;
     $('share-url').focus();

@@ -79,10 +79,16 @@ def check_collection(root, entries):
         if motif_id in seen or motif["status"] != "qa_pass":
             raise ValueError(f"Duplicate or unapproved motif: {motif_id}")
         seen.add(motif_id)
-        clean = motif["variants"]["clean"]
-        if clean["source_sha256"] != motif["assets"]["svg"]["sha256"]:
-            raise ValueError(f"Clean source mismatch: {motif_id}")
-        for pair in (motif["assets"], clean):
+        variants = motif["variants"]
+        if "clean" not in variants or set(variants) - {"clean", "geometry"}:
+            raise ValueError(f"Invalid artwork variants: {motif_id}")
+        source = motif["assets"]["svg"]["sha256"]
+        digests = {source}
+        for variant in variants.values():
+            if variant["source_sha256"] != source or variant["svg"]["sha256"] in digests:
+                raise ValueError(f"Variant source or digest mismatch: {motif_id}")
+            digests.add(variant["svg"]["sha256"])
+        for pair in (motif["assets"], *variants.values()):
             for kind in ("svg", "thumb"):
                 descriptor = pair[kind]
                 rel = descriptor["path"]

@@ -1,17 +1,17 @@
 import { parseMotif } from './parse-motif.mjs';
 import { COMPOSER_VERSION, SUPPORTED_DISTRIBUTIONS, SUPPORTED_TEMPLATES, SUPPORTED_LAYOUTS, composePatternSvg } from '../../packages/pattern-composer/index.js?v=20261229a';
-import { validateIndex, collectionAttribution, checkCollectionReceipt, VerifiedAssetCache, artworkForStyle, motifForReference, referenceForStyle, artworkStyle } from './collection.mjs?v=20261228a';
+import { validateIndex, collectionAttribution, checkCollectionReceipt, VerifiedAssetCache, artworkForStyle, motifForReference, referenceForStyle, artworkStyle } from './collection.mjs?v=20261230c';
 import { createReceipt, paletteColors, propose, safari, family, analyzeDirection, directionVariations, describeDirectionCandidate, matchesRenderedSizeIntent, changedFields, encodeRemix, decodeRemix } from './creative.mjs?v=20261228a';
-import { availablePresets, presetReceipt } from './presets.mjs?v=20261228b';
+import { availablePresets, presetReceipt } from './presets.mjs?v=20261230c';
 import { localModel } from '../../packages/local-art-director/selection.js?v=20261222d';
 import { selectedPlannerFiles, validatePlannerFiles } from '../../packages/local-art-director/planner.js?v=20261222d';
 import { EditQueue, rangeTransactions, readDraft, writeDraft, requestedDesign, consumeDesignRequest } from './studio-state.mjs';
 import { MORPHOLOGY_FACETS, motifFacets, facetForPrompt, motifMatchesSearch } from './motif-morphology.mjs?v=20261228a';
-import { libraryDirections, renderedMotifSizes, readableComposition, sizeRepair, densityEdit, libraryCandidateSummary } from './library-direction.mjs?v=20261228a';
+import { libraryDirections, renderedMotifSizes, readableComposition, sizeRepair, densityEdit, libraryCandidateSummary } from './library-direction.mjs?v=20261230c';
 import { artworkContrastWarning } from './director-colors.mjs?v=20261228a';
 import { printLayout, printPageSvg, makePrintPdf } from './print-pdf.mjs?v=20261230a';
 import { rasterizePatternPng } from './png-export.mjs?v=20261229a';
-import { SURFACE_SIZES, getSurfaceSize, surfaceReceipt, printSvg, exportManifest, motifSheetMetadata, composeMotifSheet } from './export-options.mjs?v=20261229a';
+import { SURFACE_SIZES, getSurfaceSize, surfaceReceipt, printSvg, exportManifest, motifSheetMetadata, composeMotifSheet } from './export-options.mjs?v=20261230c';
 
 const CROP = new URL('../../public_assets/crops/crops_110/', import.meta.url);
 const LEGACY_STEMS = ['110_r3_c1', '110_r3_c2'];
@@ -32,7 +32,7 @@ const editQueue = new EditQueue();
 let remixJob = 0;
 const resolved = new Map();
 const refKey = ref => ref.motif_id + ':' + ref.artifact_sha256;
-const styleLabel = style => ({ historical: 'Historical ink', clean: 'Clean vector', mixed: 'Mixed artwork' })[style];
+const styleLabel = style => ({ historical: 'Historical ink', clean: 'Clean vector', geometry: 'Geometric vector', mixed: 'Mixed artwork' })[style];
 const distributionLabel = distribution => ({ legacy: 'Classic order', interleaved: 'Interleaved', balanced: 'Balanced mix' })[distribution];
 const TEMPLATE_INFO = {
   grid: { title: 'Classic repeat', description: 'Evenly spaced motifs on the chosen repeat layout.' },
@@ -384,8 +384,11 @@ function refreshControls() {
   }
   $('artwork-style').hidden = !assetDetails.some(tile => tile.variants?.clean);
   for (const control of $('artwork-style').querySelectorAll('[data-style]')) {
-    control.setAttribute('aria-pressed', String(control.dataset.style === currentStyle));
-    control.disabled = control.dataset.style === 'clean' && current.motifs.some(ref => !byId.get(ref.motif_id).variants?.clean);
+    const style = control.dataset.style;
+    const available = style === 'historical' || current.motifs.every(ref => byId.get(ref.motif_id).variants?.[style]);
+    control.setAttribute('aria-pressed', String(style === currentStyle));
+    if (style === 'geometry') control.hidden = !available;
+    control.disabled = !available;
   }
   $('selected-motifs').replaceChildren();
   for (const ref of current.motifs) {

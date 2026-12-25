@@ -35,12 +35,15 @@ export function validateIndex(index, base) {
     seen.add(m.id);
     validateAssetPair(m.assets, base);
     if (m.variants !== undefined) {
-      const clean = m.variants?.clean;
-      if (!clean || Object.keys(m.variants).some(key => key !== 'clean') ||
-          typeof clean.method !== 'string' || !clean.method.trim() ||
-          clean.source_sha256 !== m.assets.svg.sha256 || clean.svg?.sha256 === m.assets.svg.sha256)
-        fail('Invalid clean vector derivative.');
-      validateAssetPair(clean, base);
+      if (!m.variants?.clean) fail('Invalid clean vector derivative.');
+      const digests = new Set([m.assets.svg.sha256]);
+      for (const [style, variant] of Object.entries(m.variants)) {
+        if (!['clean', 'geometry'].includes(style) || typeof variant?.method !== 'string' || !variant.method.trim() ||
+            variant.source_sha256 !== m.assets.svg.sha256 || digests.has(variant.svg?.sha256))
+          fail(style === 'geometry' ? 'Invalid geometric vector derivative.' : 'Invalid clean vector derivative.');
+        validateAssetPair(variant, base);
+        digests.add(variant.svg.sha256);
+      }
     }
     if (!m.source || !['provider', 'work', 'credit', 'record'].every(k => typeof m.source[k] === 'string' && m.source[k].trim()) ||
         !webUrl(m.source.record)) fail('Invalid collection source credit.');
@@ -53,20 +56,23 @@ export function validateIndex(index, base) {
 export function artworkForStyle(motif, style) {
   if (!motif) fail('Unknown motif.');
   if (style === 'historical') return motif;
-  const clean = motif.variants?.clean;
-  if (style !== 'clean' || !clean) fail('Clean vector artwork is unavailable for this motif.');
+  const variant = ['clean', 'geometry'].includes(style) && motif.variants?.[style];
+  if (!variant) fail(style === 'geometry' ? 'Geometric vector artwork is unavailable for this motif.' : 'Clean vector artwork is unavailable for this motif.');
+  const credit = style === 'geometry' ? ' Straight-edge geometric redraw.' : ' Smooth vector derivative.';
   return {
     ...motif,
-    artworkStyle: 'clean',
-    assets: { svg: clean.svg, thumb: clean.thumb },
-    source: { ...motif.source, credit: motif.source.credit + ' Smooth vector derivative.' },
+    artworkStyle: style,
+    assets: { svg: variant.svg, thumb: variant.thumb },
+    source: { ...motif.source, credit: motif.source.credit + credit },
   };
 }
 
 export function motifForReference(motif, ref) {
   if (!motif || motif.id !== ref.motif_id) fail('Unknown motif or different artwork hash.');
   if (motif.assets.svg.sha256 === ref.artifact_sha256) return motif;
-  if (motif.variants?.clean?.svg.sha256 === ref.artifact_sha256) return artworkForStyle(motif, 'clean');
+  for (const style of ['clean', 'geometry']) {
+    if (motif.variants?.[style]?.svg.sha256 === ref.artifact_sha256) return artworkForStyle(motif, style);
+  }
   fail('Unknown motif or different artwork hash.');
 }
 
@@ -102,7 +108,7 @@ export function checkCollectionReceipt(receipt, byId, version, demoAttribution =
     const m = byId.get(ref.motif_id);
     if (seen.has(ref.motif_id)) fail('Unknown motif or different artwork hash.');
     const artwork = motifForReference(m, ref);
-    if (compatible && artwork.artworkStyle === 'clean') fail('This artwork requires the current collection release.');
+    if (compatible && artwork.artworkStyle) fail('This artwork requires the current collection release.');
     seen.add(ref.motif_id);
     return artwork;
   });

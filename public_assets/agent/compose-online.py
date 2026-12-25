@@ -118,8 +118,7 @@ def artwork_descriptors(index, refs):
         if motif is None or motif["status"] != "qa_pass":
             raise ValueError(f"Unknown or unapproved motif: {ref['motif_id']}")
         candidates = [motif["assets"]["svg"]]
-        if clean := motif.get("variants", {}).get("clean"):
-            candidates.append(clean["svg"])
+        candidates.extend(variant["svg"] for variant in motif.get("variants", {}).values())
         descriptor = next((item for item in candidates if item["sha256"] == ref["artifact_sha256"]), None)
         if descriptor is None:
             raise ValueError(f"Unexpected artwork digest: {ref['motif_id']}")
@@ -135,7 +134,7 @@ def save_artwork(root, descriptors, hashes, full_collection):
         save(root, name, verified_bytes(data, descriptor["sha256"], name))
 
     clean = all(item["path"].startswith("assets/clean/") for item in descriptors)
-    historical = all(not item["path"].startswith("assets/clean/") for item in descriptors)
+    historical = all(item["path"].count("/") == 1 for item in descriptors)
     pack = COLLECTION + f"sheet-packs/{'clean' if clean else 'historical'}.svgpack.gz"
     if full_collection and (clean or historical) and pack in hashes:
         # Full sheets use the same verified pack as the website, in index order.

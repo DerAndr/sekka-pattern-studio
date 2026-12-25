@@ -1,11 +1,11 @@
 import { composePatternSvg } from '../../packages/pattern-composer/index.js';
 import { createReceipt, encodeRemix } from '../pattern-studio/creative.mjs';
-import { collectionAttribution, referenceForStyle } from '../pattern-studio/collection.mjs';
+import { artworkForStyle, collectionAttribution, referenceForStyle } from '../pattern-studio/collection.mjs?v=20261230c';
 
 // The same receipt drives both the inline surface and the Studio import.
-export function spotlightReceipt(motif, release) {
-  const ref = referenceForStyle(motif, 'historical');
-  const receipt = createReceipt([ref], { bg: '#f0e9d8', ink: '#183b5a', accent: '#183b5a' }, collectionAttribution([motif]));
+export function spotlightReceipt(motif, release, style = 'historical') {
+  const ref = referenceForStyle(motif, style);
+  const receipt = createReceipt([ref], { bg: '#f0e9d8', ink: '#183b5a', accent: '#183b5a' }, collectionAttribution([artworkForStyle(motif, style)]));
   receipt.collection_release = release;
   receipt.canvas = { width: 720, height: 480 };
   receipt.pattern.layout = 'halfdrop';

@@ -2694,6 +2694,20 @@
             "path": "assets/clean/sekka.page-114.row-1.column-1.png",
             "sha256": "da6b5de50f8792667eea48a469226eea5c74de21c00e2fc11890c5300440a7d3"
           }
+        },
+        "geometry": {
+          "method": "source-fitted polygon rings",
+          "source_sha256": "d14c083131392ae1019ca19250e0c015528adf2c5fd71d906e7af42b724c6eb4",
+          "svg": {
+            "bytes": 1176,
+            "path": "assets/geometry/sekka.page-114.row-1.column-1.svg",
+            "sha256": "d9a8f3e7b8368efcc961394559b31528ebffb7aee376c708040922a96f53c11b"
+          },
+          "thumb": {
+            "bytes": 3863,
+            "path": "assets/geometry/sekka.page-114.row-1.column-1.png",
+            "sha256": "819430e8d68ccdb5f3f4abe6161ec8b16391abe2f9dda062f5fa35f83e578792"
+          }
         }
       }
     },

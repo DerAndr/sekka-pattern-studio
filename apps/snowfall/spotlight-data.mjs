@@ -31,10 +31,11 @@ export function spotlightStep(order, current, direction) {
   return order[(index + direction + order.length) % order.length];
 }
 
-export function spotlightUrl(base, id) {
+export function spotlightUrl(base, id, style = 'historical') {
   const url = new URL(base);
   url.search = '';
   url.hash = '';
   if (id) url.searchParams.set('motif', id);
+  if (id && ['clean', 'geometry'].includes(style)) url.searchParams.set('style', style);
   return url;
 }

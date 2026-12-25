@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#f6f3eb">
   <title>Pattern Studio · Sekka Zusetsu</title>
   <link rel="stylesheet" href="./styles.css?v=20261230a">
-  <script type="module" src="./studio.mjs?v=20261230b"></script>
+  <script type="module" src="./studio.mjs?v=20261230c"></script>
 </head>
 <body>
   <header class="topbar">
@@ -120,6 +120,7 @@
             <div class="layout-grid" role="group" aria-label="Line style">
               <button type="button" data-style="historical" aria-pressed="true" title="Original restored printed contours">Historical ink</button>
               <button type="button" data-style="clean" aria-pressed="false" title="Smooth vector contours">Clean vector</button>
+              <button type="button" data-style="geometry" aria-pressed="false" title="Straight-edge redraw from the source motif" hidden>Geometric vector</button>
             </div>
           </div>
           <p id="motif-feedback" class="section-feedback"></p>
