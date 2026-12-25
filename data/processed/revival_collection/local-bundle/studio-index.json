@@ -2109,6 +2109,21 @@
             "path": "assets/clean/sekka.page-111.row-2.column-2.png",
             "sha256": "7b81b03a6987a0634d93edc34b8d499cee6c5b5865d7fd6c7156d5a96b14a2e2"
           }
+        },
+        "symmetric": {
+          "method": "Six serrated lobes join the circular hub at the rounded valleys, following the reviewed interpretation of the archival prints. The center of the hub remains open",
+          "rotation_order": 6,
+          "source_sha256": "063d8655949ef833b8395c67c861fcb87b54dfeead126272f8536b2e3be42eb8",
+          "svg": {
+            "bytes": 11226,
+            "path": "assets/symmetric/sekka.page-111.row-2.column-2.svg",
+            "sha256": "059e67c535a6e1ebb7320d9306690f6fbeba4f1c8b41fba9c5831c7253b0936b"
+          },
+          "thumb": {
+            "bytes": 4312,
+            "path": "assets/symmetric/sekka.page-111.row-2.column-2.png",
+            "sha256": "0910a70f4c95a7ee127c9267ee95b9a77905a0e20026cec9b50761a7ce682027"
+          }
         }
       }
     },
