@@ -7596,6 +7596,21 @@
             "path": "assets/clean/sekka.page-211.row-1.column-2.png",
             "sha256": "4a8d10efe3f3fdef72ec3a4ab5bf71a2e7b2d3c86688bba9ce0e86341f75c318"
           }
+        },
+        "symmetric": {
+          "method": "Six straight star points with four fringe strokes per edge and one radial tip stroke",
+          "rotation_order": 6,
+          "source_sha256": "af20e1b487ee9aca19e5be1bc60ff22b2ae11913184b202c14ce607035b41509",
+          "svg": {
+            "bytes": 9534,
+            "path": "assets/symmetric/sekka.page-211.row-1.column-2.svg",
+            "sha256": "2ea4e61d0b555c6d555f2df89f4f3543f28eccaef06d4dc7ea45e7ae28959e91"
+          },
+          "thumb": {
+            "bytes": 4826,
+            "path": "assets/symmetric/sekka.page-211.row-1.column-2.png",
+            "sha256": "68918d9a7a32cb1414a0bee99d8a4d75544a974cf1ce9718a7809e3ec8b31987"
+          }
         }
       }
     },
@@ -11105,6 +11120,21 @@
             "bytes": 4763,
             "path": "assets/clean/sekka.page-223.row-3.column-2.png",
             "sha256": "4b46e6979670bed3c9c7d8595752c762a5e68f651e969838c7c1be6b42accf98"
+          }
+        },
+        "symmetric": {
+          "method": "Six flared pentagonal heads on broad radial arms. The two left head rim breaks are closed along the supported straight edges as approved for this symmetric edition",
+          "rotation_order": 6,
+          "source_sha256": "83671fd541bfa84a1eb679e3a1458902021259f8378114d235e856917b00923d",
+          "svg": {
+            "bytes": 11219,
+            "path": "assets/symmetric/sekka.page-223.row-3.column-2.svg",
+            "sha256": "854a962c64994f349e899bdd6899a2cf2323249ec8c193e2d203235d676bc1ae"
+          },
+          "thumb": {
+            "bytes": 3791,
+            "path": "assets/symmetric/sekka.page-223.row-3.column-2.png",
+            "sha256": "eeedd04dc3f196c2b0eac016a421af56a2189086a0317de67475756ccca960e4"
           }
         }
       }
