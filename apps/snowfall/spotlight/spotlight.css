@@ -36,6 +36,8 @@ body[data-light="true"] .primary { color: #fff; background: #244e68; border-colo
 [hidden] { display: none !important; }
 .masthead, main { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
 .masthead { display: flex; justify-content: space-between; align-items: center; padding-block: 18px; border-bottom: 1px solid var(--line); }
+.masthead-actions { display: flex; align-items: center; gap: .75rem; }
+#spotlight-details { font-size: .8rem; padding: .45rem .7rem; white-space: nowrap; }
 nav, .steps, .actions, .toolbar { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; }
 nav a { font-size: .9rem; font-weight: 550; text-decoration: none; padding-block: .4rem; }
 nav a + a { border-left: 1px solid var(--line); padding-left: .75rem; }
@@ -125,3 +127,56 @@ summary { cursor: pointer; }
 
 .gallery { align-items: start; }
 .swatch-frame { max-width: 360px; }
+
+@media (max-width: 420px) {
+  .masthead .seal { display: none; }
+}
+
+body[data-focus-view="true"] { overflow: hidden; }
+body[data-focus-view="true"] :is(.masthead nav, .masthead .seal, .heading, .caption, .stage-ring,
+  .stage-controls, .toolbar, .share-fallback, .action-status) { display: none; }
+body[data-focus-view="true"] .masthead {
+  position: fixed; z-index: 1; width: auto; margin: 0; padding: 0; border: 0;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+}
+body[data-focus-view="true"] main { width: 100%; }
+body[data-focus-view="true"] .gallery { display: block; }
+body[data-focus-view="true"] .stage {
+  min-height: 100vh; min-height: 100dvh;
+  border: 0; border-radius: 0; padding: 0; background: transparent;
+}
+body[data-focus-view="true"] .art-wrap { width: min(86vw, 76dvh, 720px); }
+body[data-focus-view="true"] .winter { overflow: hidden; --snow-color: #e6f4ff; }
+body[data-focus-view="true"][data-light="true"] .winter { --snow-color: #5c7f93; }
+body[data-focus-view="true"] .winter::before,
+body[data-focus-view="true"] .winter::after {
+  content: ""; position: absolute;
+  inset: calc(0px - var(--fall)) -20px 0;
+  background-size: var(--pitch) var(--fall);
+  animation: focus-snow var(--duration) linear infinite;
+}
+body[data-focus-view="true"] .winter::before {
+  --pitch: 190px; --fall: 220px; --duration: 30s; --sway: 13px;
+  opacity: .38;
+  background-image: radial-gradient(circle at 16% 12%, var(--snow-color) 1px, transparent 2px),
+    radial-gradient(circle at 83% 26%, var(--snow-color) 1px, transparent 2px),
+    radial-gradient(circle at 43% 55%, var(--snow-color) 1px, transparent 2px),
+    radial-gradient(circle at 74% 89%, var(--snow-color) 1px, transparent 2px);
+}
+body[data-focus-view="true"] .winter::after {
+  --pitch: 320px; --fall: 280px; --duration: 22s; --sway: -17px;
+  opacity: .62;
+  background-image: radial-gradient(circle at 21% 42%, var(--snow-color) 1px, transparent 2.8px),
+    radial-gradient(circle at 69% 71%, var(--snow-color) 1px, transparent 2.8px);
+}
+@keyframes focus-snow {
+  50% { transform: translate(var(--sway), calc(var(--fall) / 2)); }
+  100% { transform: translateY(var(--fall)); }
+}
+body[data-focus-view="true"][data-paused="true"] .winter::before,
+body[data-focus-view="true"][data-paused="true"] .winter::after { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  body[data-focus-view="true"] .winter::before,
+  body[data-focus-view="true"] .winter::after { animation: none; }
+}

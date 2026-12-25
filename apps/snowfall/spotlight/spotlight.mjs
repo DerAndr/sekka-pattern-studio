@@ -19,7 +19,7 @@ let paused = reduced.matches || !prefs.animated;
 let motifs = new Map(), order = [], selected = null, request = null, objectUrl = null;
 let generation = 0, loaded = false, release = null, swatchUrl = null, verifiedBytes = null, swatchJob = 0;
 let auto = !new URL(location.href).searchParams.has('motif') && !reduced.matches;
-let timer = null, pageActive = true;
+let timer = null, pageActive = true, focusView = false;
 const clock = new AdvanceClock();
 
 function scheduleAdvance() {
@@ -29,7 +29,7 @@ function scheduleAdvance() {
   const interacting = $('source-disclosure').open || active !== $('spotlight-auto') && active?.matches(':focus-visible') &&
     ($('spotlight-caption').contains(active) || document.querySelector('.toolbar').contains(active));
   const running = auto && !paused && !reduced.matches && !document.hidden &&
-    pageActive && !interacting && loaded && order.length > 1 && !!selected;
+    pageActive && !focusView && !interacting && loaded && order.length > 1 && !!selected;
   const button = $('spotlight-auto');
   button.disabled = reduced.matches;
   button.textContent = reduced.matches ? 'Auto-advance unavailable' : auto ? 'Auto-advance on' : 'Auto-advance off';
@@ -41,6 +41,16 @@ function scheduleAdvance() {
     const id = spotlightStep(order, selected, 1);
     if (id) showSelection(id, false);
   }, clock.resume(performance.now()));
+}
+
+function showFocusView(active) {
+  focusView = active;
+  document.body.dataset.focusView = String(active);
+  const button = $('spotlight-details');
+  button.textContent = active ? 'Show details' : 'Hide details';
+  button.setAttribute('aria-expanded', String(!active));
+  button.disabled = !active && !objectUrl;
+  scheduleAdvance();
 }
 
 function clearSwatch() {
@@ -100,6 +110,7 @@ function clearArtwork() {
   request?.abort();
   request = null;
   const image = $('spotlight-art');
+  $('spotlight-details').disabled = !focusView;
   image.hidden = true;
   image.removeAttribute('src');
   if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -135,6 +146,7 @@ async function loadArtwork(motif) {
     image.alt = 'Historical snow crystal ' + motif.id;
     image.src = objectUrl;
     image.hidden = false;
+    $('spotlight-details').disabled = false;
     status.hidden = true;
     verifiedBytes = bytes;
     renderSwatch(motif, bytes, token);
@@ -197,6 +209,13 @@ function navigate(direction) {
 }
 $('spotlight-prev').addEventListener('click', () => navigate(-1));
 $('spotlight-next').addEventListener('click', () => navigate(1));
+$('spotlight-details').addEventListener('click', () => showFocusView(!focusView));
+document.addEventListener('keydown', event => {
+  if (focusView && event.key === 'Escape') {
+    showFocusView(false);
+    $('spotlight-details').focus({ preventScroll: true });
+  }
+});
 $('spotlight-auto').addEventListener('click', () => {
   if (reduced.matches) return;
   auto = !auto;
