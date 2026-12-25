@@ -1065,6 +1065,8 @@ ca0bca18ba6c00c1d52c64a02a61226a9bc927c44fe41549301b44194fd284c1  data/processed
 adfabbd6b5f5a14945e263f89a200b84d849f70ccd1593d20121476b59a2fa4a  data/processed/revival_collection/local-bundle/assets/symmetric/sekka.page-210.row-1.column-2.svg
 5dd5391aced805f2d4689d4b7b0d1c661b1960cd4bcc26cc15ccca1a2a67fb65  data/processed/revival_collection/local-bundle/assets/symmetric/sekka.page-210.row-2.column-1.png
 3bad098edff343f3ce178d164445ee100309ae9f7b4fefcda85686f40a154bf9  data/processed/revival_collection/local-bundle/assets/symmetric/sekka.page-210.row-2.column-1.svg
+a0a7a1b67a9d31deb2856157755879b31bf4d67b0b2a7f045117bbfe0905b097  data/processed/revival_collection/local-bundle/assets/symmetric/sekka.page-210.row-2.column-2.png
+715d7762ac5a59ad6406ea2d56db8e296b201750100d6061146490572f4e95a8  data/processed/revival_collection/local-bundle/assets/symmetric/sekka.page-210.row-2.column-2.svg
 d029dc946b05ff1dedf315429faf7191d664a1a377de927becbca98839557a67  data/processed/revival_collection/local-bundle/assets/symmetric/sekka.page-210.row-3.column-1.png
 009c5af876df0df978d0f05286718354ef3cb238f08af1981562c757800dd3e2  data/processed/revival_collection/local-bundle/assets/symmetric/sekka.page-210.row-3.column-1.svg
 5703a6d51a7667b311a4bfde82d827e858d79785db4ce0a7fc150355c5052807  data/processed/revival_collection/local-bundle/assets/symmetric/sekka.page-210.row-3.column-2.png
@@ -1115,7 +1117,7 @@ e7261f75551abf0a1a8c6710ee4cb5d2203bdb21641822cb71d28140bac314c6  data/processed
 308d83b1dd006e00b8fa7ea70d38b9dd0d503bcad1b9a24f3ef05e503d053fe2  data/processed/revival_collection/local-bundle/assets/symmetric/sekka.page-224.row-3.column-2.svg
 55647daaf1746d008235e979b02f302085c87bdc195d9f5a497280c232e6a501  data/processed/revival_collection/local-bundle/sheet-packs/clean.svgpack.gz
 a2bb6fa7d1c94c3bfafe38b6a61c2d0aee4c7cb139db4367307d869ad0f89335  data/processed/revival_collection/local-bundle/sheet-packs/historical.svgpack.gz
-f9b6091dbffa407fdd8bcd1ee19cd5680032ae4a753785c480e4a8a4847256b3  data/processed/revival_collection/local-bundle/studio-index.json
+b471e8aaefcaa51a43ebf103a8be1852dafd0adeca7d4250be9603b6d1c76cfd  data/processed/revival_collection/local-bundle/studio-index.json
 dbf06ea13a9a3702de463d80f60e6735869733a3e0f4ff98d1935afd4a4379da  index.html
 68430a30c7675f20b6264eb2c1d4dfbc2cbdcc2c4fe90d88f68d0b0beec32a43  NOTICE.md
 4a88263dffb2d2c23c3d396f12e8444329429bb200fbf68c0946d31002079414  packages/contracts/schemas/common.schema.json

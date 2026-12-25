@@ -7521,6 +7521,21 @@
             "path": "assets/clean/sekka.page-210.row-2.column-2.png",
             "sha256": "77f21536fbb7ed6e7f903fa516b0adae9f2c9727ed4634ae0ee9eda9e74cb26f"
           }
+        },
+        "symmetric": {
+          "method": "Three cloud and three ring tips with three twig levels and closed inner quadrilaterals",
+          "rotation_order": 3,
+          "source_sha256": "df3d8f1009a6ab2658c57d2b779a4359d1328b0feb5a8fb239bcdd4960929420",
+          "svg": {
+            "bytes": 31622,
+            "path": "assets/symmetric/sekka.page-210.row-2.column-2.svg",
+            "sha256": "715d7762ac5a59ad6406ea2d56db8e296b201750100d6061146490572f4e95a8"
+          },
+          "thumb": {
+            "bytes": 6331,
+            "path": "assets/symmetric/sekka.page-210.row-2.column-2.png",
+            "sha256": "a0a7a1b67a9d31deb2856157755879b31bf4d67b0b2a7f045117bbfe0905b097"
+          }
         }
       }
     },
