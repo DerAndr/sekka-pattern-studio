@@ -2111,18 +2111,18 @@
           }
         },
         "symmetric": {
-          "method": "Six serrated petals with broad bases fitted to the printed outline. The bases meet the circular hub continuously along the rounded valleys",
+          "method": "Six wide-based petals end at the outer edge of the circular hub. The ink forms a compound outline with a shared boundary at each junction",
           "rotation_order": 6,
           "source_sha256": "063d8655949ef833b8395c67c861fcb87b54dfeead126272f8536b2e3be42eb8",
           "svg": {
-            "bytes": 11203,
+            "bytes": 10806,
             "path": "assets/symmetric/sekka.page-111.row-2.column-2.svg",
-            "sha256": "b834e53e30c8b2a44de50b02dfdadb7cd087f9fb952af7c622062075dcaec084"
+            "sha256": "8a0b1cd83ed3747d15eda043f73f508dc42a2e00c9419ad343240ce897396bb5"
           },
           "thumb": {
-            "bytes": 4247,
+            "bytes": 4253,
             "path": "assets/symmetric/sekka.page-111.row-2.column-2.png",
-            "sha256": "cc903f50da8f63ae00243b588cf296c034181305185b408719da2c7c46eff9bf"
+            "sha256": "ab03626bd86f225c160bf3ab692e546a600032f95982901db7d113325b6e282c"
           }
         }
       }
