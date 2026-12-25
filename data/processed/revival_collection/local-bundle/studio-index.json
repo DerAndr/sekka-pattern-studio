@@ -673,6 +673,21 @@
             "path": "assets/clean/sekka.page-001.row-5.column-2.png",
             "sha256": "68bf5d76a37eba5a2f787242d8e03371b891b01d0050bf1d7ec958e594e7108e"
           }
+        },
+        "symmetric": {
+          "method": "Soft sixfold scalloped outline",
+          "rotation_order": 6,
+          "source_sha256": "d9b2209b5a5ab349bce05390304af77fa5234dfc9385a644a5a6becca1fdbb48",
+          "svg": {
+            "bytes": 93652,
+            "path": "assets/symmetric/sekka.page-001.row-5.column-2.svg",
+            "sha256": "b88c9f72664eb1c79b5f56de1aa2fd712d98dc4dffaa235c37e5ada975027b45"
+          },
+          "thumb": {
+            "bytes": 2455,
+            "path": "assets/symmetric/sekka.page-001.row-5.column-2.png",
+            "sha256": "6f4a31a0ebf726268c5485f6a0b6f23397181c50849899ba6aa535a875359be4"
+          }
         }
       }
     },
@@ -717,6 +732,21 @@
             "bytes": 4819,
             "path": "assets/clean/sekka.page-001.row-5.column-3.png",
             "sha256": "5fe39245b46c5df93f873837d9dedcf6d0b79cb5a6e6fbec6139e21ce8fe6634"
+          }
+        },
+        "symmetric": {
+          "method": "Six rounded club-ended lobes",
+          "rotation_order": 6,
+          "source_sha256": "ddac3ea7bb24dcfc6a4970a915e205f8b469429b4ba6124756488469dc391871",
+          "svg": {
+            "bytes": 101269,
+            "path": "assets/symmetric/sekka.page-001.row-5.column-3.svg",
+            "sha256": "cac036985dbedeb155645f18b929e69a701d5db60ca615ce98e257d618d29fc0"
+          },
+          "thumb": {
+            "bytes": 4122,
+            "path": "assets/symmetric/sekka.page-001.row-5.column-3.png",
+            "sha256": "5dfcc4b8d48d04a9237863d28797b56fafae497ff8851029a51eb196e326a907"
           }
         }
       }
@@ -1091,6 +1121,21 @@
             "path": "assets/clean/sekka.page-002.row-2.column-4.png",
             "sha256": "dcb52eefeb4e4cd992e0b70ee44eeeb228c4795f660779128063e1bc690e612e"
           }
+        },
+        "symmetric": {
+          "method": "Three rounded lobes alternating with pointed tabs",
+          "rotation_order": 3,
+          "source_sha256": "e90931e7d91ea5324d45c38b404a95c4cea34e7eb4241d18f94b452f2ec29647",
+          "svg": {
+            "bytes": 8488,
+            "path": "assets/symmetric/sekka.page-002.row-2.column-4.svg",
+            "sha256": "0bf338363f0d1338c069db95056f8f06207eb57bc45650f0e7e860135fbc9201"
+          },
+          "thumb": {
+            "bytes": 3389,
+            "path": "assets/symmetric/sekka.page-002.row-2.column-4.png",
+            "sha256": "930a8af96e5d8c4a59a7b85a03d56f80801e25a884b3ba8677b1f7bf2979b3a3"
+          }
         }
       }
     },
@@ -1343,6 +1388,21 @@
             "bytes": 3329,
             "path": "assets/clean/sekka.page-002.row-4.column-1.png",
             "sha256": "ea1fc4e1c3cad11a7d5338f2f63cea4048086124d2df51cc969c66eb487ebe07"
+          }
+        },
+        "symmetric": {
+          "method": "Three pointed leaves alternating with bare spokes",
+          "rotation_order": 3,
+          "source_sha256": "e94d20701506e214c9b46fa9dd2b1d34b32c5f0387ead4d07d2c0f2b6c1817e6",
+          "svg": {
+            "bytes": 7098,
+            "path": "assets/symmetric/sekka.page-002.row-4.column-1.svg",
+            "sha256": "58472cd27d928a160a039536807581d6072d87685f4c8c7f9cfd5d851187a777"
+          },
+          "thumb": {
+            "bytes": 3703,
+            "path": "assets/symmetric/sekka.page-002.row-4.column-1.png",
+            "sha256": "d6556cdee81294921878327a043764670c9e2172890aaa84334f0207227de981"
           }
         }
       }
@@ -3098,6 +3158,21 @@
             "path": "assets/clean/sekka.page-114.row-3.column-1.png",
             "sha256": "66ab6ab4e338716c5061599ae9f446dafa865c2c10922507f95bd007ee652482"
           }
+        },
+        "symmetric": {
+          "method": "Three-lobed outline with angular tabs",
+          "rotation_order": 3,
+          "source_sha256": "8d6443cddcdaa2a2245d624f9705a4531d838017f35d39eec783df4a7dc8348c",
+          "svg": {
+            "bytes": 9339,
+            "path": "assets/symmetric/sekka.page-114.row-3.column-1.svg",
+            "sha256": "f1f1bd04a410eff1b23894d41bb38bcddaa45ee068fd8224c687e54456ecb556"
+          },
+          "thumb": {
+            "bytes": 3369,
+            "path": "assets/symmetric/sekka.page-114.row-3.column-1.png",
+            "sha256": "e85115c1f9c563000c11c21e7a443fae5175af73ec20635488c605a0616f518a"
+          }
         }
       }
     },
@@ -4611,6 +4686,21 @@
             "path": "assets/clean/sekka.page-119.row-3.column-2.png",
             "sha256": "9a92efa510a277d8daa524c9ca5ac58d1889a4a0ea9dca852fbb4a037a6d29b4"
           }
+        },
+        "symmetric": {
+          "method": "Three hexagons and six tulip-ended stems",
+          "rotation_order": 6,
+          "source_sha256": "3556fab862a253845bf4c18e995e04191d4513fdce070a57f05bb12b5bb7f28f",
+          "svg": {
+            "bytes": 51756,
+            "path": "assets/symmetric/sekka.page-119.row-3.column-2.svg",
+            "sha256": "58dda8608b55c716892a1c3766d171f999cc4ca3534838311d48831e94728ae6"
+          },
+          "thumb": {
+            "bytes": 4871,
+            "path": "assets/symmetric/sekka.page-119.row-3.column-2.png",
+            "sha256": "ab8fdc0b465be7acbdfcd15fba4c2aace07fe62d922dd4f15434556b4af54035"
+          }
         }
       }
     },
@@ -5421,6 +5511,21 @@
             "path": "assets/clean/sekka.page-122.row-2.column-2.png",
             "sha256": "e997fcbdba6a30a302b43a7a77f5c99ec1335bef030664a268c5abb8b85455a7"
           }
+        },
+        "symmetric": {
+          "method": "Hexagon with six five-leaf sprigs",
+          "rotation_order": 6,
+          "source_sha256": "c03823a48e2281587b5c4b916c9f754f67613ffec67c4e77a8efba9dd95dbc50",
+          "svg": {
+            "bytes": 81758,
+            "path": "assets/symmetric/sekka.page-122.row-2.column-2.svg",
+            "sha256": "7ac4a73f16c458e39ff3fbb30d753e136f4fed79308208703b5378efe73b78a0"
+          },
+          "thumb": {
+            "bytes": 5474,
+            "path": "assets/symmetric/sekka.page-122.row-2.column-2.png",
+            "sha256": "92312df9beadd74f8b4fb68b7dc30cd0b3c7d97fccfb93e2f946f9f131263986"
+          }
         }
       }
     },
@@ -5675,6 +5780,21 @@
             "bytes": 4453,
             "path": "assets/clean/sekka.page-123.row-2.column-1.png",
             "sha256": "75e65c5e7e43cac8b8fd77d368ff1c1e5b3f2f590e35c1a59a3eb057a600717a"
+          }
+        },
+        "symmetric": {
+          "method": "Three hexagonal rings and six tabs",
+          "rotation_order": 6,
+          "source_sha256": "581da31bec3626534aebcfcb46358dd6165c302a6bb766d1d6d7e72601638789",
+          "svg": {
+            "bytes": 4300,
+            "path": "assets/symmetric/sekka.page-123.row-2.column-1.svg",
+            "sha256": "b700667b54a60be5b50f898704137db41273ddf19c9177df0d1724dd93a2b138"
+          },
+          "thumb": {
+            "bytes": 3969,
+            "path": "assets/symmetric/sekka.page-123.row-2.column-1.png",
+            "sha256": "20ee2d1e77644d11ad90d4ae2d4da9f7be44f96798946cd5392c7db00c773b6e"
           }
         }
       }
@@ -6920,6 +7040,21 @@
             "bytes": 5293,
             "path": "assets/clean/sekka.page-209.row-1.column-1.png",
             "sha256": "1563b124dc9e3f9e325c5a88ef68e4231efa1754ca784733a7bc3537f476e70d"
+          }
+        },
+        "symmetric": {
+          "method": "Six wavy leaves with midribs and small paired twigs",
+          "rotation_order": 6,
+          "source_sha256": "e61ffc0cc480ec3c837c4f0278020b27156ea862a2b6951e17418a14ca8a9a15",
+          "svg": {
+            "bytes": 50597,
+            "path": "assets/symmetric/sekka.page-209.row-1.column-1.svg",
+            "sha256": "8014fe1153a437f8c5a053e483f003e14051c7f66a10e9ddcac137aa780854dd"
+          },
+          "thumb": {
+            "bytes": 5524,
+            "path": "assets/symmetric/sekka.page-209.row-1.column-1.png",
+            "sha256": "6798809c0ebcc23c3f75634dbfe4a78ae9f224b0653809ffe6a151644936e73c"
           }
         }
       }
@@ -8436,6 +8571,21 @@
             "path": "assets/clean/sekka.page-214.row-2.column-1.png",
             "sha256": "50fab8fcf5bb4b86e7d4af5389e7edece3e2733350c946a5a7a50e92b1c82574"
           }
+        },
+        "symmetric": {
+          "method": "Six broad petals alternating with fork-ended stems",
+          "rotation_order": 6,
+          "source_sha256": "c59c539a43d77244650fe683523d637c5a3dc544cbda9b098adc48a0b5fb9b75",
+          "svg": {
+            "bytes": 82745,
+            "path": "assets/symmetric/sekka.page-214.row-2.column-1.svg",
+            "sha256": "9c1ac5b2ee06cbfbc1f446897997b3457873e0723f40a4acf690af7aa95a1f21"
+          },
+          "thumb": {
+            "bytes": 8015,
+            "path": "assets/symmetric/sekka.page-214.row-2.column-1.png",
+            "sha256": "848bb627315b50b4b530d23e50f8517af6002e8e5df5c0624c6b997ade5ccd9b"
+          }
         }
       }
     },
@@ -8720,6 +8870,21 @@
             "bytes": 5722,
             "path": "assets/clean/sekka.page-215.row-2.column-1.png",
             "sha256": "b927f6a84230abe8576152cd0670d6230be1bdd7bf105072238a38fe4d8d8a40"
+          }
+        },
+        "symmetric": {
+          "method": "Six feather stems with bent inner branches",
+          "rotation_order": 6,
+          "source_sha256": "7327799e202ba1b803f2cd08d6661e83680cd8b09c1a4cee136ae102ec0a1dc3",
+          "svg": {
+            "bytes": 11147,
+            "path": "assets/symmetric/sekka.page-215.row-2.column-1.svg",
+            "sha256": "fd7f9037f88bb3fe1c6237bb4d18934b73e603f214419747ed6e799479e2c6e6"
+          },
+          "thumb": {
+            "bytes": 6235,
+            "path": "assets/symmetric/sekka.page-215.row-2.column-1.png",
+            "sha256": "fddd2d1330d0f23b03373fa6c6f25fb58c6b88d3dee150bcda2a32dce2bc4b53"
           }
         }
       }
