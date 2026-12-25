@@ -110,3 +110,18 @@ summary { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   #spotlight-art { animation: none; }
 }
+
+.swatch { margin-top: 1.15rem; display: grid; gap: .55rem; }
+.swatch-heading { display: flex; align-items: center; justify-content: space-between; gap: .4rem; flex-wrap: wrap; }
+.swatch h3 { margin: 0; font-size: 1rem; font-weight: 650; }
+#spotlight-auto { font-size: .75rem; padding: .4rem .65rem; }
+.swatch-frame { width: 100%; aspect-ratio: 3 / 2; position: relative; overflow: hidden; border-radius: .65rem; background: var(--base); border: 1px solid var(--line); display: grid; place-items: center; }
+#spotlight-swatch { display: block; width: 100%; height: 100%; position: absolute; inset: 0; object-fit: fill; }
+#swatch-status { padding: .5rem; margin: 0; color: var(--muted); font-size: .8rem; text-align: center; }
+#spotlight-pattern-studio { justify-self: start; }
+@media (max-width: 720px) {
+  #spotlight-pattern-studio { justify-self: stretch; }
+}
+
+.gallery { align-items: start; }
+.swatch-frame { max-width: 360px; }

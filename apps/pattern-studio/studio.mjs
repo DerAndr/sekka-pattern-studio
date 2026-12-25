@@ -1,3 +1,4 @@
+import { parseMotif } from './parse-motif.mjs';
 import { COMPOSER_VERSION, SUPPORTED_DISTRIBUTIONS, SUPPORTED_TEMPLATES, SUPPORTED_LAYOUTS, composePatternSvg } from '../../packages/pattern-composer/index.js?v=20261229a';
 import { validateIndex, collectionAttribution, checkCollectionReceipt, VerifiedAssetCache, artworkForStyle, motifForReference, referenceForStyle, artworkStyle } from './collection.mjs?v=20261228a';
 import { createReceipt, paletteColors, propose, safari, family, analyzeDirection, directionVariations, describeDirectionCandidate, matchesRenderedSizeIntent, changedFields, encodeRemix, decodeRemix } from './creative.mjs?v=20261228a';
@@ -158,24 +159,6 @@ async function verifyMotifBytes(tile, bytes) {
   return parseMotif(bytes, tile.id, artifact_sha256);
 }
 
-function parseMotif(bytes, motif_id, artifact_sha256) {
-  const document = new DOMParser().parseFromString(new TextDecoder().decode(bytes), 'image/svg+xml');
-  const svg = document.documentElement;
-  if (svg.localName !== 'svg' || svg.namespaceURI !== 'http://www.w3.org/2000/svg' || document.querySelector('parsererror')) throw new Error('Invalid SVG.');
-  const viewBox = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
-  if (viewBox.length !== 4 || !viewBox.every(Number.isFinite) || viewBox[2] <= 0 || viewBox[3] <= 0) throw new Error('Invalid viewBox.');
-  const paths = [];
-  for (const child of svg.children) {
-    if (child.localName === 'metadata') continue;
-    if (child.localName !== 'path' || child.namespaceURI !== svg.namespaceURI || child.children.length || child.hasAttribute('transform')) throw new Error('Unsupported artwork.');
-    const d = child.getAttribute('d');
-    const fillRule = child.getAttribute('fill-rule') || 'nonzero';
-    if (!d || !/^[\s\d.,+\-eEaAcChHlLmMqQsStTvVzZ]+$/.test(d) || !['evenodd', 'nonzero'].includes(fillRule)) throw new Error('Invalid SVG path.');
-    paths.push({ d, fillRule });
-  }
-  if (!paths.length) throw new Error('No artwork paths.');
-  return { motif_id, artifact_sha256, viewBox, paths };
-}
 
 async function readMotif(tile) {
   const match = /^(\d{3})_r([1-9]\d*)_c([1-9]\d*)$/.exec(tile.stem);

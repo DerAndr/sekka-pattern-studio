@@ -1,3 +1,5 @@
+import { parseMotif } from '../../pattern-studio/parse-motif.mjs';
+import { AdvanceClock, spotlightReceipt, spotlightPatternUrl, spotlightSurface } from '../spotlight-swatch.mjs';
 import { validateIndex } from '../../pattern-studio/collection.mjs';
 import { lightScene, scenePreferences } from '../scene-settings.mjs';
 import { spotlightCard, spotlightOrder, spotlightStep, spotlightUrl } from '../spotlight-data.mjs';
@@ -15,17 +17,86 @@ document.body.style.setProperty('--glow', prefs.glow);
 
 let paused = reduced.matches || !prefs.animated;
 let motifs = new Map(), order = [], selected = null, request = null, objectUrl = null;
-let generation = 0, loaded = false;
+let generation = 0, loaded = false, release = null, swatchUrl = null, verifiedBytes = null, swatchJob = 0;
+let auto = !new URL(location.href).searchParams.has('motif') && !reduced.matches;
+let timer = null, pageActive = true;
+const clock = new AdvanceClock();
+
+function scheduleAdvance() {
+  if (timer !== null) clearTimeout(timer);
+  timer = null;
+  const active = document.activeElement;
+  const interacting = $('source-disclosure').open || active !== $('spotlight-auto') && active?.matches(':focus-visible') &&
+    ($('spotlight-caption').contains(active) || document.querySelector('.toolbar').contains(active));
+  const running = auto && !paused && !reduced.matches && !document.hidden &&
+    pageActive && !interacting && loaded && order.length > 1 && !!selected;
+  const button = $('spotlight-auto');
+  button.disabled = reduced.matches;
+  button.textContent = reduced.matches ? 'Auto-advance unavailable' : auto ? 'Auto-advance on' : 'Auto-advance off';
+  button.setAttribute('aria-pressed', String(auto && !reduced.matches));
+  $('spotlight-caption').setAttribute('aria-live', auto && !reduced.matches ? 'off' : 'polite');
+  if (!running) { clock.pause(performance.now()); return; }
+  timer = setTimeout(() => {
+    timer = null;
+    const id = spotlightStep(order, selected, 1);
+    if (id) showSelection(id, false);
+  }, clock.resume(performance.now()));
+}
+
+function clearSwatch() {
+  const image = $('spotlight-swatch');
+  image.hidden = true;
+  image.removeAttribute('src');
+  if (swatchUrl) URL.revokeObjectURL(swatchUrl);
+  swatchUrl = null;
+  $('spotlight-pattern-studio').hidden = true;
+  $('spotlight-pattern-studio').removeAttribute('href');
+  $('swatch-status').hidden = false;
+  $('swatch-status').textContent = 'Preparing the repeat...';
+}
+
+async function renderSwatch(motif, bytes, token) {
+  const job = ++swatchJob;
+  let url;
+  try {
+    const asset = parseMotif(bytes, motif.id, motif.assets.svg.sha256);
+    const receipt = spotlightReceipt(motif, release);
+    const svg = spotlightSurface(receipt, asset);
+    url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    const probe = new Image();
+    probe.src = url;
+    await probe.decode();
+    if (token !== generation || job !== swatchJob || document.hidden || !pageActive) return;
+    swatchUrl = url;
+    url = null;
+    const image = $('spotlight-swatch');
+    image.alt = 'Seamless indigo repeat of ' + motif.id;
+    image.src = swatchUrl;
+    image.hidden = false;
+    $('swatch-status').hidden = true;
+    const link = $('spotlight-pattern-studio');
+    link.href = spotlightPatternUrl(location.href, receipt);
+    link.hidden = false;
+  } catch {
+    if (token === generation && job === swatchJob) $('swatch-status').textContent = 'Repeat preview unavailable for this crystal.';
+  } finally {
+    if (url) URL.revokeObjectURL(url);
+  }
+}
 function updateMotion() {
   const stopped = paused || reduced.matches || document.hidden;
   document.body.dataset.paused = String(stopped);
   const button = $('spotlight-pause');
   button.textContent = reduced.matches ? 'Motion reduced' : paused ? 'Resume rotation' : 'Pause rotation';
   button.disabled = reduced.matches;
+  scheduleAdvance();
 }
 updateMotion();
 function clearArtwork() {
   generation++;
+  swatchJob++;
+  verifiedBytes = null;
+  clearSwatch();
   request?.abort();
   request = null;
   const image = $('spotlight-art');
@@ -65,8 +136,11 @@ async function loadArtwork(motif) {
     image.src = objectUrl;
     image.hidden = false;
     status.hidden = true;
+    verifiedBytes = bytes;
+    renderSwatch(motif, bytes, token);
   } catch (error) {
     if (token === generation && !controller.signal.aborted) {
+      $('swatch-status').textContent = 'Repeat preview unavailable for this crystal.';
       status.textContent = 'Artwork unavailable. You can still read the label or choose another crystal.';
     }
   } finally {
@@ -77,8 +151,10 @@ async function loadArtwork(motif) {
 function setText(id, value) { $(id).textContent = value; }
 function showSelection(id, writeHistory = false) {
   const motif = motifs.get(id);
+  clock.reset();
   clearArtwork();
   selected = motif?.id || null;
+  scheduleAdvance();
   $('share-fallback').hidden = true;
   setText('action-status', '');
   $('spotlight-share').disabled = !motif;
@@ -90,6 +166,7 @@ function showSelection(id, writeHistory = false) {
   $('impression-row').hidden = true;
   for (const key of ['geometry', 'impression', 'suggestion', 'source-credit', 'source-details']) setText(key, '');
   if (!motif) {
+    setText('swatch-status', 'Repeat preview unavailable.');
     setText('spotlight-count', 'Crystal study');
     setText('spotlight-title', 'Crystal unavailable');
     setText('art-status', 'This motif is not in the published collection. Choose Previous or Next to continue.');
@@ -120,24 +197,42 @@ function navigate(direction) {
 }
 $('spotlight-prev').addEventListener('click', () => navigate(-1));
 $('spotlight-next').addEventListener('click', () => navigate(1));
+$('spotlight-auto').addEventListener('click', () => {
+  if (reduced.matches) return;
+  auto = !auto;
+  clock.reset();
+  scheduleAdvance();
+});
+$('source-disclosure').addEventListener('toggle', scheduleAdvance);
+document.addEventListener('focusin', scheduleAdvance);
+document.addEventListener('focusout', () => queueMicrotask(scheduleAdvance));
 $('spotlight-pause').addEventListener('click', () => { paused = !paused; updateMotion(); });
-reduced.addEventListener('change', () => { if (reduced.matches) paused = true; updateMotion(); });
+reduced.addEventListener('change', () => { if (reduced.matches) { paused = true; auto = false; } updateMotion(); });
 document.addEventListener('visibilitychange', () => {
   updateMotion();
   if (document.hidden && request) { request.abort(); request = null; generation++; }
   else if (!document.hidden && selected && !objectUrl && !request) loadArtwork(motifs.get(selected));
+  else if (!document.hidden && selected && verifiedBytes && !swatchUrl) renderSwatch(motifs.get(selected), verifiedBytes, generation);
 });
 window.addEventListener('pagehide', event => {
+  pageActive = false;
+  scheduleAdvance();
   document.body.dataset.paused = 'true';
   if (event.persisted) { if (request) { request.abort(); request = null; generation++; } }
   else clearArtwork();
 });
 window.addEventListener('pageshow', event => {
-  if (event.persisted) { updateMotion(); if (selected && !document.hidden && !objectUrl && !request) loadArtwork(motifs.get(selected)); }
+  pageActive = true;
+  if (event.persisted) {
+    updateMotion();
+    if (selected && !document.hidden && !objectUrl && !request) loadArtwork(motifs.get(selected));
+    else if (selected && !document.hidden && verifiedBytes && !swatchUrl) renderSwatch(motifs.get(selected), verifiedBytes, generation);
+  }
 });
 function readLocation() {
   if (!loaded) return;
   const id = new URL(location.href).searchParams.get('motif');
+  if (id !== null) auto = false;
   showSelection(id === null ? order[0] : id);
 }
 window.addEventListener('popstate', readLocation);
@@ -162,6 +257,7 @@ async function start() {
     const response = await fetch(indexUrl);
     if (!response.ok) throw new Error('Collection unavailable');
     const index = validateIndex(await response.json(), indexUrl);
+    release = index.version;
     motifs = new Map(index.motifs.map(motif => [motif.id, motif]));
     order = spotlightOrder(index.motifs, SPOTLIGHT_CARDS);
     loaded = true;
@@ -169,6 +265,8 @@ async function start() {
     readLocation();
   } catch {
     setText('spotlight-title', 'Collection unavailable');
+    clearSwatch();
+    setText('swatch-status', 'Repeat preview unavailable.');
     setText('art-status', 'The collection could not be loaded. Return to Snowfall or reload this page.');
     setText('action-status', 'Please reload to try again.');
   }

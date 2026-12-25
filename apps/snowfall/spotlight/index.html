@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101d35">
   <title>Crystal Spotlight · Sekka</title>
-  <link rel="stylesheet" href="./spotlight.css?v=20261229b">
-  <script type="module" src="./spotlight.mjs?v=20261229a"></script>
+  <link rel="stylesheet" href="./spotlight.css?v=20261229c">
+  <script type="module" src="./spotlight.mjs?v=20261229b"></script>
 </head>
 <body data-light="false" data-paused="true">
   <div class="winter" aria-hidden="true"></div>
@@ -40,6 +40,17 @@
         <p id="spotlight-count" class="eyebrow">Crystal study</p>
         <h2 id="spotlight-title">Loading collection</h2>
         <p id="spotlight-facet" class="facet" hidden></p>
+        <section class="swatch" aria-labelledby="swatch-heading">
+          <div class="swatch-heading">
+            <h3 id="swatch-heading">Seamless repeat</h3>
+            <button id="spotlight-auto" type="button" aria-pressed="false">Auto-advance off</button>
+          </div>
+          <div class="swatch-frame">
+            <img id="spotlight-swatch" alt="" hidden>
+            <p id="swatch-status" role="status">Preparing the repeat...</p>
+          </div>
+          <a id="spotlight-pattern-studio" class="primary" hidden>Open pattern in Studio &#8599;</a>
+        </section>
         <dl>
           <div><dt>Geometry</dt><dd id="geometry"></dd></div>
           <div id="impression-row"><dt>Visual impression</dt><dd id="impression"></dd></div>
