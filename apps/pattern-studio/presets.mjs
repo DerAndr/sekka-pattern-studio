@@ -34,6 +34,19 @@ export const PRESETS = [
       template: "grid", template_intensity: 0.5 },
   },
   {
+    id: "crystal-cabinet", title: "Crystal Cabinet", family: "Geometry",
+    description: "Forked branches, lobed flowers and angular crystals on warm paper.",
+    colors: { background: "#F4EBDD", figures: ["#203C52", "#315850", "#8B4136"] },
+    style: "symmetric", seed: 1840,
+    motif_ids: [
+      "sekka.page-113.row-1.column-1", "sekka.page-119.row-1.column-1", "sekka.page-127.row-1.column-1",
+      "sekka.page-221.row-1.column-1", "sekka.page-222.row-1.column-1", "sekka.page-224.row-1.column-1",
+    ],
+    pattern: { layout: "halfdrop", scale: 1.6, density: .95, spacing: 23, orientation_deg: 0,
+      placement_jitter: .17, rotation_jitter_deg: 4, distribution: "balanced", scale_jitter: .08,
+      template: "grid", template_intensity: .5 },
+  },
+  {
     id: "ice-garden", title: "Ice Garden", family: "Botanical",
     description: "Small constellations of winter blossoms and fern leaves on soft sage paper.",
     colors: { background: "#EFF1E6", figures: ["#1F5143", "#783B55", "#875719"] },

@@ -2,7 +2,7 @@ import { parseMotif } from '../../pattern-studio/parse-motif.mjs';
 import { AdvanceClock, spotlightReceipt, spotlightPatternUrl, spotlightSurface } from '../spotlight-swatch.mjs?v=20261230d';
 import { artworkForStyle, validateIndex } from '../../pattern-studio/collection.mjs?v=20261230d';
 import { lightScene, scenePreferences } from '../scene-settings.mjs';
-import { spotlightCard, spotlightOrder, spotlightCycle, spotlightSeconds, spotlightStep, spotlightUrl } from '../spotlight-data.mjs?v=20261230f';
+import { spotlightCard, spotlightOrder, spotlightCycle, spotlightSeconds, spotlightStep, spotlightUrl } from '../spotlight-data.mjs?v=20261230g';
 import { SPOTLIGHT_CARDS } from '../spotlight-cards.mjs';
 
 const $ = id => document.getElementById(id);
@@ -240,7 +240,7 @@ function showSelection(id, writeHistory = false) {
   if (!document.hidden) loadArtwork(motif);
 }
 function navigate(direction) {
-  const id = spotlightStep(order, selected, direction);
+  const id = spotlightStep(spotlightCycle(order, motifs, preferredStyle), selected, direction);
   if (id) showSelection(id, true);
 }
 $('spotlight-prev').addEventListener('click', () => navigate(-1));

@@ -32,7 +32,8 @@ export function spotlightStep(order, current, direction) {
 }
 
 export function spotlightCycle(order, motifs, style) {
-  return style === 'symmetric' ? order.filter(id => motifs.get(id)?.variants?.symmetric) : order;
+  if (style !== 'symmetric') return order;
+  return [...new Set([...order, ...motifs.keys()])].filter(id => motifs.get(id)?.variants?.symmetric);
 }
 
 export function spotlightSeconds(value, deepLink) {
