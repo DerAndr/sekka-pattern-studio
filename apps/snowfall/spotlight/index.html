@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101d35">
   <title>Crystal Spotlight · Sekka</title>
-  <link rel="stylesheet" href="./spotlight.css?v=20261230f">
-  <script type="module" src="./spotlight.mjs?v=20261230g"></script>
+  <link rel="stylesheet" href="./spotlight.css?v=20261230h">
+  <script type="module" src="./spotlight.mjs?v=20261230h"></script>
 </head>
 <body data-light="false" data-paused="true">
   <div class="winter" aria-hidden="true"></div>
   <header class="masthead">
     <nav aria-label="Sekka pages">
       <a href="../">← Snowfall</a>
-      <a href="../../pattern-studio/">Pattern Studio</a>
+      <h1>Crystal Spotlight</h1>
     </nav>
     <div class="masthead-actions">
       <label class="crystal-timer" for="spotlight-timer">Crystal timer
@@ -25,21 +25,14 @@
           <option value="120">2 min</option>
         </select>
       </label>
-      <button id="spotlight-details" type="button" aria-expanded="true" aria-controls="spotlight-caption" disabled>Hide details</button>
-      <span class="seal" aria-label="Sekka">雪</span>
+      <button id="spotlight-details" type="button" aria-expanded="true" aria-controls="spotlight-panels" disabled>Hide panels</button>
     </div>
   </header>
   <main>
-    <div class="heading">
-      <p class="eyebrow">Snowfall · Gallery</p>
-      <h1>Crystal Spotlight</h1>
-      <p>Take a closer look at a historical snow crystal.</p>
-    </div>
     <div class="gallery">
       <section class="stage" aria-label="Crystal display">
-        <div class="stage-ring" aria-hidden="true"></div>
-        <div class="art-wrap">
-          <img id="spotlight-art" alt="" hidden>
+        <div class="art-zone">
+          <div class="art-wrap"><img id="spotlight-art" alt="" hidden></div>
           <p id="art-status" role="status">Preparing the crystal…</p>
         </div>
         <div class="stage-controls">
@@ -48,54 +41,53 @@
           <button id="spotlight-pause" type="button">Pause rotation</button>
         </div>
       </section>
-      <article id="spotlight-caption" class="caption" aria-live="polite">
-        <p id="spotlight-count" class="eyebrow">Crystal study</p>
-        <h2 id="spotlight-title">Loading collection</h2>
-        <p id="spotlight-facet" class="facet" hidden></p>
-        <label id="spotlight-style-field" class="line-style" hidden>
-          Line style
-          <select id="spotlight-style">
-            <option value="historical">Historical ink</option>
-            <option value="clean">Clean vector</option>
-            <option value="geometry">Geometric vector</option>
-            <option value="symmetric">Symmetric vector</option>
-          </select>
-        </label>
-        <section class="swatch" aria-labelledby="swatch-heading">
-          <h3 id="swatch-heading">Seamless repeat</h3>
-          <div class="swatch-frame">
-            <img id="spotlight-swatch" alt="" hidden>
-            <p id="swatch-status" role="status">Preparing the repeat...</p>
+      <aside id="spotlight-panels" aria-label="Crystal panels">
+        <div class="panel-controls">
+          <div class="panel-switches" role="group" aria-label="Visible panels">
+            <button id="spotlight-about-toggle" type="button" aria-controls="spotlight-caption" aria-pressed="true">About</button>
+            <button id="spotlight-repeat-toggle" type="button" aria-controls="spotlight-repeat" aria-pressed="false">Repeat</button>
           </div>
-          <a id="spotlight-pattern-studio" class="primary" hidden>Open pattern in Studio &#8599;</a>
-        </section>
-        <dl>
-          <div><dt>Geometry</dt><dd id="geometry"></dd></div>
-          <div id="impression-row"><dt>Visual impression</dt><dd id="impression"></dd></div>
-          <div><dt>Try it in a pattern</dt><dd id="suggestion"></dd></div>
-        </dl>
-        <div class="source">
-          <span class="eyebrow">Source</span>
-          <p id="source-credit"></p>
-          <a id="source-link" hidden>Archive record ↗</a>
-          <details id="source-disclosure" hidden>
-            <summary>Source details</summary>
-            <p id="source-details"></p>
-          </details>
+          <label id="spotlight-style-field" class="line-style" hidden>
+            <span class="visually-hidden">Line style</span>
+            <select id="spotlight-style">
+              <option value="historical">Historical ink</option>
+              <option value="clean">Clean vector</option>
+              <option value="geometry">Geometric vector</option>
+              <option value="symmetric">Symmetric vector</option>
+            </select>
+          </label>
         </div>
-      </article>
+        <article id="spotlight-caption" class="caption glass" aria-live="polite">
+          <h2 id="spotlight-title">Loading collection</h2>
+          <p id="geometry"></p>
+          <div class="caption-actions">
+            <button id="spotlight-source" type="button" aria-haspopup="dialog" disabled>Source</button>
+            <button id="spotlight-share" type="button" disabled>Copy link</button>
+            <a id="spotlight-studio" hidden>Studio ↗</a>
+          </div>
+        </article>
+        <section id="spotlight-repeat" class="swatch glass" aria-label="Seamless repeat" hidden>
+          <div class="swatch-frame">
+            <img id="spotlight-swatch" alt="" width="720" height="480" hidden>
+            <p id="swatch-status" role="status">Preparing the repeat…</p>
+          </div>
+          <a id="spotlight-pattern-studio" hidden>Open in Studio ↗</a>
+        </section>
+        <p id="action-status" class="action-status" role="status"></p>
+      </aside>
     </div>
-    <div class="toolbar" aria-label="Spotlight actions">
-      <div class="actions">
-        <button id="spotlight-share" type="button" disabled>Copy share link</button>
-        <a id="spotlight-studio" class="primary" hidden>Use this motif in Studio ↗</a>
-      </div>
-    </div>
-    <div id="share-fallback" class="share-fallback" hidden>
+    <dialog id="source-disclosure" aria-labelledby="source-heading">
+      <form method="dialog" class="dialog-header"><h2 id="source-heading">Source</h2><button>Close</button></form>
+      <p id="spotlight-count"></p>
+      <p id="source-credit"></p>
+      <p id="source-details"></p>
+      <a id="source-link" hidden>Archive record ↗</a>
+    </dialog>
+    <dialog id="share-fallback" aria-labelledby="share-heading">
+      <form method="dialog" class="dialog-header"><h2 id="share-heading">Share crystal</h2><button>Close</button></form>
       <label for="share-url">Copy this link</label>
       <input id="share-url" type="url" readonly>
-    </div>
-    <p id="action-status" class="action-status" role="status"></p>
+    </dialog>
   </main>
 </body>
 </html>

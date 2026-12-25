@@ -18,11 +18,19 @@ document.body.style.setProperty('--glow', prefs.glow);
 let paused = reduced.matches || !prefs.animated;
 let motifs = new Map(), order = [], selected = null, request = null, objectUrl = null;
 let generation = 0, loaded = false, release = null, swatchUrl = null, verifiedBytes = null, swatchJob = 0;
+let swatchPending = false;
 let timer = null, pageActive = true, focusView = false;
 let preferredStyle = 'historical';
 const timerKey = 'sekka-spotlight-timer';
+const panelsKey = 'sekka-spotlight-panels';
+const panels = { about: true, repeat: false };
 let timerPreference = null;
 try { timerPreference = localStorage.getItem(timerKey); } catch {}
+try {
+  const saved = JSON.parse(localStorage.getItem(panelsKey));
+  panels.about = saved?.about !== false;
+  panels.repeat = saved?.repeat === true;
+} catch {}
 let seconds = 0;
 const clock = new AdvanceClock();
 
@@ -37,8 +45,8 @@ function scheduleAdvance() {
   if (timer !== null) clearTimeout(timer);
   timer = null;
   const active = document.activeElement;
-  const interacting = !focusView && ($('source-disclosure').open || active?.matches(':focus-visible') &&
-    ($('spotlight-caption').contains(active) || document.querySelector('.toolbar').contains(active)));
+  const interacting = $('source-disclosure').open || $('share-fallback').open ||
+    !focusView && active?.matches(':focus-visible') && $('spotlight-panels').contains(active);
   const cycle = spotlightCycle(order, motifs, preferredStyle);
   const enabled = seconds > 0 && !reduced.matches && cycle.length > 1;
   const running = enabled && !document.hidden && pageActive && !interacting && loaded && !!selected;
@@ -59,10 +67,25 @@ function showFocusView(active) {
   focusView = active;
   document.body.dataset.focusView = String(active);
   const button = $('spotlight-details');
-  button.textContent = active ? 'Show details' : 'Hide details';
+  button.textContent = active ? 'Show panels' : 'Hide panels';
   button.setAttribute('aria-expanded', String(!active));
   button.disabled = !active && !objectUrl;
+  syncSwatch();
   scheduleAdvance();
+}
+
+function refreshPanels() {
+  $('spotlight-caption').hidden = !panels.about;
+  $('spotlight-repeat').hidden = !panels.repeat;
+  for (const name of ['about', 'repeat']) $('spotlight-' + name + '-toggle').setAttribute('aria-pressed', String(panels[name]));
+  syncSwatch();
+  scheduleAdvance();
+}
+
+function syncSwatch() {
+  if (panels.repeat && !focusView && pageActive && !document.hidden && selected && verifiedBytes && !swatchUrl && !swatchPending) {
+    renderSwatch(motifs.get(selected), verifiedBytes, generation);
+  }
 }
 
 function clearSwatch() {
@@ -71,14 +94,16 @@ function clearSwatch() {
   image.removeAttribute('src');
   if (swatchUrl) URL.revokeObjectURL(swatchUrl);
   swatchUrl = null;
+  swatchPending = false;
   $('spotlight-pattern-studio').hidden = true;
   $('spotlight-pattern-studio').removeAttribute('href');
   $('swatch-status').hidden = false;
-  $('swatch-status').textContent = 'Preparing the repeat...';
+  $('swatch-status').textContent = 'Preparing the repeat…';
 }
 
 async function renderSwatch(motif, bytes, token) {
   const job = ++swatchJob;
+  swatchPending = true;
   let url;
   try {
     const style = $('spotlight-style').value;
@@ -105,13 +130,15 @@ async function renderSwatch(motif, bytes, token) {
     if (token === generation && job === swatchJob) $('swatch-status').textContent = 'Repeat preview unavailable for this crystal.';
   } finally {
     if (url) URL.revokeObjectURL(url);
+    if (job === swatchJob) swatchPending = false;
   }
 }
 function updateMotion() {
   const stopped = paused || reduced.matches || document.hidden;
   document.body.dataset.paused = String(stopped);
   const button = $('spotlight-pause');
-  button.textContent = reduced.matches ? 'Motion reduced' : paused ? 'Resume rotation' : 'Pause rotation';
+  button.textContent = reduced.matches ? 'Motion off' : paused ? 'Resume' : 'Pause';
+  button.setAttribute('aria-label', reduced.matches ? 'Motion reduced' : paused ? 'Resume motion' : 'Pause motion');
   button.disabled = reduced.matches;
   scheduleAdvance();
 }
@@ -164,7 +191,7 @@ async function loadArtwork(motif) {
     $('spotlight-details').disabled = false;
     status.hidden = true;
     verifiedBytes = bytes;
-    renderSwatch(motif, bytes, token);
+    syncSwatch();
   } catch (error) {
     if (token === generation && !controller.signal.aborted) {
       $('swatch-status').textContent = 'Repeat preview unavailable for this crystal.';
@@ -205,16 +232,14 @@ function showSelection(id, writeHistory = false) {
   selected = motif?.id || null;
   refreshLineStyle(motif);
   scheduleAdvance();
-  $('share-fallback').hidden = true;
+  $('share-fallback').close();
+  $('source-disclosure').close();
   setText('action-status', '');
   $('spotlight-share').disabled = !motif;
+  $('spotlight-source').disabled = !motif;
   $('spotlight-studio').hidden = !motif;
   $('source-link').hidden = !motif;
-  $('spotlight-facet').hidden = !motif;
-  $('source-disclosure').hidden = !motif;
-  $('source-disclosure').open = false;
-  $('impression-row').hidden = true;
-  for (const key of ['geometry', 'impression', 'suggestion', 'source-credit', 'source-details']) setText(key, '');
+  for (const key of ['geometry', 'source-credit', 'source-details']) setText(key, '');
   if (!motif) {
     setText('swatch-status', 'Repeat preview unavailable.');
     setText('spotlight-count', 'Crystal study');
@@ -226,9 +251,7 @@ function showSelection(id, writeHistory = false) {
   const card = spotlightCard(motif, SPOTLIGHT_CARDS);
   setText('spotlight-count', motif.id.replace('sekka.page-', 'Page ').replace('.row-', ' · Row ').replace('.column-', ' · Column '));
   setText('spotlight-title', card.title);
-  setText('spotlight-facet', card.facet ? `${card.facet.ja} · ${card.facet.reading} · ${card.facet.label}` : 'Historical snow crystal');
-  for (const key of ['geometry', 'impression', 'suggestion']) setText(key, card[key] || '');
-  $('impression-row').hidden = !card.impression;
+  setText('geometry', SPOTLIGHT_CARDS[motif.id]?.geometry ?? card.facet?.description ?? 'Historical snow crystal drawing.');
   const source = motif.source;
   const institution = { 'ndl-1832': 'National Diet Library', 'ndl-1942': 'National Diet Library',
     'shinshu-1840': 'Shinshu University Library', 'nijl-hokuetsu': 'National Institute of Japanese Literature' }[source.provider];
@@ -248,7 +271,7 @@ $('spotlight-next').addEventListener('click', () => navigate(1));
 $('spotlight-style').addEventListener('change', () => {
   if (!selected) return;
   preferredStyle = $('spotlight-style').value;
-  $('share-fallback').hidden = true;
+  $('share-fallback').close();
   setText('action-status', '');
   clock.reset();
   scheduleAdvance();
@@ -257,6 +280,14 @@ $('spotlight-style').addEventListener('change', () => {
   loadArtwork(motifs.get(selected));
 });
 $('spotlight-details').addEventListener('click', () => showFocusView(!focusView));
+for (const name of ['about', 'repeat']) {
+  $('spotlight-' + name + '-toggle').addEventListener('click', () => {
+    panels[name] = !panels[name];
+    try { localStorage.setItem(panelsKey, JSON.stringify(panels)); } catch {}
+    refreshPanels();
+  });
+}
+refreshPanels();
 document.addEventListener('keydown', event => {
   if (focusView && event.key === 'Escape') {
     showFocusView(false);
@@ -268,7 +299,11 @@ $('spotlight-timer').addEventListener('change', event => {
   try { localStorage.setItem(timerKey, timerPreference); } catch {}
   setTimer(timerPreference);
 });
-$('source-disclosure').addEventListener('toggle', scheduleAdvance);
+$('spotlight-source').addEventListener('click', () => {
+  $('source-disclosure').showModal();
+  scheduleAdvance();
+});
+for (const id of ['source-disclosure', 'share-fallback']) $(id).addEventListener('close', scheduleAdvance);
 document.addEventListener('focusin', scheduleAdvance);
 document.addEventListener('focusout', () => queueMicrotask(scheduleAdvance));
 $('spotlight-pause').addEventListener('click', () => { paused = !paused; updateMotion(); });
@@ -277,7 +312,7 @@ document.addEventListener('visibilitychange', () => {
   updateMotion();
   if (document.hidden && request) { request.abort(); request = null; generation++; }
   else if (!document.hidden && selected && !objectUrl && !request) loadArtwork(motifs.get(selected));
-  else if (!document.hidden && selected && verifiedBytes && !swatchUrl) renderSwatch(motifs.get(selected), verifiedBytes, generation);
+  else syncSwatch();
 });
 window.addEventListener('pagehide', event => {
   pageActive = false;
@@ -291,7 +326,7 @@ window.addEventListener('pageshow', event => {
   if (event.persisted) {
     updateMotion();
     if (selected && !document.hidden && !objectUrl && !request) loadArtwork(motifs.get(selected));
-    else if (selected && !document.hidden && verifiedBytes && !swatchUrl) renderSwatch(motifs.get(selected), verifiedBytes, generation);
+    else syncSwatch();
   }
 });
 function readLocation() {
@@ -314,10 +349,11 @@ $('spotlight-share').addEventListener('click', async () => {
   } catch {
     if (!selected || url !== currentSpotlightUrl().href) return;
     $('share-url').value = url;
-    $('share-fallback').hidden = false;
+    if (!$('share-fallback').open) $('share-fallback').showModal();
     $('share-url').focus();
     $('share-url').select();
     setText('action-status', 'Select and copy the share link.');
+    scheduleAdvance();
   }
 });
 async function start() {
