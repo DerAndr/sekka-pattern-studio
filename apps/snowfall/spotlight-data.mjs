@@ -31,6 +31,15 @@ export function spotlightStep(order, current, direction) {
   return order[(index + direction + order.length) % order.length];
 }
 
+export function spotlightCycle(order, motifs, style) {
+  return style === 'symmetric' ? order.filter(id => motifs.get(id)?.variants?.symmetric) : order;
+}
+
+export function spotlightSeconds(value, deepLink) {
+  const seconds = value == null ? NaN : Number(value);
+  return [0, 20, 40, 60, 120].includes(seconds) ? seconds : deepLink ? 0 : 40;
+}
+
 export function spotlightUrl(base, id, style = 'historical') {
   const url = new URL(base);
   url.search = '';

@@ -24,6 +24,16 @@ export const PRESETS = [
       template: "flurry", template_intensity: 0.68 },
   },
   {
+    id: "symmetry-study", title: "Symmetry Study", family: "Geometry",
+    description: "Four symmetric crystals at a similar scale, in ivory and ice blue on deep indigo.",
+    colors: { background: "#142A48", figures: ["#F5F5E9", "#A9DBE5", "#D9C69E"] },
+    style: "symmetric", seed: 1832,
+    motif_ids: ["sekka.page-114.row-1.column-1", "sekka.page-128.row-1.column-1", "sekka.page-111.row-1.column-1", "sekka.page-118.row-1.column-1"],
+    pattern: { layout: "hex", scale: 1.8, density: 0.95, spacing: 17, orientation_deg: 0,
+      placement_jitter: 0.16, rotation_jitter_deg: 4, distribution: "balanced", scale_jitter: 0.09,
+      template: "grid", template_intensity: 0.5 },
+  },
+  {
     id: "ice-garden", title: "Ice Garden", family: "Botanical",
     description: "Small constellations of winter blossoms and fern leaves on soft sage paper.",
     colors: { background: "#EFF1E6", figures: ["#1F5143", "#783B55", "#875719"] },
@@ -461,7 +471,7 @@ export const PRESETS = [
 export function availablePresets(byId) {
   return PRESETS.filter(preset => preset.motif_ids.every(id => {
     const motif = byId.get(id);
-    return motif?.status === 'qa_pass' && (preset.style === 'historical' || motif.variants?.clean);
+    return motif?.status === 'qa_pass' && (preset.style === 'historical' || motif.variants?.[preset.style]);
   }));
 }
 

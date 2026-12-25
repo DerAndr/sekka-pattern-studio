@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#f6f3eb">
   <title>Pattern Studio · Sekka Zusetsu</title>
   <link rel="stylesheet" href="./styles.css?v=20261230a">
-  <script type="module" src="./studio.mjs?v=20261230d"></script>
+  <script type="module" src="./studio.mjs?v=20261230f"></script>
 </head>
 <body>
   <header class="topbar">
@@ -114,6 +114,7 @@
             <label for="motif-group">Collection group</label><select id="motif-group"><option value="">All groups</option></select>
             <div class="motif-facet" id="motif-facet" hidden><label for="motif-morphology">Crystal shape</label><select id="motif-morphology"><option value="">All shapes</option></select></div>
             <label class="check-option" for="motif-selected-only"><input id="motif-selected-only" type="checkbox"> Selected only</label>
+            <label id="motif-symmetric-filter" class="check-option" for="motif-symmetric-only" hidden><input id="motif-symmetric-only" type="checkbox"> Symmetric versions</label>
           </div>
           <div id="artwork-style" class="artwork-style" hidden>
             <span class="muted">Line style</span>
@@ -121,7 +122,7 @@
               <button type="button" data-style="historical" aria-pressed="true" title="Original restored printed contours">Historical ink</button>
               <button type="button" data-style="clean" aria-pressed="false" title="Smooth vector contours">Clean vector</button>
               <button type="button" data-style="geometry" aria-pressed="false" title="Straight-edge redraw from the source motif" hidden>Geometric vector</button>
-              <button type="button" data-style="symmetric" aria-pressed="false" title="Regular hexagons with a shared center" hidden>Symmetric vector</button>
+              <button type="button" data-style="symmetric" aria-pressed="false" title="Geometric redraw with exact rotational symmetry" hidden>Symmetric vector</button>
             </div>
           </div>
           <p id="motif-feedback" class="section-feedback"></p>

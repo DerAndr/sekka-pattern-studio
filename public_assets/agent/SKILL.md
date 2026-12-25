@@ -14,6 +14,7 @@ description: Use Sekka Pattern Studio online via a browser or browserless export
 - [Motif families and Japanese shape vocabulary](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/motif-morphology.mjs)
 - [Historical Japanese pattern names and translations](https://derandr.github.io/sekka-pattern-studio/apps/history/#snow-vocabulary)
 - [Snowfall](https://derandr.github.io/sekka-pattern-studio/apps/snowfall/)
+- [Crystal Spotlight](https://derandr.github.io/sekka-pattern-studio/apps/snowfall/spotlight/) for line-style comparisons and a timed crystal gallery.
 - [Palettes](https://derandr.github.io/sekka-pattern-studio/public_assets/palettes.json)
 - [Example v1.2 receipt](https://derandr.github.io/sekka-pattern-studio/public_assets/agent/example-receipt.json)
 - [Online export command](https://derandr.github.io/sekka-pattern-studio/public_assets/agent/compose-online.py)
@@ -21,7 +22,15 @@ description: Use Sekka Pattern Studio online via a browser or browserless export
 - [Source notices and reuse conditions](https://derandr.github.io/sekka-pattern-studio/NOTICE.md)
 - [Public repository](https://github.com/DerAndr/sekka-pattern-studio)
 
-Studio is a static site. Retrieve the JSON index to discover approved motif identities, artwork paths and SHA-256 digests. The two line styles are `historical` (restored ink) and `clean` (smooth vector derivative); both share a motif ID but have distinct artwork digests. Resolve asset paths relative to the collection index URL. Use only its listed `qa_pass` motifs. Choose source IDs and palettes from these resources and preserve the collection's provenance.
+Studio is a static site. Retrieve the JSON index to discover approved motif identities, artwork paths and SHA-256 digests. Use only its listed `qa_pass` motifs. Resolve asset paths relative to the collection index URL and preserve the source attribution.
+
+### Choose the artwork edition
+
+- `historical` preserves the restored printed contour. `clean` smooths the traced contour. Both are available for the full collection.
+- `geometry` is a source-fitted straight-edge redraw where listed. `symmetric` is an optional geometric interpretation that repeats measured lines or curves according to the crystal's supported rotational symmetry. Use it for crisp, evenly repeated shapes. Openings, joins and distinct repeated details are checked against the print before an edition is added.
+- In Studio, use **Motifs → Symmetric versions** to browse the available editions and select them directly. The **Line style** controls allow comparison on selections that support the requested edition. In Spotlight, **Line style → Symmetric vector** changes the crystal and the repeat preview. **Open pattern in Studio** keeps that exact artwork.
+- Open [Symmetry Study](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/?preset=symmetry-study) for an editable repeat using all four reviewed symmetric editions, or export it with `python3 compose-online.py --preset symmetry-study repeat.svg --mode tile`.
+- For online or local exports, read `motif.variants.symmetric` before using `{"id":"sekka.page-128.row-1.column-1","style":"symmetric"}` in a design spec. A receipt records the selected variant's `svg.sha256` under `artifact_sha256` and includes its source credit. Each edition keeps the historical motif ID. If an explicitly requested edition is unavailable, show the user the available editions before choosing another.
 
 ## Choose a workflow
 
@@ -275,6 +284,8 @@ For color refinements, use explicit roles such as “Change the background color
 ## Snowfall
 
 Open [Snowfall](https://derandr.github.io/sekka-pattern-studio/apps/snowfall/) for an ambient scene using the same verified crystals. Settings include eight scene presets (including Kyoto snow, Hokkaido dawn, Alpine night, Nordic winter morning and Vienna at dusk), custom background/glow colors, animated background, snow density, snowfall speed, wind, artwork style, local clock, optional rotating crystal spotlight, and four CC0 soundtracks or Shuffle all. Music starts only after Play music. The settings are remembered in the browser; the clock and background motion can be switched off. Hide controls and Full screen provide an immersive view. Stir snow scatters flakes; phone shake is opt-in and depends on sensors and browser permission. The [soundtrack credit list](https://derandr.github.io/sekka-pattern-studio/public_assets/audio/NOTICE.md) records the music sources.
+
+In [Crystal Spotlight](https://derandr.github.io/sekka-pattern-studio/apps/snowfall/spotlight/), **Crystal timer** offers Off, 20 seconds, 40 seconds, 1 minute or 2 minutes. It changes the crystal and its repeat preview together and continues in **Hide details** mode. With the symmetric edition selected it cycles through the available symmetric crystals. Spotlight keeps the timer choice in the browser and pauses it while the tab is hidden or system reduced motion is enabled.
 
 ## Share the pattern
 

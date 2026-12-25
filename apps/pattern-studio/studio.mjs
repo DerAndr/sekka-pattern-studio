@@ -2,10 +2,10 @@ import { parseMotif } from './parse-motif.mjs';
 import { COMPOSER_VERSION, SUPPORTED_DISTRIBUTIONS, SUPPORTED_TEMPLATES, SUPPORTED_LAYOUTS, composePatternSvg } from '../../packages/pattern-composer/index.js?v=20261229a';
 import { validateIndex, collectionAttribution, checkCollectionReceipt, VerifiedAssetCache, artworkForStyle, motifForReference, referenceForStyle, artworkStyle } from './collection.mjs?v=20261230d';
 import { createReceipt, paletteColors, propose, safari, family, analyzeDirection, directionVariations, describeDirectionCandidate, matchesRenderedSizeIntent, changedFields, encodeRemix, decodeRemix } from './creative.mjs?v=20261228a';
-import { availablePresets, presetReceipt } from './presets.mjs?v=20261230d';
+import { availablePresets, presetReceipt } from './presets.mjs?v=20261230f';
 import { localModel } from '../../packages/local-art-director/selection.js?v=20261222d';
 import { selectedPlannerFiles, validatePlannerFiles } from '../../packages/local-art-director/planner.js?v=20261222d';
-import { EditQueue, rangeTransactions, readDraft, writeDraft, requestedDesign, consumeDesignRequest } from './studio-state.mjs';
+import { EditQueue, rangeTransactions, readDraft, writeDraft, requestedDesign, consumeDesignRequest } from './studio-state.mjs?v=20261230f';
 import { MORPHOLOGY_FACETS, motifFacets, facetForPrompt, motifMatchesSearch } from './motif-morphology.mjs?v=20261228a';
 import { libraryDirections, renderedMotifSizes, readableComposition, sizeRepair, densityEdit, libraryCandidateSummary } from './library-direction.mjs?v=20261230d';
 import { artworkContrastWarning } from './director-colors.mjs?v=20261228a';
@@ -267,17 +267,21 @@ function buildMotifControls() {
   const facet = $('motif-morphology').value;
   const selectedIds = new Set(current?.motifs.map(ref => ref.motif_id) || []);
   const selectedOnly = $('motif-selected-only').checked;
+  const symmetricOnly = $('motif-symmetric-only').checked;
+  const requestedStyle = symmetricOnly ? 'symmetric' : null;
+  $('motif-symmetric-filter').hidden = !assetDetails.some(motif => motif.variants?.symmetric);
   const focusedMotif = document.activeElement?.dataset.motif;
   const filtered = assetDetails.filter(m => {
     const facets = motifFacets(m.id);
-    return (!selectedOnly || selectedIds.has(m.id)) && (!group || m.group === group) && (!facet || facets.includes(facet)) &&
+    return (!selectedOnly || selectedIds.has(m.id)) && (!symmetricOnly || m.variants?.symmetric) &&
+      (!group || m.group === group) && (!facet || facets.includes(facet)) &&
       (!query || motifMatchesSearch(m, query));
   });
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   motifPage = Math.min(motifPage, pages - 1);
   $('motifs').replaceChildren();
   for (const tile of filtered.slice(motifPage * PAGE_SIZE, (motifPage + 1) * PAGE_SIZE)) {
-    const option = button('', 'motif-option', () => toggleMotif(tile));
+    const option = button('', 'motif-option', () => toggleMotif(tile, requestedStyle));
     option.dataset.motif = tile.id;
     const shapeFacets = MORPHOLOGY_FACETS.filter(facet => motifFacets(tile.id).includes(facet.id));
     const shapes = shapeFacets.map(facet => facet.label);
@@ -286,7 +290,7 @@ function buildMotifControls() {
     const image = element('img');
     image.alt = '';
     image.loading = 'lazy';
-    image.src = motifThumbnail(tile);
+    image.src = motifThumbnail(tile, requestedStyle);
     option.append(image, element('span', '', tile.id.replace('sekka.page-', '').replace('.row-', ' · R').replace('.column-', ' C')));
     if (shapeFacets.length) {
       const [facet] = shapeFacets;
@@ -306,8 +310,10 @@ function buildMotifControls() {
   if (current) refreshControls();
 }
 
-function motifThumbnail(tile) {
+function motifThumbnail(tile, requestedStyle = null) {
   if (demo) return new URL(tile.legacy.thumb, CROP).href;
+  const variant = tile.variants?.[requestedStyle];
+  if (variant) return new URL(variant.thumb.path, INDEX).href;
   const selected = current?.motifs.find(ref => ref.motif_id === tile.id);
   const style = current && artworkStyle(current.motifs, byId) === 'clean' && tile.variants?.clean ? 'clean' : 'historical';
   const artwork = selected ? motifForReference(tile, selected) : artworkForStyle(tile, style);
@@ -321,13 +327,19 @@ function changeArtworkStyle(style) {
   }, { message: styleLabel(style) + ' applied.', section: 'motifs-pane' });
 }
 
-function toggleMotif(tile) {
+function toggleMotif(tile, requestedStyle = null) {
   status('Updating motif selection…', false, 'motifs-pane');
   return commitPrepared(base => {
-    const selected = base.motifs.some(m => m.motif_id === tile.id);
+    const selected = base.motifs.find(m => m.motif_id === tile.id);
+    const preferred = artworkStyle(base.motifs, byId);
+    const style = requestedStyle || (tile.variants?.[preferred] ? preferred : 'historical');
+    const replacement = selected && requestedStyle && selected.artifact_sha256 !== tile.variants[requestedStyle].svg.sha256;
+    if (replacement) {
+      const motifs = base.motifs.map(ref => ref.motif_id === tile.id ? referenceForStyle(tile, style) : ref);
+      return { ...copy(base), collection_release: collectionVersion, motifs, attribution: receiptAttribution(motifs) };
+    }
     if (selected && base.motifs.length === 1) throw new Error('Keep at least one motif selected.');
     if (!selected && base.motifs.length >= 32) throw new Error('Select up to 32 motifs.');
-    const style = artworkStyle(base.motifs, byId) === 'clean' ? 'clean' : 'historical';
     const motifs = selected ? base.motifs.filter(m => m.motif_id !== tile.id)
       : [...base.motifs, referenceForStyle(tile, style)];
     return { ...copy(base), collection_release: collectionVersion, motifs, attribution: receiptAttribution(motifs) };
@@ -376,10 +388,14 @@ function refreshPresetSelection() {
 
 function refreshControls() {
   const currentStyle = artworkStyle(current.motifs, byId);
+  const requestedStyle = $('motif-symmetric-only').checked ? 'symmetric' : null;
   for (const node of $('motifs').querySelectorAll('[data-motif]')) {
-    node.setAttribute('aria-pressed', String(current.motifs.some(motif => motif.motif_id === node.dataset.motif)));
+    const tile = byId.get(node.dataset.motif);
+    const selected = current.motifs.find(ref => ref.motif_id === tile.id);
+    const variant = tile.variants?.[requestedStyle];
+    node.setAttribute('aria-pressed', String(!!selected && (!variant || selected.artifact_sha256 === variant.svg.sha256)));
     const image = node.querySelector('img');
-    const thumbnail = motifThumbnail(byId.get(node.dataset.motif));
+    const thumbnail = motifThumbnail(tile, requestedStyle);
     if (image && image.src !== thumbnail) image.src = thumbnail;
   }
   $('artwork-style').hidden = !assetDetails.some(tile => tile.variants?.clean);
@@ -1027,6 +1043,7 @@ function browseLibrary(facet = '') {
   $('motif-search').value = '';
   $('motif-group').value = '';
   $('motif-selected-only').checked = false;
+  $('motif-symmetric-only').checked = false;
   motifPage = 0;
   buildMotifControls();
   if (mobileLayout()) selectTool('motifs');
@@ -1713,6 +1730,7 @@ function addListeners() {
   $('mobile-undo').addEventListener('click', undo);
   $('desktop-undo').addEventListener('click', undo);
   $('motif-search').addEventListener('input', () => { motifPage = 0; buildMotifControls(); });
+  $('motif-symmetric-only').addEventListener('change', () => { motifPage = 0; buildMotifControls(); });
   $('motif-group').addEventListener('change', () => { motifPage = 0; buildMotifControls(); });
   $('motif-morphology').addEventListener('change', () => { motifPage = 0; buildMotifControls(); });
   $('motif-selected-only').addEventListener('change', () => { motifPage = 0; buildMotifControls(); });
@@ -1861,8 +1879,7 @@ async function start() {
       collectionVersion = index.version;
       compatibleReleases = index.compatibleReleases;
       assetDetails = index.motifs;
-      const cleanCount = assetDetails.filter(tile => tile.variants?.clean).length;
-      $('collection-note').textContent = `Verified collection · ${assetDetails.length} motifs${cleanCount === assetDetails.length ? ' · two line styles' : ''}`;
+      $('collection-note').textContent = `Verified collection · ${assetDetails.length} motifs`;
     }
     byId = new Map(assetDetails.map(m => [m.id, m]));
     $('director-browse-all').textContent = `Browse all ${assetDetails.length} motifs`;
@@ -1903,9 +1920,9 @@ async function start() {
     let restoredApplied = false;
     if (request?.item) {
       try {
+        const refs = request.kind === 'motif' ? [referenceForStyle(request.item, request.style || 'historical')] : [];
         const requestedReceipt = request.kind === 'preset' ? presetReceipt(request.item, byId, collectionVersion) :
-          createReceipt([referenceForStyle(request.item, 'historical')], palettes.edo_classic_indigo,
-            receiptAttribution([referenceForStyle(request.item, 'historical')]), COMPOSER_VERSION);
+          createReceipt(refs, palettes.edo_classic_indigo, receiptAttribution(refs), COMPOSER_VERSION);
         requestedReceipt.collection_release = collectionVersion;
         prepared = await prepare(requestedReceipt);
         compose(prepared.receipt, 'surface', prepared.loaded);

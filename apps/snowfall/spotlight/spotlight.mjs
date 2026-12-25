@@ -2,7 +2,7 @@ import { parseMotif } from '../../pattern-studio/parse-motif.mjs';
 import { AdvanceClock, spotlightReceipt, spotlightPatternUrl, spotlightSurface } from '../spotlight-swatch.mjs?v=20261230d';
 import { artworkForStyle, validateIndex } from '../../pattern-studio/collection.mjs?v=20261230d';
 import { lightScene, scenePreferences } from '../scene-settings.mjs';
-import { spotlightCard, spotlightOrder, spotlightStep, spotlightUrl } from '../spotlight-data.mjs?v=20261230d';
+import { spotlightCard, spotlightOrder, spotlightCycle, spotlightSeconds, spotlightStep, spotlightUrl } from '../spotlight-data.mjs?v=20261230f';
 import { SPOTLIGHT_CARDS } from '../spotlight-cards.mjs';
 
 const $ = id => document.getElementById(id);
@@ -18,28 +18,39 @@ document.body.style.setProperty('--glow', prefs.glow);
 let paused = reduced.matches || !prefs.animated;
 let motifs = new Map(), order = [], selected = null, request = null, objectUrl = null;
 let generation = 0, loaded = false, release = null, swatchUrl = null, verifiedBytes = null, swatchJob = 0;
-let auto = !new URL(location.href).searchParams.has('motif') && !reduced.matches;
 let timer = null, pageActive = true, focusView = false;
 let preferredStyle = 'historical';
+const timerKey = 'sekka-spotlight-timer';
+let timerPreference = null;
+try { timerPreference = localStorage.getItem(timerKey); } catch {}
+let seconds = 0;
 const clock = new AdvanceClock();
+
+function setTimer(value, deepLink = false) {
+  seconds = spotlightSeconds(value, deepLink);
+  clock.duration = seconds * 1000;
+  clock.reset();
+  scheduleAdvance();
+}
 
 function scheduleAdvance() {
   if (timer !== null) clearTimeout(timer);
   timer = null;
   const active = document.activeElement;
-  const interacting = $('source-disclosure').open || active !== $('spotlight-auto') && active?.matches(':focus-visible') &&
-    ($('spotlight-caption').contains(active) || document.querySelector('.toolbar').contains(active));
-  const running = auto && !paused && !reduced.matches && !document.hidden &&
-    pageActive && !focusView && !interacting && loaded && order.length > 1 && !!selected;
-  const button = $('spotlight-auto');
-  button.disabled = reduced.matches;
-  button.textContent = reduced.matches ? 'Auto-advance unavailable' : auto ? 'Auto-advance on' : 'Auto-advance off';
-  button.setAttribute('aria-pressed', String(auto && !reduced.matches));
-  $('spotlight-caption').setAttribute('aria-live', auto && !reduced.matches ? 'off' : 'polite');
+  const interacting = !focusView && ($('source-disclosure').open || active?.matches(':focus-visible') &&
+    ($('spotlight-caption').contains(active) || document.querySelector('.toolbar').contains(active)));
+  const cycle = spotlightCycle(order, motifs, preferredStyle);
+  const enabled = seconds > 0 && !reduced.matches && cycle.length > 1;
+  const running = enabled && !document.hidden && pageActive && !interacting && loaded && !!selected;
+  const control = $('spotlight-timer');
+  control.disabled = !loaded || reduced.matches || cycle.length < 2;
+  control.value = String(control.disabled ? 0 : seconds);
+  control.title = reduced.matches ? 'Automatic changes are paused by your reduced motion setting.' : '';
+  $('spotlight-caption').setAttribute('aria-live', enabled ? 'off' : 'polite');
   if (!running) { clock.pause(performance.now()); return; }
   timer = setTimeout(() => {
     timer = null;
-    const id = spotlightStep(order, selected, 1);
+    const id = spotlightStep(cycle, selected, 1);
     if (id) showSelection(id, false);
   }, clock.resume(performance.now()));
 }
@@ -179,6 +190,14 @@ function refreshLineStyle(motif) {
 
 const currentSpotlightUrl = () => spotlightUrl(location.href, selected, $('spotlight-style').value);
 
+function updateStudioLink() {
+  const studio = new URL('../../pattern-studio/', location.href);
+  const style = $('spotlight-style').value;
+  studio.searchParams.set('motif', selected);
+  if (style !== 'historical') studio.searchParams.set('style', style);
+  $('spotlight-studio').href = studio.href;
+}
+
 function showSelection(id, writeHistory = false) {
   const motif = motifs.get(id);
   clock.reset();
@@ -216,9 +235,7 @@ function showSelection(id, writeHistory = false) {
   setText('source-credit', [source.work, institution, source.frame ? 'Frame ' + source.frame : ''].filter(Boolean).join(' · '));
   setText('source-details', source.credit);
   $('source-link').href = source.record;
-  const studio = new URL('../../pattern-studio/', location.href);
-  studio.searchParams.set('motif', motif.id);
-  $('spotlight-studio').href = studio.href;
+  updateStudioLink();
   if (writeHistory) history.pushState(null, '', currentSpotlightUrl());
   if (!document.hidden) loadArtwork(motif);
 }
@@ -235,6 +252,7 @@ $('spotlight-style').addEventListener('change', () => {
   setText('action-status', '');
   clock.reset();
   scheduleAdvance();
+  updateStudioLink();
   history.replaceState(null, '', currentSpotlightUrl());
   loadArtwork(motifs.get(selected));
 });
@@ -245,17 +263,16 @@ document.addEventListener('keydown', event => {
     $('spotlight-details').focus({ preventScroll: true });
   }
 });
-$('spotlight-auto').addEventListener('click', () => {
-  if (reduced.matches) return;
-  auto = !auto;
-  clock.reset();
-  scheduleAdvance();
+$('spotlight-timer').addEventListener('change', event => {
+  timerPreference = event.target.value;
+  try { localStorage.setItem(timerKey, timerPreference); } catch {}
+  setTimer(timerPreference);
 });
 $('source-disclosure').addEventListener('toggle', scheduleAdvance);
 document.addEventListener('focusin', scheduleAdvance);
 document.addEventListener('focusout', () => queueMicrotask(scheduleAdvance));
 $('spotlight-pause').addEventListener('click', () => { paused = !paused; updateMotion(); });
-reduced.addEventListener('change', () => { if (reduced.matches) { paused = true; auto = false; } updateMotion(); });
+reduced.addEventListener('change', () => { if (reduced.matches) paused = true; updateMotion(); });
 document.addEventListener('visibilitychange', () => {
   updateMotion();
   if (document.hidden && request) { request.abort(); request = null; generation++; }
@@ -283,7 +300,7 @@ function readLocation() {
   const id = params.get('motif');
   const style = params.get('style');
   preferredStyle = ['clean', 'geometry', 'symmetric'].includes(style) ? style : 'historical';
-  if (id !== null) auto = false;
+  setTimer(timerPreference, id !== null);
   showSelection(id === null ? order[0] : id);
 }
 window.addEventListener('popstate', readLocation);

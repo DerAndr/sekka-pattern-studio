@@ -61,7 +61,7 @@ export function requestedDesign(search, presets, motifs, hasValidRemix = false) 
     if (!params.has(kind)) continue;
     const id = params.get(kind);
     const item = find(id);
-    if (item) return { kind, id, item };
+    if (item) return kind === 'motif' && params.has('style') ? { kind, id, item, style: params.get('style') } : { kind, id, item };
     invalid ??= { kind, id, item: null };
   }
   return invalid;
@@ -70,6 +70,7 @@ export function requestedDesign(search, presets, motifs, hasValidRemix = false) 
 /** Consume recognized design requests together so a lower-priority request cannot reapply on reload. */
 export function consumeDesignRequest(url) {
   const resolved = new URL(url);
+  if (resolved.searchParams.has('motif')) resolved.searchParams.delete('style');
   resolved.searchParams.delete('preset');
   resolved.searchParams.delete('motif');
   return resolved;

@@ -1884,6 +1884,20 @@
             "path": "assets/clean/sekka.page-111.row-1.column-1.png",
             "sha256": "021f1d95500f65b5b6b64722c8f4f480f591935a9b827b67016baccfaf62cc52"
           }
+        },
+        "symmetric": {
+          "method": "Six source-fitted rounded lobes with small valley returns and an open center",
+          "source_sha256": "db872ee9e32556dd7472fa779a39593d0fed779afaf482d881ff4b7b06372639",
+          "svg": {
+            "bytes": 8823,
+            "path": "assets/symmetric/sekka.page-111.row-1.column-1.svg",
+            "sha256": "516b4f648278b90b8081d03b0283eb07f57f324e7115b7b2f33c3cc27d2814db"
+          },
+          "thumb": {
+            "bytes": 5639,
+            "path": "assets/symmetric/sekka.page-111.row-1.column-1.png",
+            "sha256": "21e1e2ca85e541942764f187b2c6d9a5b1454ae1b8a9405d0510db79ed3d9411"
+          }
         }
       }
     },
@@ -3799,6 +3813,20 @@
             "bytes": 6546,
             "path": "assets/clean/sekka.page-118.row-1.column-1.png",
             "sha256": "c5f4406c530ce1fd16842500bbbf4a52e7f3fc666663f4345fff9d62e5888ca9"
+          }
+        },
+        "symmetric": {
+          "method": "Six source-fitted three-leaf sprays with six alternating inner loops",
+          "source_sha256": "42567f098424d8708d9a5ad251ac287365067f64ef5de77fdcbbb838ee390984",
+          "svg": {
+            "bytes": 10594,
+            "path": "assets/symmetric/sekka.page-118.row-1.column-1.svg",
+            "sha256": "2d8c33708a191df64dcae4ab9247447fa98d2b3a5dfa8fc360db5a71722f4ea1"
+          },
+          "thumb": {
+            "bytes": 8657,
+            "path": "assets/symmetric/sekka.page-118.row-1.column-1.png",
+            "sha256": "ac6c278799faf184ac5ac28fdd07a37b8963151420f956da8d49bc39b28b71e2"
           }
         }
       }
@@ -5779,6 +5807,20 @@
             "bytes": 3770,
             "path": "assets/clean/sekka.page-128.row-1.column-1.png",
             "sha256": "1215ee6b192542bb99ca03ea1411064361b7a3dfb23cd463e1b8bdb552b7a48f"
+          }
+        },
+        "symmetric": {
+          "method": "Six source-fitted rhombic outlines. The faint lower-left join is closed as visible in the scan",
+          "source_sha256": "272334e0972d573d437eb47fc3f2c42e7dc3d6ccf35be6436c16cabdf54f0ad0",
+          "svg": {
+            "bytes": 1908,
+            "path": "assets/symmetric/sekka.page-128.row-1.column-1.svg",
+            "sha256": "e78a240e987dca9626c049e94bbd95c452cf6afe2cb03037cc5693dd614abd85"
+          },
+          "thumb": {
+            "bytes": 2438,
+            "path": "assets/symmetric/sekka.page-128.row-1.column-1.png",
+            "sha256": "620941f4812c31f4db149c8003a8244676715a77487f51891e63379a8fae4240"
           }
         }
       }
