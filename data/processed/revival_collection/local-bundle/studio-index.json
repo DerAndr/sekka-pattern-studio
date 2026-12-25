@@ -3531,6 +3531,21 @@
             "path": "assets/clean/sekka.page-116.row-2.column-2.png",
             "sha256": "97cfcabc1951c76748c72232bf8af38e3fd805d7d696042d837ae45b1ea88870"
           }
+        },
+        "symmetric": {
+          "method": "Six scalloped lobes with rounded inward recesses. All six cavities remain open to the exterior through the mouth of the outline",
+          "rotation_order": 6,
+          "source_sha256": "90d589e68635e2513e1fa24fce5603b3d23b0e03a4101f0cff3e3925ac9af028",
+          "svg": {
+            "bytes": 52312,
+            "path": "assets/symmetric/sekka.page-116.row-2.column-2.svg",
+            "sha256": "945c1bdcf66c94ba2f1db90d342ae2481cdd8868090dd64a09200266445bd8a2"
+          },
+          "thumb": {
+            "bytes": 3082,
+            "path": "assets/symmetric/sekka.page-116.row-2.column-2.png",
+            "sha256": "c767f004df7bbe23529d0b49f0fad2a32e93275c96134642bae84f2fc3e574e2"
+          }
         }
       }
     },
