@@ -10671,6 +10671,21 @@
             "path": "assets/clean/sekka.page-223.row-2.column-2.png",
             "sha256": "40285a1136fe5ce1eb705c568740caafd643977d8ba89a60d3b41c907e4094f5"
           }
+        },
+        "symmetric": {
+          "method": "Six gently bowed hexagonal sides with crossing continuations. The additional radial strokes are omitted in this optional symmetric interpretation",
+          "rotation_order": 6,
+          "source_sha256": "a73e43b19f95fad7865c822a5d315de2b38aa2a8e4fe318df0463d50907ab056",
+          "svg": {
+            "bytes": 8026,
+            "path": "assets/symmetric/sekka.page-223.row-2.column-2.svg",
+            "sha256": "3503c9c29d02cd52c23ddc5d030bab62c4ce2de4a382efcda7498913c1655842"
+          },
+          "thumb": {
+            "bytes": 2833,
+            "path": "assets/symmetric/sekka.page-223.row-2.column-2.png",
+            "sha256": "a53bdc7923dffc39a0c464cd597f4a48cd57342c0597ed6e93de7cd27009f3aa"
+          }
         }
       }
     },
