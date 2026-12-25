@@ -1001,6 +1001,21 @@
             "path": "assets/clean/sekka.page-002.row-2.column-3.png",
             "sha256": "8bd44e443d0918fff55656c21d595ba9bec42f8f70cb088862331170b01c381f"
           }
+        },
+        "symmetric": {
+          "method": "Reflected short and long stepped sides. The faint corners follow the visible straight tracks",
+          "rotation_order": 2,
+          "source_sha256": "619961c219f31f0a5d1ed8010052974105ea31ee29ef58027699ebe437d0cdda",
+          "svg": {
+            "bytes": 2255,
+            "path": "assets/symmetric/sekka.page-002.row-2.column-3.svg",
+            "sha256": "c18fc27a50068b09dd13eca85136224f54715a8e544ed7d62bb3bd0c84b8b274"
+          },
+          "thumb": {
+            "bytes": 3088,
+            "path": "assets/symmetric/sekka.page-002.row-2.column-3.png",
+            "sha256": "765be520fff630f7c915e1a29cde51f533e9009e677cb9933df50909ef1aad8c"
+          }
         }
       }
     },
@@ -2948,6 +2963,21 @@
             "path": "assets/clean/sekka.page-114.row-2.column-2.png",
             "sha256": "edd18db16f3eea5eff650b88692abf25f3ce50f31beac358be861009a591a2ba"
           }
+        },
+        "symmetric": {
+          "method": "Six source-fitted scalloped lobes with the narrow rounded valleys preserved",
+          "rotation_order": 6,
+          "source_sha256": "1267ae8989fe52a01464eb9f4d97d36c72542d8b513cb6e86fdb36e3af439ecd",
+          "svg": {
+            "bytes": 62523,
+            "path": "assets/symmetric/sekka.page-114.row-2.column-2.svg",
+            "sha256": "19f96bcbe14d3e4649ee346c168595a4d8feba9b1b1f137d0bdc1ccfb96234ce"
+          },
+          "thumb": {
+            "bytes": 3893,
+            "path": "assets/symmetric/sekka.page-114.row-2.column-2.png",
+            "sha256": "dad6c90fa24fe6564e6ce18e091675d42f8d518538839d906e20d9583c97d400"
+          }
         }
       }
     },
@@ -4866,6 +4896,21 @@
             "path": "assets/clean/sekka.page-121.row-2.column-2.png",
             "sha256": "5857d5234c87ca17d66f26011133083352b8806821ecc6f6f8d8b2f50c6d49d4"
           }
+        },
+        "symmetric": {
+          "method": "Four concentric outlines with six striped pointed tabs. The printed curves and stripes support closing the faint ring and tab gaps",
+          "rotation_order": 6,
+          "source_sha256": "14da9c2ba59b68a1b356fb5dcefd9a536413428d460b4334ae0c81fe5207068b",
+          "svg": {
+            "bytes": 47319,
+            "path": "assets/symmetric/sekka.page-121.row-2.column-2.svg",
+            "sha256": "deafd4c3d75edd864e33c19a52e60b6e32dc32491267af537bace0ebdd71ae11"
+          },
+          "thumb": {
+            "bytes": 5306,
+            "path": "assets/symmetric/sekka.page-121.row-2.column-2.png",
+            "sha256": "7bac8244d3373537d7ba517f4eda9c2cad39523c6b1dfe48320bdfdfe05df774"
+          }
         }
       }
     },
@@ -5045,6 +5090,21 @@
             "bytes": 3743,
             "path": "assets/clean/sekka.page-122.row-1.column-2.png",
             "sha256": "07aafa59d66c2c1866aa0f6e8c052daaf24ffa9748fe3dd2a8c63aee258751fb"
+          }
+        },
+        "symmetric": {
+          "method": "Three flared arms alternate with three narrow leaves. The older registered witness supports the full upper-right leaf outline",
+          "rotation_order": 3,
+          "source_sha256": "ec3f9bfaa4b674d0f125b329dce875dd67678f3ae1b8c4070a9b764984f5cb67",
+          "svg": {
+            "bytes": 16813,
+            "path": "assets/symmetric/sekka.page-122.row-1.column-2.svg",
+            "sha256": "53f03b4c4ce10b002c6cea6d9efc597e32d334c6178551c8e07ddcbc8e600dfd"
+          },
+          "thumb": {
+            "bytes": 3714,
+            "path": "assets/symmetric/sekka.page-122.row-1.column-2.png",
+            "sha256": "fea2793c9a5b22bb304ffa72da5940057452fdfc724c1f215a728818912fb984"
           }
         }
       }
@@ -5450,6 +5510,21 @@
             "bytes": 3989,
             "path": "assets/clean/sekka.page-123.row-3.column-1.png",
             "sha256": "9417b705ab759ee4a7d3cc5d97ed14b458a17ed470bb738cf5042d88adfaaecf"
+          }
+        },
+        "symmetric": {
+          "method": "Six flared arms around a hexagon. The short interruptions at the upper and lower-left joins follow the visible printed continuations",
+          "rotation_order": 6,
+          "source_sha256": "460d62274758ba6e351f67e7f7b4f2a1f3de0f3b4f9acc0bee639e4be920ec1f",
+          "svg": {
+            "bytes": 3018,
+            "path": "assets/symmetric/sekka.page-123.row-3.column-1.svg",
+            "sha256": "dc872070abb1d9e1763baa0b1dc94a8a5eae542b579cb42a767c47cd6b1f9396"
+          },
+          "thumb": {
+            "bytes": 3415,
+            "path": "assets/symmetric/sekka.page-123.row-3.column-1.png",
+            "sha256": "0a2e8bd8efbec70368537fd7f8d0c6834d2dbbbdc3555c5632b574ecafe7f647"
           }
         }
       }
@@ -5931,6 +6006,21 @@
             "path": "assets/clean/sekka.page-127.row-3.column-2.png",
             "sha256": "13baaeb191e6cb9ba58c02b6c5748f9e9da1a84f39098fbb50bacb01c928006e"
           }
+        },
+        "symmetric": {
+          "method": "Six pointed petals with short rounded valleys fitted to the blunted returns in both witnesses. The center stays open",
+          "rotation_order": 6,
+          "source_sha256": "125ac4edf3086e65a0a27edecf3a92d4e104e1af1bd703646cefbdc96d272992",
+          "svg": {
+            "bytes": 21229,
+            "path": "assets/symmetric/sekka.page-127.row-3.column-2.svg",
+            "sha256": "291b86aad74a4eb637c9b9a09b7ad28b74c7d36f0b002b0059e63d8df151dc36"
+          },
+          "thumb": {
+            "bytes": 3415,
+            "path": "assets/symmetric/sekka.page-127.row-3.column-2.png",
+            "sha256": "035aeb122bf75cd22fa4f2201a0da77c31699c7df6d66e5b4c0c4c8c66beaa2f"
+          }
         }
       }
     },
@@ -6035,6 +6125,21 @@
             "bytes": 5663,
             "path": "assets/clean/sekka.page-128.row-1.column-2.png",
             "sha256": "8563f3de3611a758a15f86f4c7ec4266607f814271216e996b8b2c11f4176e57"
+          }
+        },
+        "symmetric": {
+          "method": "Alternating long and short radial kites fitted as six pairs. The faint perimeter gaps are joined along the matching straight edges",
+          "rotation_order": 6,
+          "source_sha256": "c06200b7b62a070243bdf7d4c3c80e203047bb80e1e68c4a83c8b146b97f0ac7",
+          "svg": {
+            "bytes": 3278,
+            "path": "assets/symmetric/sekka.page-128.row-1.column-2.svg",
+            "sha256": "accb89882a1b1d5b835f9a657a86e70b306607bc187db176e1b4104ef59105a2"
+          },
+          "thumb": {
+            "bytes": 5954,
+            "path": "assets/symmetric/sekka.page-128.row-1.column-2.png",
+            "sha256": "a9153eaef5f0e43ef25ec6e2e96d0f916a341d1e6cbb76345ddf22435217bfee"
           }
         }
       }
@@ -6980,6 +7085,21 @@
             "bytes": 3149,
             "path": "assets/clean/sekka.page-210.row-3.column-1.png",
             "sha256": "8d4447491dd7b5d98aea74e37cca28d77c943b7c37c334e2e1f024f100a549ed"
+          }
+        },
+        "symmetric": {
+          "method": "Six slender outlined rays around a circle. The faint lower-left join follows the visible shaft",
+          "rotation_order": 6,
+          "source_sha256": "6b201c10888d37a753d30fd47fb4c8af9f8272cc896bb88738f3f9639af10628",
+          "svg": {
+            "bytes": 5419,
+            "path": "assets/symmetric/sekka.page-210.row-3.column-1.svg",
+            "sha256": "009c5af876df0df978d0f05286718354ef3cb238f08af1981562c757800dd3e2"
+          },
+          "thumb": {
+            "bytes": 2683,
+            "path": "assets/symmetric/sekka.page-210.row-3.column-1.png",
+            "sha256": "d029dc946b05ff1dedf315429faf7191d664a1a377de927becbca98839557a67"
           }
         }
       }
@@ -9006,6 +9126,21 @@
             "path": "assets/clean/sekka.page-218.row-2.column-2.png",
             "sha256": "280965e878834e9d4df84ed6a3bc29cbc74652e03cae0aba6c4a3a3d2ceeb666"
           }
+        },
+        "symmetric": {
+          "method": "Five nested hexagons with six terminal circles. The renewed circle edges follow the clear witness and exclude the displaced impression",
+          "rotation_order": 6,
+          "source_sha256": "2fd71e4b5e3c52ece821aa205a79640f86cb7344db124b07866f314a8ba1bd2b",
+          "svg": {
+            "bytes": 8356,
+            "path": "assets/symmetric/sekka.page-218.row-2.column-2.svg",
+            "sha256": "ccf6e22d146f8d14c5c9e6be270162382bb920e405dd4e846cbd51145ddcc40d"
+          },
+          "thumb": {
+            "bytes": 4019,
+            "path": "assets/symmetric/sekka.page-218.row-2.column-2.png",
+            "sha256": "cf3f20147b799ce296895aa774817e958e8f4639718e024436375317dd8e1aec"
+          }
         }
       }
     },
@@ -10070,6 +10205,21 @@
             "bytes": 2791,
             "path": "assets/clean/sekka.page-222.row-2.column-2.png",
             "sha256": "b6da3e91508525f0e31247b9554afa688439774a16740bbff74ca586fa0345d3"
+          }
+        },
+        "symmetric": {
+          "method": "Six concave arcs with individually fitted outward projections",
+          "rotation_order": 6,
+          "source_sha256": "0f4211e278bac5c36db5ef62ce98d00b1743834a489e9a945a46f1e930d09457",
+          "svg": {
+            "bytes": 9802,
+            "path": "assets/symmetric/sekka.page-222.row-2.column-2.svg",
+            "sha256": "3074c7da72d513fae587f31d586d7adde0fefeff5201463c3ff1b2bd51a02fa3"
+          },
+          "thumb": {
+            "bytes": 2616,
+            "path": "assets/symmetric/sekka.page-222.row-2.column-2.png",
+            "sha256": "50391014a8574a9cc33f0d4035b79b539874ed058e3ac915f8ba5574868e93e2"
           }
         }
       }
