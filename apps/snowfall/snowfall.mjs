@@ -1,4 +1,4 @@
-import { validateIndex, artworkForStyle } from '../pattern-studio/collection.mjs?v=20261230c';
+import { validateIndex, artworkForStyle } from '../pattern-studio/collection.mjs?v=20261230d';
 import { SCENES, TRACKS, lightScene, scenePreferences } from './scene-settings.mjs?v=20261222h';
 import { MORPHOLOGY_FACETS, motifFacets } from '../pattern-studio/motif-morphology.mjs?v=20261222g';
 import { SnowfallSimulation } from './physics.mjs';

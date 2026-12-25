@@ -36,6 +36,6 @@ export function spotlightUrl(base, id, style = 'historical') {
   url.search = '';
   url.hash = '';
   if (id) url.searchParams.set('motif', id);
-  if (id && ['clean', 'geometry'].includes(style)) url.searchParams.set('style', style);
+  if (id && ['clean', 'geometry', 'symmetric'].includes(style)) url.searchParams.set('style', style);
   return url;
 }

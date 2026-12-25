@@ -1,6 +1,6 @@
 import { composePatternSvg } from '../../packages/pattern-composer/index.js';
 import { createReceipt, encodeRemix } from '../pattern-studio/creative.mjs';
-import { artworkForStyle, collectionAttribution, referenceForStyle } from '../pattern-studio/collection.mjs?v=20261230c';
+import { artworkForStyle, collectionAttribution, referenceForStyle } from '../pattern-studio/collection.mjs?v=20261230d';
 
 // The same receipt drives both the inline surface and the Studio import.
 export function spotlightReceipt(motif, release, style = 'historical') {

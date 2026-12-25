@@ -1,5 +1,5 @@
 import { selectAssets } from '../../packages/pattern-composer/validation.js';
-import { artworkForStyle, artworkStyle, collectionAttribution, motifForReference } from './collection.mjs?v=20261230c';
+import { artworkForStyle, artworkStyle, collectionAttribution, motifForReference } from './collection.mjs?v=20261230d';
 
 const screen = (id, label, width, height) => ({ id, label, width, height });
 const print = (id, label, width, height, unit) => {

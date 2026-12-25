@@ -80,7 +80,7 @@ def check_collection(root, entries):
             raise ValueError(f"Duplicate or unapproved motif: {motif_id}")
         seen.add(motif_id)
         variants = motif["variants"]
-        if "clean" not in variants or set(variants) - {"clean", "geometry"}:
+        if "clean" not in variants or set(variants) - {"clean", "geometry", "symmetric"}:
             raise ValueError(f"Invalid artwork variants: {motif_id}")
         source = motif["assets"]["svg"]["sha256"]
         digests = {source}

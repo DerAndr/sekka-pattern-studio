@@ -1,5 +1,5 @@
 import { COMPOSER_VERSION } from '../../packages/pattern-composer/index.js';
-import { artworkForStyle, checkCollectionReceipt, collectionAttribution, referenceForStyle } from './collection.mjs?v=20261230c';
+import { artworkForStyle, checkCollectionReceipt, collectionAttribution, referenceForStyle } from './collection.mjs?v=20261230d';
 
 // Curated textile and paper studies using verified collection artwork.
 export const PRESETS = [

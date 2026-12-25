@@ -1,8 +1,8 @@
 import { parseMotif } from '../../pattern-studio/parse-motif.mjs';
-import { AdvanceClock, spotlightReceipt, spotlightPatternUrl, spotlightSurface } from '../spotlight-swatch.mjs?v=20261230c';
-import { artworkForStyle, validateIndex } from '../../pattern-studio/collection.mjs?v=20261230c';
+import { AdvanceClock, spotlightReceipt, spotlightPatternUrl, spotlightSurface } from '../spotlight-swatch.mjs?v=20261230d';
+import { artworkForStyle, validateIndex } from '../../pattern-studio/collection.mjs?v=20261230d';
 import { lightScene, scenePreferences } from '../scene-settings.mjs';
-import { spotlightCard, spotlightOrder, spotlightStep, spotlightUrl } from '../spotlight-data.mjs?v=20261230c';
+import { spotlightCard, spotlightOrder, spotlightStep, spotlightUrl } from '../spotlight-data.mjs?v=20261230d';
 import { SPOTLIGHT_CARDS } from '../spotlight-cards.mjs';
 
 const $ = id => document.getElementById(id);
@@ -172,8 +172,9 @@ function refreshLineStyle(motif) {
     const available = option.value === 'historical' || !!motif?.variants?.[option.value];
     option.disabled = option.hidden = !available;
   }
-  input.value = motif?.variants?.[preferredStyle] ? preferredStyle
-    : preferredStyle === 'geometry' && motif?.variants?.clean ? 'clean' : 'historical';
+  const styles = ['historical', 'clean', 'geometry', 'symmetric'];
+  const available = styles.slice(0, styles.indexOf(preferredStyle) + 1).reverse();
+  input.value = available.find(style => style === 'historical' || motif?.variants?.[style]) || 'historical';
 }
 
 const currentSpotlightUrl = () => spotlightUrl(location.href, selected, $('spotlight-style').value);
@@ -281,7 +282,7 @@ function readLocation() {
   const params = new URL(location.href).searchParams;
   const id = params.get('motif');
   const style = params.get('style');
-  preferredStyle = ['clean', 'geometry'].includes(style) ? style : 'historical';
+  preferredStyle = ['clean', 'geometry', 'symmetric'].includes(style) ? style : 'historical';
   if (id !== null) auto = false;
   showSelection(id === null ? order[0] : id);
 }

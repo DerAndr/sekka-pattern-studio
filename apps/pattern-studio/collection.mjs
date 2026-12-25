@@ -3,6 +3,11 @@ import { ATTRIBUTION_KEYS } from './creative.mjs?v=20261228a';
 
 const ID = /^sekka\.page-(?:00[1-9]|0[1-9][0-9]|[1-9][0-9]{2})\.row-[1-9][0-9]*\.column-[1-9][0-9]*$/;
 const HASH = /^[0-9a-f]{64}$/;
+const VECTOR_STYLES = {
+  clean: { label: 'Clean vector', credit: 'Smooth vector derivative.' },
+  geometry: { label: 'Geometric vector', credit: 'Straight-edge geometric redraw.' },
+  symmetric: { label: 'Symmetric vector', credit: 'Symmetric geometric redraw.' },
+};
 const VERSION = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 const fail = message => { throw new Error(message); };
 const webUrl = value => {
@@ -38,9 +43,9 @@ export function validateIndex(index, base) {
       if (!m.variants?.clean) fail('Invalid clean vector derivative.');
       const digests = new Set([m.assets.svg.sha256]);
       for (const [style, variant] of Object.entries(m.variants)) {
-        if (!['clean', 'geometry'].includes(style) || typeof variant?.method !== 'string' || !variant.method.trim() ||
+        if (!Object.hasOwn(VECTOR_STYLES, style) || typeof variant?.method !== 'string' || !variant.method.trim() ||
             variant.source_sha256 !== m.assets.svg.sha256 || digests.has(variant.svg?.sha256))
-          fail(style === 'geometry' ? 'Invalid geometric vector derivative.' : 'Invalid clean vector derivative.');
+          fail(`Invalid ${Object.hasOwn(VECTOR_STYLES, style) ? VECTOR_STYLES[style].label.toLowerCase() : 'collection vector'} derivative.`);
         validateAssetPair(variant, base);
         digests.add(variant.svg.sha256);
       }
@@ -56,21 +61,22 @@ export function validateIndex(index, base) {
 export function artworkForStyle(motif, style) {
   if (!motif) fail('Unknown motif.');
   if (style === 'historical') return motif;
-  const variant = ['clean', 'geometry'].includes(style) && motif.variants?.[style];
-  if (!variant) fail(style === 'geometry' ? 'Geometric vector artwork is unavailable for this motif.' : 'Clean vector artwork is unavailable for this motif.');
-  const credit = style === 'geometry' ? ' Straight-edge geometric redraw.' : ' Smooth vector derivative.';
+  if (!Object.hasOwn(VECTOR_STYLES, style)) fail('Unknown artwork style.');
+  const { label, credit } = VECTOR_STYLES[style];
+  const variant = motif.variants?.[style];
+  if (!variant) fail(`${label} artwork is unavailable for this motif.`);
   return {
     ...motif,
     artworkStyle: style,
     assets: { svg: variant.svg, thumb: variant.thumb },
-    source: { ...motif.source, credit: motif.source.credit + credit },
+    source: { ...motif.source, credit: motif.source.credit + ' ' + credit },
   };
 }
 
 export function motifForReference(motif, ref) {
   if (!motif || motif.id !== ref.motif_id) fail('Unknown motif or different artwork hash.');
   if (motif.assets.svg.sha256 === ref.artifact_sha256) return motif;
-  for (const style of ['clean', 'geometry']) {
+  for (const style of Object.keys(VECTOR_STYLES)) {
     if (motif.variants?.[style]?.svg.sha256 === ref.artifact_sha256) return artworkForStyle(motif, style);
   }
   fail('Unknown motif or different artwork hash.');
