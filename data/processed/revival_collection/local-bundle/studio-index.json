@@ -8706,6 +8706,21 @@
             "path": "assets/clean/sekka.page-215.row-3.column-2.png",
             "sha256": "9383ecb8eb19e5f4fd4caf9eb4256903178ea3c31d7ca004f9705091fb6e25bf"
           }
+        },
+        "symmetric": {
+          "method": "Six sprigs with five closed circular ends each, joined at their rims",
+          "rotation_order": 6,
+          "source_sha256": "d96ccfae296c3c836906e10ba86d624b380e987f6d8b12c697353b32bb81f709",
+          "svg": {
+            "bytes": 23944,
+            "path": "assets/symmetric/sekka.page-215.row-3.column-2.svg",
+            "sha256": "9052d40d9652d9721ae71411fe778d83e55580d1c8d790af797c9acdff28e2da"
+          },
+          "thumb": {
+            "bytes": 7255,
+            "path": "assets/symmetric/sekka.page-215.row-3.column-2.png",
+            "sha256": "3bc3915ffded75c34bbb35371dfa404f7a97f49225835e9273be34c608809661"
+          }
         }
       }
     },
@@ -11150,6 +11165,21 @@
             "bytes": 4813,
             "path": "assets/clean/sekka.page-224.row-3.column-2.png",
             "sha256": "5a0b0e3535046139fc520c0e99d73ce3fe05759b0cc86dc494ec7fa38f738441"
+          }
+        },
+        "symmetric": {
+          "method": "Six straight-sided radial kites meet at the center. The upper-right rim is joined along the pale continuation as approved for this symmetric edition",
+          "rotation_order": 6,
+          "source_sha256": "10a74ee04fdc2a49030b4a86c9c046a16dd0f7e8d0f7e0f57b31a291d7ecbf24",
+          "svg": {
+            "bytes": 1964,
+            "path": "assets/symmetric/sekka.page-224.row-3.column-2.svg",
+            "sha256": "308d83b1dd006e00b8fa7ea70d38b9dd0d503bcad1b9a24f3ef05e503d053fe2"
+          },
+          "thumb": {
+            "bytes": 4484,
+            "path": "assets/symmetric/sekka.page-224.row-3.column-2.png",
+            "sha256": "9ded85ab94e43452857d1ef91dc3119cdca01862050bc7d61635fe958ed7e18c"
           }
         }
       }
