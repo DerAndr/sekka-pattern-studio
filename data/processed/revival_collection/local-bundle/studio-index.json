@@ -10013,18 +10013,18 @@
           }
         },
         "symmetric": {
-          "method": "Six separate scalloped arms",
+          "method": "Six gently scalloped open-throat arms with flattened rounded caps",
           "rotation_order": 6,
           "source_sha256": "bfc00f290e7f8598c6c88c83f644cea21529148081587bce9b6fb767e8fec745",
           "svg": {
-            "bytes": 47314,
+            "bytes": 106108,
             "path": "assets/symmetric/sekka.page-219.row-1.column-1.svg",
-            "sha256": "a6524628621a70d10a043e62bbcf224e78251df0f09f7863ad0e8561f4be4512"
+            "sha256": "85300da666a54682113eda6a51ddcc8df75e7f2c931494344b8b5c5f2c1321b7"
           },
           "thumb": {
-            "bytes": 4213,
+            "bytes": 4202,
             "path": "assets/symmetric/sekka.page-219.row-1.column-1.png",
-            "sha256": "9e4a6eebd7a7d163ccbb82eb672f1796d3a68aa73ddee0f60f3d808445da0da4"
+            "sha256": "341ac390b28ee9aa3da892d4df6fea1e90b525fa5ea5e28b38655dd3b3ce5893"
           }
         }
       }
