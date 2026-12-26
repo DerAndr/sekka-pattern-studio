@@ -8331,6 +8331,21 @@
             "path": "assets/clean/sekka.page-212.row-2.column-2.png",
             "sha256": "cd5115c92f1cda4375d7f7b67dbcf3c8e5b7999a343f8783ea4750087a06f38b"
           }
+        },
+        "symmetric": {
+          "method": "Six open forked stems with asterisk tips and three nested hexagons",
+          "rotation_order": 6,
+          "source_sha256": "b75f4849ffda74463aaf79abe5bf1bab620bf6489b2b77d49a10a1c3afbfd0d0",
+          "svg": {
+            "bytes": 13341,
+            "path": "assets/symmetric/sekka.page-212.row-2.column-2.svg",
+            "sha256": "1409af19c3e674ea29d013da216bc9f3fce07d6d8e3d0890b22e4ff3de9ead82"
+          },
+          "thumb": {
+            "bytes": 5471,
+            "path": "assets/symmetric/sekka.page-212.row-2.column-2.png",
+            "sha256": "1c22f167f75e0c925bc5d49d7de9e915f1c49716cdf38c0f8526081aa5783489"
+          }
         }
       }
     },
@@ -9395,6 +9410,21 @@
             "bytes": 6588,
             "path": "assets/clean/sekka.page-216.row-1.column-1.png",
             "sha256": "0592f3101a50c430d7cf91932845234fb03aba2877c8c3b3709c9290cf63e550"
+          }
+        },
+        "symmetric": {
+          "method": "Open radial forks, asterisks and central star veins",
+          "rotation_order": 6,
+          "source_sha256": "92706cc0372e94b732764e63056bf1cd94f659239249bbb4ec7f974db1e64738",
+          "svg": {
+            "bytes": 12767,
+            "path": "assets/symmetric/sekka.page-216.row-1.column-1.svg",
+            "sha256": "1e8f0ac4d2fc0f31e24776f2580fc30f581cd37c90486693ef2e05b8dcfd5959"
+          },
+          "thumb": {
+            "bytes": 5728,
+            "path": "assets/symmetric/sekka.page-216.row-1.column-1.png",
+            "sha256": "009d67dc1845c06078afc3e20ce5b192aca5b90ed206174ca0591ecf764304a7"
           }
         }
       }
