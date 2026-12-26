@@ -10116,6 +10116,21 @@
             "path": "assets/clean/sekka.page-217.row-3.column-1.png",
             "sha256": "f79904790ca97d5a59ca6d29b61ac1d28cd62df64e31ed63063aa6343f15c2bc"
           }
+        },
+        "symmetric": {
+          "method": "Six long asterisk rays with smaller detached stars",
+          "rotation_order": 6,
+          "source_sha256": "32b0b76ddc44da72c7f0a92a711e8688c886abb2f91cd4394cdbb201a76a5926",
+          "svg": {
+            "bytes": 9529,
+            "path": "assets/symmetric/sekka.page-217.row-3.column-1.svg",
+            "sha256": "85f9afd1bf7189c2194b4f67e4fe9a7b974c0e9513b748839c6ba7f8d71f51c5"
+          },
+          "thumb": {
+            "bytes": 4795,
+            "path": "assets/symmetric/sekka.page-217.row-3.column-1.png",
+            "sha256": "4fd0f2c15a159988f1bc5d878d7b45fb0fbcb8be402b2f23de137fe72dd7bbfc"
+          }
         }
       }
     },
