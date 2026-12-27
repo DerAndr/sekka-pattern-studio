@@ -10118,18 +10118,18 @@
           }
         },
         "symmetric": {
-          "method": "Six long asterisk rays with smaller detached stars",
+          "method": "Six long rays with paired detached stars and slender inner rays",
           "rotation_order": 6,
           "source_sha256": "32b0b76ddc44da72c7f0a92a711e8688c886abb2f91cd4394cdbb201a76a5926",
           "svg": {
-            "bytes": 9529,
+            "bytes": 9542,
             "path": "assets/symmetric/sekka.page-217.row-3.column-1.svg",
-            "sha256": "85f9afd1bf7189c2194b4f67e4fe9a7b974c0e9513b748839c6ba7f8d71f51c5"
+            "sha256": "6dbf18bb0d5441bb5c8dc0d1fe2400b08ae730a294d7b9703d431e410e154c58"
           },
           "thumb": {
-            "bytes": 4795,
+            "bytes": 4772,
             "path": "assets/symmetric/sekka.page-217.row-3.column-1.png",
-            "sha256": "4fd0f2c15a159988f1bc5d878d7b45fb0fbcb8be402b2f23de137fe72dd7bbfc"
+            "sha256": "ad605e58a08b683646a67acec19bb39433deb0d2ba42c90469037c02f0ac8b4e"
           }
         }
       }
