@@ -135,6 +135,21 @@
             "path": "assets/clean/sekka.page-001.row-1.column-3.png",
             "sha256": "1534d654c6075ff1073778cd92c0611c40d2b8d75e7166c66f5f4e72079d62c8"
           }
+        },
+        "symmetric": {
+          "method": "Six broad three-point crowns",
+          "rotation_order": 6,
+          "source_sha256": "10db34824229b096536dcf1643ba53a4eea5160b63703d203ff3e1ef31ee1a82",
+          "svg": {
+            "bytes": 16187,
+            "path": "assets/symmetric/sekka.page-001.row-1.column-3.svg",
+            "sha256": "f2d3bef07b9c847a1b83726b4a4ee97784e6fb4decb810263cbea9e8c2f458f1"
+          },
+          "thumb": {
+            "bytes": 4461,
+            "path": "assets/symmetric/sekka.page-001.row-1.column-3.png",
+            "sha256": "60b50f3bf2cdb110be467efee6ff4e8a5054ca4f1bd9a9b6a40e1ff51d6d9b59"
+          }
         }
       }
     },
@@ -928,6 +943,21 @@
             "path": "assets/clean/sekka.page-002.row-1.column-3.png",
             "sha256": "1af02e2ae593e555839aafa7f13ca88817bef0eeae91f5f32b747dd5cf499d10"
           }
+        },
+        "symmetric": {
+          "method": "Six straight shafts with crescent forks",
+          "rotation_order": 6,
+          "source_sha256": "0a971746de24ab09b040342ce6619c55568f12e33f621e0108c46cc3f5752482",
+          "svg": {
+            "bytes": 105680,
+            "path": "assets/symmetric/sekka.page-002.row-1.column-3.svg",
+            "sha256": "ef4a79c08f7fdb4db3aa1372754d55303f4f00590df0fa90c57391d38b62b6d4"
+          },
+          "thumb": {
+            "bytes": 5888,
+            "path": "assets/symmetric/sekka.page-002.row-1.column-3.png",
+            "sha256": "3b37b769f894b9ac60be2901eba9c61b159b662728a7aa9f070d96ef64b5c178"
+          }
         }
       }
     },
@@ -1033,6 +1063,21 @@
             "path": "assets/clean/sekka.page-002.row-2.column-1.png",
             "sha256": "281c5df7d8edebc61439fcc1fdb2c82ad2fa8adf47a3b6dc50d90326148855d5"
           }
+        },
+        "symmetric": {
+          "method": "Six toothed leaves on straight stems",
+          "rotation_order": 6,
+          "source_sha256": "6812aac707aa0df88caed72de1f5724950f79f09f1008a2aad9b86e0ee1f4a01",
+          "svg": {
+            "bytes": 5765,
+            "path": "assets/symmetric/sekka.page-002.row-2.column-1.svg",
+            "sha256": "658c8a1283a4c83d1a63d7355e53ae0eb16d089a0b8691d12b06a3bc9ca63f67"
+          },
+          "thumb": {
+            "bytes": 5418,
+            "path": "assets/symmetric/sekka.page-002.row-2.column-1.png",
+            "sha256": "6510bca7bb3a95c57c5dab575f0b4601e210b8a6567606e754a78ce02c4a4959"
+          }
         }
       }
     },
@@ -1077,6 +1122,21 @@
             "bytes": 5853,
             "path": "assets/clean/sekka.page-002.row-2.column-2.png",
             "sha256": "337fc05d0b3748eb6304d2aabb7d338cb852d5d03a067231b9d4f1f10df5c9ee"
+          }
+        },
+        "symmetric": {
+          "method": "Six broad serrated crowns",
+          "rotation_order": 6,
+          "source_sha256": "49cb26faccf9d82edc8a73c65ad65a5cbafc2166e3f6b84794b6ef9c588d093d",
+          "svg": {
+            "bytes": 46494,
+            "path": "assets/symmetric/sekka.page-002.row-2.column-2.svg",
+            "sha256": "49024f54fb0f05f387773401d1b02af0508b3f23941fdb8b1e788f37ff08dfe5"
+          },
+          "thumb": {
+            "bytes": 5700,
+            "path": "assets/symmetric/sekka.page-002.row-2.column-2.png",
+            "sha256": "4fdaa153a94b6508d1f43f1be72071077da78198c3e19b0685002f74e705b1b2"
           }
         }
       }
@@ -1569,6 +1629,21 @@
             "path": "assets/clean/sekka.page-002.row-4.column-3.png",
             "sha256": "757725067726bf7a43dee04fc88cb8c425b42b329c5486a1eec902ad2a128086"
           }
+        },
+        "symmetric": {
+          "method": "Broad lobed petals around concentric circles",
+          "rotation_order": 6,
+          "source_sha256": "2b7fd3c046af8211c8b36b425740dd61e9e6c7d8e43b491fc00ef5db0f5b443e",
+          "svg": {
+            "bytes": 46231,
+            "path": "assets/symmetric/sekka.page-002.row-4.column-3.svg",
+            "sha256": "8ace1934c279e8ee1fab897a541d9287372072a5f68e0505f542f076ed28d7c6"
+          },
+          "thumb": {
+            "bytes": 4864,
+            "path": "assets/symmetric/sekka.page-002.row-4.column-3.png",
+            "sha256": "3d6b81b607f87e6095d212e0bd4139edd0465a621d0eba635b55a68bc1fed445"
+          }
         }
       }
     },
@@ -1913,6 +1988,21 @@
             "bytes": 4972,
             "path": "assets/clean/sekka.page-110.row-1.column-2.png",
             "sha256": "b1a83a6602989b914c0746ab79271447e368ea92c87e032c60f2809231608662"
+          }
+        },
+        "symmetric": {
+          "method": "Six pointed arms with paired side teeth",
+          "rotation_order": 6,
+          "source_sha256": "fcd3409a31b7799c55badc9747dd65b9865fae1fdfb1f966c875c47fc8b448b7",
+          "svg": {
+            "bytes": 3671,
+            "path": "assets/symmetric/sekka.page-110.row-1.column-2.svg",
+            "sha256": "539ee58b8ad4a659a14960f59e542d4de93fb99f2b414e13f8e330e599ccd5c2"
+          },
+          "thumb": {
+            "bytes": 4794,
+            "path": "assets/symmetric/sekka.page-110.row-1.column-2.png",
+            "sha256": "32406036331d0e0366c03bf6f5d29694bb8f8cfe37a4f4739cdfe831bf8da34e"
           }
         }
       }
@@ -2664,6 +2754,21 @@
             "path": "assets/clean/sekka.page-112.row-3.column-1.png",
             "sha256": "4dbbfa793bdb3d94ee16df1e874be28cf629847b0796c40f501b2f62c6e33c35"
           }
+        },
+        "symmetric": {
+          "method": "Six scalloped lobes around three circles",
+          "rotation_order": 6,
+          "source_sha256": "2b9fa559483409558958b09e7b0bf71dbba94ad0cae71180eae85b4f52de0d8b",
+          "svg": {
+            "bytes": 54050,
+            "path": "assets/symmetric/sekka.page-112.row-3.column-1.svg",
+            "sha256": "bbf53935e6ca4fb7224880b3485ab4cea73918ed4168f28fa8769d0e7f093e43"
+          },
+          "thumb": {
+            "bytes": 4480,
+            "path": "assets/symmetric/sekka.page-112.row-3.column-1.png",
+            "sha256": "cf9d4315290ab7b4f36e02b0d3c1f1e092fd9eb8bdf0ef65a6f0617794fa30b8"
+          }
         }
       }
     },
@@ -3127,6 +3232,21 @@
             "bytes": 6096,
             "path": "assets/clean/sekka.page-114.row-1.column-2.png",
             "sha256": "a3deeb9d37c9582ed62d4874eb86a0f811658938957e846dec1115e2dea415c0"
+          }
+        },
+        "symmetric": {
+          "method": "Six lobed petals with short inner arches",
+          "rotation_order": 6,
+          "source_sha256": "85b008c2e949bb7d03221d7b1e6ab61bbf4f9bab853740d1fda9d652b5cb8d02",
+          "svg": {
+            "bytes": 46264,
+            "path": "assets/symmetric/sekka.page-114.row-1.column-2.svg",
+            "sha256": "2c2aa925e2d515950aa221500e4bb8729a7e26b37aab1c45adf462b39c60dfcd"
+          },
+          "thumb": {
+            "bytes": 5368,
+            "path": "assets/symmetric/sekka.page-114.row-1.column-2.png",
+            "sha256": "7a7eae14b3a2b45643c2f11c9523821f382d052503a81eb8133836eceaee6c0a"
           }
         }
       }
@@ -5616,6 +5736,21 @@
             "path": "assets/clean/sekka.page-122.row-1.column-1.png",
             "sha256": "e35903fcdf839966944f2bbc36b465fd0642e4b73a3c23795e76dfcd18314f55"
           }
+        },
+        "symmetric": {
+          "method": "Six stems with three pointed leaves",
+          "rotation_order": 6,
+          "source_sha256": "f598303b068cc215a9f7e0d149f4cd8a4ab4dfecb3d0529055af3aa1eb85c779",
+          "svg": {
+            "bytes": 54393,
+            "path": "assets/symmetric/sekka.page-122.row-1.column-1.svg",
+            "sha256": "3f635b7ddc9c27077ba67b942ec75bf927556e0d8f3e1bdc7c5497888d245e22"
+          },
+          "thumb": {
+            "bytes": 6380,
+            "path": "assets/symmetric/sekka.page-122.row-1.column-1.png",
+            "sha256": "2221ddf02c900c0f38d1d2b0d87f586a1283eb4b9e988ba208ea381519f1aab6"
+          }
         }
       }
     },
@@ -6336,6 +6471,21 @@
             "path": "assets/clean/sekka.page-124.row-2.column-2.png",
             "sha256": "94d4c9190238f1c4d86c4b93d1526f970766bce09132a36f4bfb5f5b0a26f9a5"
           }
+        },
+        "symmetric": {
+          "method": "Six lobed petals with teardrop interiors",
+          "rotation_order": 6,
+          "source_sha256": "52d645e5df1134fa76e9be984bec66cb0b734301253564864e0d225ac05fcee4",
+          "svg": {
+            "bytes": 42993,
+            "path": "assets/symmetric/sekka.page-124.row-2.column-2.svg",
+            "sha256": "accef70b3b6344c10f313a840ec94fce5fbc4370d05000cda43d443909b9e8ff"
+          },
+          "thumb": {
+            "bytes": 5620,
+            "path": "assets/symmetric/sekka.page-124.row-2.column-2.png",
+            "sha256": "ae04defed34bf2e630d70903f3d6fa7706984a1a8e9d7a9dd00c64a241ca3dcf"
+          }
         }
       }
     },
@@ -6890,6 +7040,21 @@
             "bytes": 5445,
             "path": "assets/clean/sekka.page-128.row-2.column-1.png",
             "sha256": "0456ca0fef12f539404b3c374bc953ccf813830debfd8c00d7124e789e3651f3"
+          }
+        },
+        "symmetric": {
+          "method": "Six tapered shafts with curved anchor tips",
+          "rotation_order": 6,
+          "source_sha256": "6a3542a771197187bd41721dc49c3478d029559557f4b8e54ef3ffdb6545c15b",
+          "svg": {
+            "bytes": 85191,
+            "path": "assets/symmetric/sekka.page-128.row-2.column-1.svg",
+            "sha256": "9c95d2fc93925795dcc2ddd26868c2cd5a7b6bcca908c1e53f0325f727d315ce"
+          },
+          "thumb": {
+            "bytes": 5539,
+            "path": "assets/symmetric/sekka.page-128.row-2.column-1.png",
+            "sha256": "67b9ede13090f85f54d99224bda080dfebfcfa7e1cb798f35e0887549ded5e50"
           }
         }
       }
@@ -12170,6 +12335,21 @@
             "bytes": 5364,
             "path": "assets/clean/sekka.page-224.row-1.column-2.png",
             "sha256": "2552ddd3e8ef254902665109d9d49a9acfa0814750072f805be8cf06ce81296a"
+          }
+        },
+        "symmetric": {
+          "method": "Six rounded clover-like arms",
+          "rotation_order": 6,
+          "source_sha256": "de099b85acbb9eb2ce2dc45e0c1ae195e282a6d24ac02af3db729782da943977",
+          "svg": {
+            "bytes": 106394,
+            "path": "assets/symmetric/sekka.page-224.row-1.column-2.svg",
+            "sha256": "a925881d4ad69a1a8ef53c750eec30dd425082a42297179f09d34ec90bdffbed"
+          },
+          "thumb": {
+            "bytes": 4683,
+            "path": "assets/symmetric/sekka.page-224.row-1.column-2.png",
+            "sha256": "9a1b2aae35b58e3d3c4f302f25ad5967bf9fa080c99ae2a10035cf48ed3e7750"
           }
         }
       }
