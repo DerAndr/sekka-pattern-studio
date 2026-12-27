@@ -9636,6 +9636,21 @@
             "path": "assets/clean/sekka.page-214.row-1.column-2.png",
             "sha256": "01dca28d14dcad7cec44c076ef6540987d13af3d630a0a80f76f6c00568dc77c"
           }
+        },
+        "symmetric": {
+          "method": "Six feathered rays with crossed tips",
+          "rotation_order": 6,
+          "source_sha256": "1a2b5833f3c5393c1c0cdbd4fc5a4da94ec8815db6a8a1776477190795d97bd1",
+          "svg": {
+            "bytes": 11898,
+            "path": "assets/symmetric/sekka.page-214.row-1.column-2.svg",
+            "sha256": "0395dca466628d79b465e9d9df968b9066acb58e79eb7c42e8cdd176a66c8b7a"
+          },
+          "thumb": {
+            "bytes": 7518,
+            "path": "assets/symmetric/sekka.page-214.row-1.column-2.png",
+            "sha256": "f0b22aad8843bc37e5365449197e37d5899c336568d728ee8b560beb30a3874c"
+          }
         }
       }
     },
