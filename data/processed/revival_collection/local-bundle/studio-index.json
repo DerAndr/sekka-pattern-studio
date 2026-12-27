@@ -660,6 +660,21 @@
             "path": "assets/clean/sekka.page-001.row-4.column-3.png",
             "sha256": "df52ebced5cbbb856ccbee20556c4005bbe8892a1a669daa0f6302d8c6fb3167"
           }
+        },
+        "symmetric": {
+          "method": "Leaf-tipped arms on three hexagonal outlines",
+          "rotation_order": 6,
+          "source_sha256": "9d164e3133d624d8d9418ff348206d931a9ae079b8c86ac285e4c2478bc96afb",
+          "svg": {
+            "bytes": 24068,
+            "path": "assets/symmetric/sekka.page-001.row-4.column-3.svg",
+            "sha256": "7d89db59d37a1dae58e8664e757c075ab52488f7cd52227920987e26fe0ff897"
+          },
+          "thumb": {
+            "bytes": 5795,
+            "path": "assets/symmetric/sekka.page-001.row-4.column-3.png",
+            "sha256": "0f2ddd51421e1a59612fd6bb21b3b240ffeaf9e587f477e4753c4d3ba7f93d63"
+          }
         }
       }
     },
@@ -11121,6 +11136,21 @@
             "path": "assets/clean/sekka.page-218.row-2.column-1.png",
             "sha256": "c1cf190080e14e7bb0f17705185cce8146f60c08998cb74570c9e4a093aadf94"
           }
+        },
+        "symmetric": {
+          "method": "Six branching stems ending in small rings",
+          "rotation_order": 6,
+          "source_sha256": "8104b6c984efe2e6898ca6bf0411254420dfe464fee10fece1e88f8e8e1691b0",
+          "svg": {
+            "bytes": 59250,
+            "path": "assets/symmetric/sekka.page-218.row-2.column-1.svg",
+            "sha256": "11d10608f7fc14655d966f0921fa58d4b74b94ecf5efd419bfc9b9b90f1554fe"
+          },
+          "thumb": {
+            "bytes": 10540,
+            "path": "assets/symmetric/sekka.page-218.row-2.column-1.png",
+            "sha256": "ac509c5058d73cd577d2fa3f44f4ae8bb2bd6796f87973fa62fc48461cf88494"
+          }
         }
       }
     },
@@ -11885,6 +11915,21 @@
             "bytes": 8663,
             "path": "assets/clean/sekka.page-220.row-3.column-1.png",
             "sha256": "3454163f7fb34725a432c1f97a178a0d2c9310b2d12c49a0bde0bf350a6716e1"
+          }
+        },
+        "symmetric": {
+          "method": "Curved paired leaves around a hexagon",
+          "rotation_order": 6,
+          "source_sha256": "72e7fe7d57c1c7d1e24115bc64bc94eb1fbcc8a9eedaf875dc8f0faf1674684c",
+          "svg": {
+            "bytes": 29761,
+            "path": "assets/symmetric/sekka.page-220.row-3.column-1.svg",
+            "sha256": "005bd5762bfcb5d08520bb2bf2fe10ea52e95042fe0a6996008d9d3e8b7329c1"
+          },
+          "thumb": {
+            "bytes": 8296,
+            "path": "assets/symmetric/sekka.page-220.row-3.column-1.png",
+            "sha256": "7c9dcf8e188da00bf3125c9e7a5ff55a2f170a3a6fc62e0a3001742b3160ba4c"
           }
         }
       }
