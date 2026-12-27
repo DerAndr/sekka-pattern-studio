@@ -5931,6 +5931,21 @@
             "path": "assets/clean/sekka.page-121.row-2.column-1.png",
             "sha256": "73d4afab966c1f7f7911618e0a5f45643a8ed0e096ccd063d403593b45ff2e1e"
           }
+        },
+        "symmetric": {
+          "method": "Alternating long and short needle sprays around two hexagons",
+          "rotation_order": 6,
+          "source_sha256": "02c30ebafbfbb92505792e8434365fcec03b0304c1fdacfa164c819fcb58b7eb",
+          "svg": {
+            "bytes": 28194,
+            "path": "assets/symmetric/sekka.page-121.row-2.column-1.svg",
+            "sha256": "f8ff99532e4bf24a32b35b050753f590a707c026de618d987592b68705fcb807"
+          },
+          "thumb": {
+            "bytes": 7550,
+            "path": "assets/symmetric/sekka.page-121.row-2.column-1.png",
+            "sha256": "ed6778fcac5476209669f605d8a13b89320cd4d242d08354e8b0c43b4ee7fca4"
+          }
         }
       }
     },
@@ -7100,6 +7115,21 @@
             "bytes": 6917,
             "path": "assets/clean/sekka.page-127.row-1.column-2.png",
             "sha256": "8bf14d19d3032b7f27ac7872ff3c11f264faf5f007c60fbfc6c9f47b29e98cb9"
+          }
+        },
+        "symmetric": {
+          "method": "Six hollow shafts with tangent inner loops",
+          "rotation_order": 6,
+          "source_sha256": "259e62b3e5034648ed81d00fdc07e383f88ce289b2c25a3c79d09a6ef7df5a41",
+          "svg": {
+            "bytes": 99689,
+            "path": "assets/symmetric/sekka.page-127.row-1.column-2.svg",
+            "sha256": "46cadbbc6a559d220eb6595e0044bef9af2a9cf5671781e66fc25e9273ccfd69"
+          },
+          "thumb": {
+            "bytes": 6218,
+            "path": "assets/symmetric/sekka.page-127.row-1.column-2.png",
+            "sha256": "3166a7359aa165918222a62d9feea663ae7c3470e1d61e1f9c9df4424ecd692b"
           }
         }
       }
@@ -11195,6 +11225,21 @@
             "bytes": 7138,
             "path": "assets/clean/sekka.page-218.row-3.column-1.png",
             "sha256": "88943cd776ba68b4e17bbaf106eea7cec807fc613a99fb7906e3003df023504b"
+          }
+        },
+        "symmetric": {
+          "method": "Six leafy arms within nested hexagons",
+          "rotation_order": 6,
+          "source_sha256": "037eb75c8a0aecfa5c5ce1dc69672648a44be9053b7b9fffe9e3b957595c0ed5",
+          "svg": {
+            "bytes": 28849,
+            "path": "assets/symmetric/sekka.page-218.row-3.column-1.svg",
+            "sha256": "38cf16ab45d5f9b52b91fa7c0a9ed2ea4390a235e11c68d123f0ddefa92321e0"
+          },
+          "thumb": {
+            "bytes": 6351,
+            "path": "assets/symmetric/sekka.page-218.row-3.column-1.png",
+            "sha256": "686259914a39183c5e72c91d22db11cf5fe266c7a8e7294d0db2b69cbf2e07a7"
           }
         }
       }
