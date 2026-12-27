@@ -5937,14 +5937,14 @@
           "rotation_order": 6,
           "source_sha256": "02c30ebafbfbb92505792e8434365fcec03b0304c1fdacfa164c819fcb58b7eb",
           "svg": {
-            "bytes": 28194,
+            "bytes": 32072,
             "path": "assets/symmetric/sekka.page-121.row-2.column-1.svg",
-            "sha256": "f8ff99532e4bf24a32b35b050753f590a707c026de618d987592b68705fcb807"
+            "sha256": "551ce10494e1ac315f121fbe67383cf1ea87aa80c49a3a38eb97dcbc91148cdb"
           },
           "thumb": {
-            "bytes": 7550,
+            "bytes": 7853,
             "path": "assets/symmetric/sekka.page-121.row-2.column-1.png",
-            "sha256": "ed6778fcac5476209669f605d8a13b89320cd4d242d08354e8b0c43b4ee7fca4"
+            "sha256": "cf6e01af8d8e44a769a5045cc418a242b8722b68545ab517c8d490601587e817"
           }
         }
       }
@@ -11234,12 +11234,12 @@
           "svg": {
             "bytes": 28849,
             "path": "assets/symmetric/sekka.page-218.row-3.column-1.svg",
-            "sha256": "38cf16ab45d5f9b52b91fa7c0a9ed2ea4390a235e11c68d123f0ddefa92321e0"
+            "sha256": "2bd7fd8a4c00a17f254469d54a83f7a2936d7ee587b48aa697374781c68d0d09"
           },
           "thumb": {
-            "bytes": 6351,
+            "bytes": 6488,
             "path": "assets/symmetric/sekka.page-218.row-3.column-1.png",
-            "sha256": "686259914a39183c5e72c91d22db11cf5fe266c7a8e7294d0db2b69cbf2e07a7"
+            "sha256": "2be3fd2b3689074976a976b8d9ff92e44202d088c91f35cacb0800c59dbf9167"
           }
         }
       }
