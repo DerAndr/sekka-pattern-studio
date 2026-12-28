@@ -216,14 +216,14 @@
           "rotation_order": 6,
           "source_sha256": "2cf30c007c19973a89fbf6aa4567ef92d8935ce1e104a15f6c8e82cedf1d589e",
           "svg": {
-            "bytes": 67996,
+            "bytes": 69052,
             "path": "assets/symmetric/sekka.page-001.row-2.column-1.svg",
-            "sha256": "dd51dfa24e41236b070c7dd8d762d0902891d52244ad0758a987278fea375286"
+            "sha256": "57fae59ef932a216bd20df2db297092d77f198c1b130c14340b9195a4fe0f831"
           },
           "thumb": {
-            "bytes": 6119,
+            "bytes": 6089,
             "path": "assets/symmetric/sekka.page-001.row-2.column-1.png",
-            "sha256": "17480f457c3898dd1d85b306b2c212c1787c2d585a4f694d4a13edfed399bc4d"
+            "sha256": "0a6e3559ba955253dc02a8dbf8d625eb23ce71ce1bc27f51e98b1aeda2191595"
           }
         }
       }

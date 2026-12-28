@@ -961,8 +961,8 @@ f0ac3e19fc4202dbe6ae6c0dc221c2e44a20eda9b34c8ef11614c4035647a70d  data/processed
 b9bb1a28e91f112154116c013c7c98ae1efc46654847f4d285599e398e44c3e8  data/processed/revival_collection/local-bundle/assets/symmetric/sekka.page-001.row-1.column-1.svg
 60b50f3bf2cdb110be467efee6ff4e8a5054ca4f1bd9a9b6a40e1ff51d6d9b59  data/processed/revival_collection/local-bundle/assets/symmetric/sekka.page-001.row-1.column-3.png
 f2d3bef07b9c847a1b83726b4a4ee97784e6fb4decb810263cbea9e8c2f458f1  data/processed/revival_collection/local-bundle/assets/symmetric/sekka.page-001.row-1.column-3.svg
-17480f457c3898dd1d85b306b2c212c1787c2d585a4f694d4a13edfed399bc4d  data/processed/revival_collection/local-bundle/assets/symmetric/sekka.page-001.row-2.column-1.png
-dd51dfa24e41236b070c7dd8d762d0902891d52244ad0758a987278fea375286  data/processed/revival_collection/local-bundle/assets/symmetric/sekka.page-001.row-2.column-1.svg
+0a6e3559ba955253dc02a8dbf8d625eb23ce71ce1bc27f51e98b1aeda2191595  data/processed/revival_collection/local-bundle/assets/symmetric/sekka.page-001.row-2.column-1.png
+57fae59ef932a216bd20df2db297092d77f198c1b130c14340b9195a4fe0f831  data/processed/revival_collection/local-bundle/assets/symmetric/sekka.page-001.row-2.column-1.svg
 83056fca8cf020f75cb01ea980ca39678729f5aebea2fa519ed4aff130100d5b  data/processed/revival_collection/local-bundle/assets/symmetric/sekka.page-001.row-2.column-2.png
 a676f63607818d2d48f6a6fc3421800ecd6fcc68f94955ff2c279deaebca4146  data/processed/revival_collection/local-bundle/assets/symmetric/sekka.page-001.row-2.column-2.svg
 d63fec0ad08d9ca8aa74da83b3c49beb8f33ec67a7874cd4f909af9d106d8f2e  data/processed/revival_collection/local-bundle/assets/symmetric/sekka.page-001.row-2.column-3.png
@@ -1357,7 +1357,7 @@ e7261f75551abf0a1a8c6710ee4cb5d2203bdb21641822cb71d28140bac314c6  data/processed
 308d83b1dd006e00b8fa7ea70d38b9dd0d503bcad1b9a24f3ef05e503d053fe2  data/processed/revival_collection/local-bundle/assets/symmetric/sekka.page-224.row-3.column-2.svg
 55647daaf1746d008235e979b02f302085c87bdc195d9f5a497280c232e6a501  data/processed/revival_collection/local-bundle/sheet-packs/clean.svgpack.gz
 a2bb6fa7d1c94c3bfafe38b6a61c2d0aee4c7cb139db4367307d869ad0f89335  data/processed/revival_collection/local-bundle/sheet-packs/historical.svgpack.gz
-6be22ff9ca3b6470e16d55b77fa2f391cb9aaa578fc4d653f72ed7fa6162563e  data/processed/revival_collection/local-bundle/studio-index.json
+5b7a752a7dc1b339d67ec103777027dc1b280aef653ef8e394d85f013bb88c8b  data/processed/revival_collection/local-bundle/studio-index.json
 dbf06ea13a9a3702de463d80f60e6735869733a3e0f4ff98d1935afd4a4379da  index.html
 68430a30c7675f20b6264eb2c1d4dfbc2cbdcc2c4fe90d88f68d0b0beec32a43  NOTICE.md
 4a88263dffb2d2c23c3d396f12e8444329429bb200fbf68c0946d31002079414  packages/contracts/schemas/common.schema.json
