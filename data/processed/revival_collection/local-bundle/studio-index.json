@@ -105,6 +105,21 @@
             "path": "assets/clean/sekka.page-001.row-1.column-2.png",
             "sha256": "af00c4462786dd9117ab658f05aa8a5bd0034f79580c9601402ffdd3d59d307c"
           }
+        },
+        "symmetric": {
+          "method": "Six berry sprays with curved blades and short leaves",
+          "rotation_order": 6,
+          "source_sha256": "8c70b2cf9a6aa3d86cb4ba45a2340e3dc0c4e98cb278fb71c5d4ce18ea444821",
+          "svg": {
+            "bytes": 51822,
+            "path": "assets/symmetric/sekka.page-001.row-1.column-2.svg",
+            "sha256": "756c404ac2475c4f880c9a27dfb0bd5376b76bcf23565c2267ff04efec098054"
+          },
+          "thumb": {
+            "bytes": 6928,
+            "path": "assets/symmetric/sekka.page-001.row-1.column-2.png",
+            "sha256": "8b1c5e403da2a8e91143e22113410edb3adf3db9ccb645054065206d817db813"
+          }
         }
       }
     },
@@ -3249,6 +3264,21 @@
             "path": "assets/clean/sekka.page-113.row-2.column-1.png",
             "sha256": "5cc555b97df8d7007fb72f603068c9d8477411eb634979cadbfe32e3fa8cd4e3"
           }
+        },
+        "symmetric": {
+          "method": "Six stems with wavy leaves",
+          "rotation_order": 6,
+          "source_sha256": "d26c3f1d9702ed854e5cea6b9f7ed17b6ac7a12cdbf7228d1413b4cd0a9acc27",
+          "svg": {
+            "bytes": 23144,
+            "path": "assets/symmetric/sekka.page-113.row-2.column-1.svg",
+            "sha256": "60ba39e2c4d14a4ec36eb23a3c629f103b3954cae09b6b9e05b9c1211672a20e"
+          },
+          "thumb": {
+            "bytes": 7234,
+            "path": "assets/symmetric/sekka.page-113.row-2.column-1.png",
+            "sha256": "d05d6bacd6daf36680a571e35ba95cf6d599dfbf1365a6f10c1984e5565d06f1"
+          }
         }
       }
     },
@@ -3592,6 +3622,21 @@
             "bytes": 7171,
             "path": "assets/clean/sekka.page-114.row-2.column-1.png",
             "sha256": "7cf611fe56f85b81ddac4beee5e133f738bcd324ed44fb0ae1a71f93570ae82f"
+          }
+        },
+        "symmetric": {
+          "method": "Six sprays of hollow berries and curved leaves",
+          "rotation_order": 6,
+          "source_sha256": "9a1386b3ab02b84d0f9725ddd9d064e7a1c9200c08412d13cccb99dd57a2e866",
+          "svg": {
+            "bytes": 46134,
+            "path": "assets/symmetric/sekka.page-114.row-2.column-1.svg",
+            "sha256": "f8d3a2c097c3e12cc44a7a497cac1c89d8e0caaeb3e50d030f869d9ee2a1bd18"
+          },
+          "thumb": {
+            "bytes": 7455,
+            "path": "assets/symmetric/sekka.page-114.row-2.column-1.png",
+            "sha256": "d0009e3ff923e4f078c4582be333e0e23868658f291ccc2c1f0ed7ae7cf04e3f"
           }
         }
       }
@@ -12350,6 +12395,21 @@
             "bytes": 9105,
             "path": "assets/clean/sekka.page-221.row-2.column-2.png",
             "sha256": "9aad5cb9f69d38a3c612d479d323f11041ade0b978d9e2ae8c08bddc34ffa695"
+          }
+        },
+        "symmetric": {
+          "method": "Veined petals and alternating leafy stems",
+          "rotation_order": 6,
+          "source_sha256": "e7997e771df7c5ec482da673ad1e15312f222c9b4334f610bb2f882242db7d82",
+          "svg": {
+            "bytes": 20804,
+            "path": "assets/symmetric/sekka.page-221.row-2.column-2.svg",
+            "sha256": "8f70e754020485b4308d53b39a8cec46bf9241df86283ebad968dfd5c0b26315"
+          },
+          "thumb": {
+            "bytes": 8489,
+            "path": "assets/symmetric/sekka.page-221.row-2.column-2.png",
+            "sha256": "a11cc704800d1f56c4cbd52c1797feb0ad11b0b5944a61c61a70d873efc290d1"
           }
         }
       }
