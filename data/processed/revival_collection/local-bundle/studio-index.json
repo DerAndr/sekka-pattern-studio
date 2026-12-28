@@ -1877,12 +1877,12 @@
           "svg": {
             "bytes": 32322,
             "path": "assets/symmetric/sekka.page-002.row-5.column-1.svg",
-            "sha256": "773f2af698fe913904ba72ab57f0268acdb81188e45cee566097f75e38baefd9"
+            "sha256": "22b71aeb206a76a49a5c9b9996ff42d7e7ba35eacebb1e72845b1da83e6b8238"
           },
           "thumb": {
-            "bytes": 6757,
+            "bytes": 7009,
             "path": "assets/symmetric/sekka.page-002.row-5.column-1.png",
-            "sha256": "103111d8d228a70eb3e917372fe3241be393c993d75b86b90216291f1aa50b72"
+            "sha256": "8d633c39e383e02f3d95ec7224d14924009d769036e20640591e2199850c385b"
           }
         }
       }
