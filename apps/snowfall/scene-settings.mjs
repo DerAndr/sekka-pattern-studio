@@ -26,6 +26,12 @@ export function lightScene(base, glow) {
   return luminance(base) * 0.7 + luminance(glow) * 0.3 > 0.31;
 }
 
+export const SNOW_STYLES = ['symmetric', 'clean', 'historical'];
+
+export function snowMotifs(motifs, style) {
+  return motifs.filter(m => style === 'historical' || m.variants?.[style]);
+}
+
 export function scenePreferences(value = {}, reducedMotion = false) {
   if (!value || typeof value !== 'object') value = {};
   const theme = value.theme === 'custom' || Object.hasOwn(SCENES, value.theme) ? value.theme : 'midnight';
@@ -36,7 +42,10 @@ export function scenePreferences(value = {}, reducedMotion = false) {
     glow: theme === 'custom' && validColor(value.glow) ? value.glow : preset.glow,
     density: bounded(value.density, preset.density, 0.1, 1), wind: bounded(value.wind, preset.wind, -1, 1),
     speed: bounded(value.speed, 1, 0.25, 2),
-    artwork: value.artwork === 'historical' ? 'historical' : 'clean',
+    // Older settings saved the default clean style even for a volume change.
+    artwork: value.artwork === 'historical' ? 'historical'
+      : value.artworkVersion === 2 && value.artwork === 'clean' ? 'clean' : 'symmetric',
+    artworkVersion: 2,
     animated: typeof value.animated === 'boolean' ? value.animated : !reducedMotion,
     clock: value.clock !== false, spotlight: value.spotlight === true,
     track: value.track === 'shuffle' || Object.hasOwn(TRACKS, value.track) ? value.track : 'satie',

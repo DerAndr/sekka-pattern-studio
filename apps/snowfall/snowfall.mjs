@@ -1,5 +1,5 @@
 import { validateIndex, artworkForStyle } from '../pattern-studio/collection.mjs?v=20261230d';
-import { SCENES, TRACKS, lightScene, scenePreferences } from './scene-settings.mjs?v=20261222h';
+import { SCENES, TRACKS, lightScene, scenePreferences, SNOW_STYLES, snowMotifs } from './scene-settings.mjs?v=snow-sym1';
 import { MORPHOLOGY_FACETS, motifFacets } from '../pattern-studio/motif-morphology.mjs?v=20261222g';
 import { SnowfallSimulation } from './physics.mjs';
 import { ShakeDetector, hasMotionData, scatterPlayingSnow } from './motion.mjs?v=20261221d';
@@ -15,8 +15,11 @@ function readPreferences() {
   catch { return scenePreferences({}, matchMedia('(prefers-reduced-motion: reduce)').matches); }
 }
 let preferences = readPreferences();
+const linkedStyle = new URL(location.href).searchParams.get('style');
+if (SNOW_STYLES.includes(linkedStyle)) preferences.artwork = linkedStyle;
 let spriteTint = '#ffffff';
 let readyMotifs = [];
+let readyStyle;
 let spotlightIndex = -1;
 let currentTrack = 'satie';
 let catalogue;
@@ -59,7 +62,8 @@ function savePreferences() {
   preferences = scenePreferences({
     theme: $('theme').value, base: $('background-color').value, glow: $('glow-color').value,
     animated: $('animate-background').checked, clock: $('show-clock').checked, spotlight: $('show-spotlight').checked,
-    artwork: $('artwork').value, density: Number($('density').value), wind: Number($('wind').value), speed: Number($('speed').value),
+    artwork: $('artwork').value, artworkVersion: 2,
+    density: Number($('density').value), wind: Number($('wind').value), speed: Number($('speed').value),
     track: $('track').value, volume: Number($('volume').value),
   });
   try { localStorage.setItem(preferenceKey, JSON.stringify(preferences)); } catch {}
@@ -89,6 +93,7 @@ function updateSpotlight(advance = false) {
   $('spotlight-detail').textContent = `${motif.id.replace('sekka.page-', '').replace('.row-', ' · R').replace('.column-', ' C')} · Spotlight ↗`;
   const url = new URL('./spotlight/', location.href);
   url.searchParams.set('motif', motif.id);
+  url.searchParams.set('style', readyStyle);
   link.href = url.href;
 }
 
@@ -151,17 +156,20 @@ function resize() {
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
   ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+  ctx.imageSmoothingQuality = 'medium';
   updateBankGradient();
   if (simulation) simulation.resize(width, height);
   render();
 }
 
 async function verifiedBytes(descriptor, signal) {
+  const url = new URL(descriptor.path, INDEX);
+  url.searchParams.set('v', descriptor.sha256);
   let response;
-  try { response = await fetch(new URL(descriptor.path, INDEX), { signal }); }
+  try { response = await fetch(url, { signal }); }
   catch (error) {
     if (signal.aborted) throw error;
-    response = await fetch(new URL(descriptor.path, INDEX), { signal, cache: 'reload' });
+    response = await fetch(url, { signal, cache: 'reload' });
   }
   if (!response.ok) throw new Error('Crystal artwork returned HTTP ' + response.status);
   const bytes = await response.arrayBuffer();
@@ -196,10 +204,13 @@ async function makeSprite(motif, style, signal) {
   const artwork = artworkForStyle(motif, style);
   const bytes = await verifiedBytes(artwork.assets.thumb, signal);
   const bitmap = await bitmapFromPng(bytes);
-  const size = 128;
+  // Thin symmetric strokes can disappear when sampled at falling-snow sizes.
+  // Average them into a smaller sprite once, before the per-frame rotation.
+  const size = style === 'symmetric' ? 64 : 128;
   const sprite = document.createElement('canvas');
   sprite.width = sprite.height = size;
   const surface = sprite.getContext('2d', { willReadFrequently: true });
+  surface.imageSmoothingQuality = 'high';
   const scale = size / Math.max(bitmap.width, bitmap.height);
   const w = bitmap.width * scale;
   const h = bitmap.height * scale;
@@ -209,7 +220,7 @@ async function makeSprite(motif, style, signal) {
   const tint = spriteTint.slice(1).match(/.{2}/g).map(value => parseInt(value, 16));
   for (let i = 0; i < data.data.length; i += 4) {
     const light = (data.data[i] * 77 + data.data[i + 1] * 150 + data.data[i + 2] * 29) / 256;
-    data.data[i + 3] *= Math.pow(Math.max(0, 1 - light / 255), .62);
+    data.data[i + 3] *= Math.pow(Math.max(0, 1 - light / 255), style === 'symmetric' ? .48 : .62);
     data.data[i] = tint[0]; data.data[i + 1] = tint[1]; data.data[i + 2] = tint[2];
   }
   surface.putImageData(data, 0, 0);
@@ -296,9 +307,9 @@ function orderMotifs(motifs) {
   // The atlas begins with representatives from throughout the collection and
   // gradually adds the rest; inputs and artwork identities remain authentic.
   const order = [];
-  const stride = 17;
-  for (let i = 0; i < motifs.length; i++) order.push(motifs[(i * stride) % motifs.length]);
-  return order.length === new Set(order).size ? order : [...motifs];
+  const stride = motifs.length % 17 ? 17 : 1;
+  for (let i = 0; i < motifs.length; i++) order.push(motifs[(seed + i * stride) % motifs.length]);
+  return order;
 }
 
 async function loadAtlas() {
@@ -307,7 +318,8 @@ async function loadAtlas() {
   atlasRequest = controller;
   const { signal } = controller;
   const style = $('artwork').value;
-  const motifs = orderMotifs(catalogue.motifs.filter(m => style === 'historical' || m.variants?.clean));
+  document.querySelector('.spotlight-entry').href = './spotlight/?style=' + style;
+  const motifs = orderMotifs(snowMotifs(catalogue.motifs, style));
   const next = [];
   const nextMotifs = [];
   readyCount = 0;
@@ -326,6 +338,7 @@ async function loadAtlas() {
       if (next.length && sprites !== next) {
         sprites = next;
         readyMotifs = nextMotifs;
+        readyStyle = style;
         spotlightIndex = -1;
         updateSpotlight();
         simulation = makeSimulation();
@@ -617,7 +630,15 @@ $('animate-background').addEventListener('change', () => { applyScene(); savePre
 $('show-clock').addEventListener('change', () => { updateClock(); savePreferences(); });
 $('show-spotlight').addEventListener('change', () => { updateSpotlight(); savePreferences(); });
 $('track').addEventListener('change', changeTrack);
-$('artwork').addEventListener('change', () => { savePreferences(); if (catalogue) loadAtlas(); });
+$('artwork').addEventListener('change', () => {
+  savePreferences();
+  const url = new URL(location.href);
+  if (url.searchParams.has('style')) {
+    url.searchParams.set('style', preferences.artwork);
+    history.replaceState(null, '', url);
+  }
+  if (catalogue) loadAtlas();
+});
 $('density').addEventListener('input', () => { updateDensity(); savePreferences(); });
 $('speed').addEventListener('input', () => { updateSpeed(); savePreferences(); });
 $('wind').addEventListener('input', () => { updateWind(); savePreferences(); });
@@ -673,10 +694,16 @@ async function start() {
   message('Preparing snow crystals…', 'Preparing snow crystals…');
   try {
     if (!crypto.subtle) throw new Error('Open the scene on HTTPS or localhost to verify artwork.');
-    const response = await fetch(INDEX);
+    const response = await fetch(INDEX, { cache: 'no-cache' });
     if (!response.ok) throw new Error('The snow crystal collection is unavailable.');
     catalogue = validateIndex(await response.json(), INDEX);
-    if (!catalogue.motifs.some(m => m.variants?.clean)) $('artwork').value = 'historical';
+    const artwork = $('artwork');
+    for (const option of artwork.options) {
+      const count = snowMotifs(catalogue.motifs, option.value).length;
+      option.disabled = !count;
+      option.textContent += ' · ' + count;
+    }
+    if (artwork.selectedOptions[0]?.disabled) artwork.value = [...artwork.options].find(o => !o.disabled).value;
     await loadAtlas();
   } catch (error) {
     const warning = error.message || 'Could not load the collection.';

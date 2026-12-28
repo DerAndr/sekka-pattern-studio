@@ -32,8 +32,10 @@ export function spotlightStep(order, current, direction) {
 }
 
 export function spotlightCycle(order, motifs, style) {
-  if (style !== 'symmetric') return order;
-  return [...new Set([...order, ...motifs.keys()])].filter(id => motifs.get(id)?.variants?.symmetric);
+  // The single geometric study keeps its editorial tour.
+  if (style === 'geometry') return order;
+  return [...new Set([...order, ...motifs.keys()])].filter(id =>
+    style === 'historical' ? motifs.has(id) : motifs.get(id)?.variants?.[style]);
 }
 
 export function spotlightSeconds(value, deepLink) {
@@ -46,6 +48,6 @@ export function spotlightUrl(base, id, style = 'historical') {
   url.search = '';
   url.hash = '';
   if (id) url.searchParams.set('motif', id);
-  if (id && ['clean', 'geometry', 'symmetric'].includes(style)) url.searchParams.set('style', style);
+  if (id && ['historical', 'clean', 'geometry', 'symmetric'].includes(style)) url.searchParams.set('style', style);
   return url;
 }

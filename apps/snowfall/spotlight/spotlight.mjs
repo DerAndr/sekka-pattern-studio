@@ -1,8 +1,8 @@
 import { parseMotif } from '../../pattern-studio/parse-motif.mjs';
 import { AdvanceClock, spotlightReceipt, spotlightPatternUrl, spotlightSurface } from '../spotlight-swatch.mjs?v=20261230d';
 import { artworkForStyle, validateIndex } from '../../pattern-studio/collection.mjs?v=20261230d';
-import { lightScene, scenePreferences } from '../scene-settings.mjs';
-import { spotlightCard, spotlightOrder, spotlightCycle, spotlightSeconds, spotlightStep, spotlightUrl } from '../spotlight-data.mjs?v=20261230g';
+import { lightScene, scenePreferences, SNOW_STYLES } from '../scene-settings.mjs?v=snow-sym1';
+import { spotlightCard, spotlightOrder, spotlightCycle, spotlightSeconds, spotlightStep, spotlightUrl } from '../spotlight-data.mjs?v=snow-sym1';
 import { SPOTLIGHT_CARDS } from '../spotlight-cards.mjs';
 
 const $ = id => document.getElementById(id);
@@ -20,7 +20,7 @@ let motifs = new Map(), order = [], selected = null, request = null, objectUrl =
 let generation = 0, loaded = false, release = null, swatchUrl = null, verifiedBytes = null, swatchJob = 0;
 let swatchPending = false;
 let timer = null, pageActive = true, focusView = false;
-let preferredStyle = 'historical';
+let preferredStyle = prefs.artwork;
 const timerKey = 'sekka-spotlight-timer';
 const panelsKey = 'sekka-spotlight-panels';
 const panels = { about: true, repeat: false };
@@ -169,7 +169,9 @@ async function loadArtwork(motif) {
   try {
     const style = $('spotlight-style').value;
     const descriptor = artworkForStyle(motif, style).assets.svg;
-    const response = await fetch(new URL(descriptor.path, indexUrl), { signal: controller.signal });
+    const assetUrl = new URL(descriptor.path, indexUrl);
+    assetUrl.searchParams.set('v', descriptor.sha256);
+    const response = await fetch(assetUrl, { signal: controller.signal });
     if (!response.ok) throw new Error('Artwork unavailable');
     const bytes = await response.arrayBuffer();
     if (bytes.byteLength !== descriptor.bytes) throw new Error('Artwork size mismatch');
@@ -223,6 +225,7 @@ function updateStudioLink() {
   studio.searchParams.set('motif', selected);
   if (style !== 'historical') studio.searchParams.set('style', style);
   $('spotlight-studio').href = studio.href;
+  $('back-to-snowfall').href = SNOW_STYLES.includes(style) ? '../?style=' + style : '../';
 }
 
 function showSelection(id, writeHistory = false) {
@@ -334,9 +337,15 @@ function readLocation() {
   const params = new URL(location.href).searchParams;
   const id = params.get('motif');
   const style = params.get('style');
-  preferredStyle = ['clean', 'geometry', 'symmetric'].includes(style) ? style : 'historical';
+  preferredStyle = SNOW_STYLES.includes(style) || style === 'geometry' ? style : prefs.artwork;
+  const cycle = spotlightCycle(order, motifs, preferredStyle);
+  const start = preferredStyle === 'symmetric' ? Math.floor(Math.random() * cycle.length) : 0;
+  const initial = id ?? cycle[start] ?? order[0];
+  if (preferredStyle === 'symmetric' && !motifs.get(initial)?.variants?.symmetric && motifs.has(initial)) {
+    preferredStyle = motifs.get(initial).variants?.clean ? 'clean' : 'historical';
+  }
   setTimer(timerPreference, id !== null);
-  showSelection(id === null ? order[0] : id);
+  showSelection(initial);
 }
 window.addEventListener('popstate', readLocation);
 $('spotlight-share').addEventListener('click', async () => {
@@ -358,7 +367,7 @@ $('spotlight-share').addEventListener('click', async () => {
 });
 async function start() {
   try {
-    const response = await fetch(indexUrl);
+    const response = await fetch(indexUrl, { cache: 'no-cache' });
     if (!response.ok) throw new Error('Collection unavailable');
     const index = validateIndex(await response.json(), indexUrl);
     release = index.version;
