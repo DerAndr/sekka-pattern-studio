@@ -210,6 +210,21 @@
             "path": "assets/clean/sekka.page-001.row-2.column-1.png",
             "sha256": "014ef116ca6006e75316f086ccaa79402061343a3a86a0e6e9047ea2328ed954"
           }
+        },
+        "symmetric": {
+          "method": "Six scalloped arms with concentric terminal eyes",
+          "rotation_order": 6,
+          "source_sha256": "2cf30c007c19973a89fbf6aa4567ef92d8935ce1e104a15f6c8e82cedf1d589e",
+          "svg": {
+            "bytes": 67996,
+            "path": "assets/symmetric/sekka.page-001.row-2.column-1.svg",
+            "sha256": "dd51dfa24e41236b070c7dd8d762d0902891d52244ad0758a987278fea375286"
+          },
+          "thumb": {
+            "bytes": 6119,
+            "path": "assets/symmetric/sekka.page-001.row-2.column-1.png",
+            "sha256": "17480f457c3898dd1d85b306b2c212c1787c2d585a4f694d4a13edfed399bc4d"
+          }
         }
       }
     },
@@ -2288,6 +2303,21 @@
             "bytes": 7600,
             "path": "assets/clean/sekka.page-110.row-3.column-1.png",
             "sha256": "81b69eb75fecc507d86ba632e6108983c020eb4cd8b534c26f27c7c81eddf2ba"
+          }
+        },
+        "symmetric": {
+          "method": "Seven paired six-lobed blossoms in a connected cluster",
+          "rotation_order": 6,
+          "source_sha256": "1ec9c8fd15ebe5cf6877e0ecc1986675619891ec0351976ef9847f37dae5141a",
+          "svg": {
+            "bytes": 128762,
+            "path": "assets/symmetric/sekka.page-110.row-3.column-1.svg",
+            "sha256": "7c4fc6394d6e392953a9de77dd72e1d41383c717b113adcba731b8bf6d3263c7"
+          },
+          "thumb": {
+            "bytes": 6523,
+            "path": "assets/symmetric/sekka.page-110.row-3.column-1.png",
+            "sha256": "aee0c10e0934fe794e6bae58a88d9706b94cda4f490a17efefe1b96e26b98b1b"
           }
         }
       }
@@ -7670,6 +7700,21 @@
             "bytes": 6617,
             "path": "assets/clean/sekka.page-128.row-3.column-1.png",
             "sha256": "c54d12fcb079dafa821aa9f8d38eb962ca2576c2794fc532ada3c9452c8df6f8"
+          }
+        },
+        "symmetric": {
+          "method": "Upright divided rectangles inside a hexagon and six-spoke circle",
+          "rotation_order": 2,
+          "source_sha256": "c9536dd8d28fd68b93633be2e34b598a72c0b6422939a762f489ac9dd9244e6c",
+          "svg": {
+            "bytes": 14492,
+            "path": "assets/symmetric/sekka.page-128.row-3.column-1.svg",
+            "sha256": "b60916d49d438cdd26b7ab9f4c6e43c32085de9f3122091b0f5466062437667a"
+          },
+          "thumb": {
+            "bytes": 5769,
+            "path": "assets/symmetric/sekka.page-128.row-3.column-1.png",
+            "sha256": "d57b4addb1cdc770a6fbc6e29fd64bc74b106726a1cc051e7b8376177493a973"
           }
         }
       }
