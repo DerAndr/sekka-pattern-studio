@@ -8031,6 +8031,21 @@
             "path": "assets/clean/sekka.page-208.row-2.column-1.png",
             "sha256": "d0112c2ea5d9ca192e3e547f20531e9f50f0a5fb81c5a50b887c4069bf0f7c43"
           }
+        },
+        "symmetric": {
+          "method": "Six trefoils with paired soft triangular leaves",
+          "rotation_order": 6,
+          "source_sha256": "8eb52e2ee2b134f6da07d61a433922cefb38d4c5c517bc0a02898b175bcfcc92",
+          "svg": {
+            "bytes": 104836,
+            "path": "assets/symmetric/sekka.page-208.row-2.column-1.svg",
+            "sha256": "c18011ea3dab1b3ab884579c2298423d06771978439b56774a7f75789c69a99d"
+          },
+          "thumb": {
+            "bytes": 7908,
+            "path": "assets/symmetric/sekka.page-208.row-2.column-1.png",
+            "sha256": "9494eff96be37b5b4aedc308fe9e4f648347a24795e0bf8e820dd44cb7035f81"
+          }
         }
       }
     },
@@ -9785,6 +9800,21 @@
             "bytes": 8925,
             "path": "assets/clean/sekka.page-213.row-3.column-1.png",
             "sha256": "e79c443b0c34a96d5a3c260e23c390eaf8d5f5d8041dd717e9e2c934072a4b6d"
+          }
+        },
+        "symmetric": {
+          "method": "Feathered arms with three-point crowns",
+          "rotation_order": 6,
+          "source_sha256": "c2b85e6f752bdeb18ea6a0053f0876fb19ff843004ed2b6067f85cedfb55f4c6",
+          "svg": {
+            "bytes": 21196,
+            "path": "assets/symmetric/sekka.page-213.row-3.column-1.svg",
+            "sha256": "15e21a1ec062d744c865757245b7e8091be925c62cc6c0fd8fd4b4eb022db02f"
+          },
+          "thumb": {
+            "bytes": 8227,
+            "path": "assets/symmetric/sekka.page-213.row-3.column-1.png",
+            "sha256": "342e915e8f058e898c7cfc57cfa07424b22b5f10b27c02b3125e50c4ab13c51a"
           }
         }
       }
