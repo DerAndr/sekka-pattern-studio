@@ -5751,6 +5751,21 @@
             "path": "assets/clean/sekka.page-120.row-3.column-1.png",
             "sha256": "e826ab7e0f8abb07fe4f1462aabf4a9a2ff3d06face3502d957437ee9231517e"
           }
+        },
+        "symmetric": {
+          "method": "Serrated petals around a circular center",
+          "rotation_order": 6,
+          "source_sha256": "71e03ed341958262f4aa24082f4238e74390dc3178e4c0a7fa17220a760da98b",
+          "svg": {
+            "bytes": 15815,
+            "path": "assets/symmetric/sekka.page-120.row-3.column-1.svg",
+            "sha256": "ee82a317d24aa0ed42391b3e59ffa238a1ba9adf8004678eefe2a76e14f42482"
+          },
+          "thumb": {
+            "bytes": 7584,
+            "path": "assets/symmetric/sekka.page-120.row-3.column-1.png",
+            "sha256": "e1e323904e45befa88c0635906ce8c5dd0dc2a09fa54a38ce30a1489a03c5fe2"
+          }
         }
       }
     },
@@ -6335,6 +6350,21 @@
             "bytes": 6235,
             "path": "assets/clean/sekka.page-122.row-2.column-1.png",
             "sha256": "83561d33d42a32a6f4bed4945a4ea8677a3ff8c3d97eac4406ce23330ebb3c37"
+          }
+        },
+        "symmetric": {
+          "method": "Sawtooth blades alternating with rounded drops",
+          "rotation_order": 6,
+          "source_sha256": "55dfe94b594837a73779a58e0c1b62af2debd4b9c8f812f2ca542f53af2e4b27",
+          "svg": {
+            "bytes": 15945,
+            "path": "assets/symmetric/sekka.page-122.row-2.column-1.svg",
+            "sha256": "17881ef7cdf9a046b79f14c765159274980b600332d1752339b14ffec1cd48d9"
+          },
+          "thumb": {
+            "bytes": 6811,
+            "path": "assets/symmetric/sekka.page-122.row-2.column-1.png",
+            "sha256": "83edf721bd559ff3ece3dad8fef214f01334234d363acc8f0bce708c5efa2c61"
           }
         }
       }
@@ -9231,6 +9261,21 @@
             "path": "assets/clean/sekka.page-212.row-2.column-1.png",
             "sha256": "2d3c02368d533f4164531f09837b7998e079296db3f929db0679285745023e2e"
           }
+        },
+        "symmetric": {
+          "method": "Feathered arms with scalloped tips",
+          "rotation_order": 6,
+          "source_sha256": "bfcc319255476e52f8aa570acd97b1db43c51a3456629f44bc94a02623d009bb",
+          "svg": {
+            "bytes": 21835,
+            "path": "assets/symmetric/sekka.page-212.row-2.column-1.svg",
+            "sha256": "40cfed19860646f69fd61d0b70e19d38205b5caed8690535a731ef794cf0f86a"
+          },
+          "thumb": {
+            "bytes": 9626,
+            "path": "assets/symmetric/sekka.page-212.row-2.column-1.png",
+            "sha256": "5d469e055a8a343386fbc54d819320952e9da39066ca2b4a98165cc8e6b40ab8"
+          }
         }
       }
     },
@@ -9966,6 +10011,21 @@
             "path": "assets/clean/sekka.page-214.row-2.column-2.png",
             "sha256": "a8790df9e5cf9bb61432ce88dce9f41514b5810a3559b93bd171df11172913e9"
           }
+        },
+        "symmetric": {
+          "method": "Hexagons and leaf-tipped radial stems",
+          "rotation_order": 6,
+          "source_sha256": "219aae543b1917cf6a4efd52680b5d456d1123c5f8bbfdb8dca82e946d5d782a",
+          "svg": {
+            "bytes": 44141,
+            "path": "assets/symmetric/sekka.page-214.row-2.column-2.svg",
+            "sha256": "3632242fae7ca3e6989afefe44b2a03d67dd216ef443f193ea2705077744467c"
+          },
+          "thumb": {
+            "bytes": 6824,
+            "path": "assets/symmetric/sekka.page-214.row-2.column-2.png",
+            "sha256": "d6f56529fc080d23648edd763692436522f1e57199bb31e4f7257f997bb0f7b4"
+          }
         }
       }
     },
@@ -10370,6 +10430,21 @@
             "bytes": 9343,
             "path": "assets/clean/sekka.page-215.row-3.column-1.png",
             "sha256": "65a113ed1fff259a7b51d40158c7c72c9c18a7cee8895f6ab4e04f878110d889"
+          }
+        },
+        "symmetric": {
+          "method": "Scalloped petals around concentric hexagons",
+          "rotation_order": 6,
+          "source_sha256": "dabb230bf020f78220295fc84b3c8315fae95ad5c7c39e5e7126480ee867f445",
+          "svg": {
+            "bytes": 14577,
+            "path": "assets/symmetric/sekka.page-215.row-3.column-1.svg",
+            "sha256": "d2b19126e31ecb3b21fc8441657bb684466fa92d8bcaf85e922a323384d31f0e"
+          },
+          "thumb": {
+            "bytes": 8758,
+            "path": "assets/symmetric/sekka.page-215.row-3.column-1.png",
+            "sha256": "a519e2fd12d1f974528f528bc8eab510f52a150b6d7a4281cd61258fc45847a6"
           }
         }
       }
