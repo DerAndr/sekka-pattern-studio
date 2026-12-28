@@ -1869,6 +1869,21 @@
             "path": "assets/clean/sekka.page-002.row-5.column-1.png",
             "sha256": "674099c98932f0bdc8d5a8681e61c1b7724acb1347e45f2a5783927c16d8fad6"
           }
+        },
+        "symmetric": {
+          "method": "Six forked radial twigs",
+          "rotation_order": 6,
+          "source_sha256": "4347aa17e62361a097cb2843cba6db7e7279c6b66ca92df1647d37b7a4411687",
+          "svg": {
+            "bytes": 32322,
+            "path": "assets/symmetric/sekka.page-002.row-5.column-1.svg",
+            "sha256": "773f2af698fe913904ba72ab57f0268acdb81188e45cee566097f75e38baefd9"
+          },
+          "thumb": {
+            "bytes": 6757,
+            "path": "assets/symmetric/sekka.page-002.row-5.column-1.png",
+            "sha256": "103111d8d228a70eb3e917372fe3241be393c993d75b86b90216291f1aa50b72"
+          }
         }
       }
     },
