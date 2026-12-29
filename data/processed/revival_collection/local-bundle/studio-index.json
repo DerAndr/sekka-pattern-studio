@@ -2004,6 +2004,21 @@
             "path": "assets/clean/sekka.page-002.row-5.column-3.png",
             "sha256": "983285066fd5630a2d4f591c00be79ab0997cccff17aad833ad52d72a54e48bd"
           }
+        },
+        "symmetric": {
+          "method": "wreath symmetric geometric redraw",
+          "rotation_order": 6,
+          "source_sha256": "966bfdd1701b457fb76be2bbd4c84a268ac24d438dd00c50c6f8a9149cdc1c2d",
+          "svg": {
+            "bytes": 111078,
+            "path": "assets/symmetric/sekka.page-002.row-5.column-3.svg",
+            "sha256": "db377bb60685bf46d1a7d6be99066e0972270887e2be771005337df85e909ade"
+          },
+          "thumb": {
+            "bytes": 9185,
+            "path": "assets/symmetric/sekka.page-002.row-5.column-3.png",
+            "sha256": "319958dae8a829059056e4f29e81c1834448374896ce1404b46ed794e581e298"
+          }
         }
       }
     },
@@ -4475,6 +4490,21 @@
             "bytes": 7538,
             "path": "assets/clean/sekka.page-116.row-3.column-1.png",
             "sha256": "8694ea5e062b6f50ef53214fd3acecff81865fd97dd01f07427ea07ad7468986"
+          }
+        },
+        "symmetric": {
+          "method": "Sixfold geometric redraw of branching linework",
+          "rotation_order": 6,
+          "source_sha256": "87ba3dd9245c103375e2ee29b3f1b646fb67ad4bea9591f9d578c215f17ecb5c",
+          "svg": {
+            "bytes": 156107,
+            "path": "assets/symmetric/sekka.page-116.row-3.column-1.svg",
+            "sha256": "08ab7b51ab404c55abaae5f9b2d64b5f353997cd2f8c5784fa71c96a16360281"
+          },
+          "thumb": {
+            "bytes": 8381,
+            "path": "assets/symmetric/sekka.page-116.row-3.column-1.png",
+            "sha256": "7855fe959e6cda8eda5efdf237558c3c2c96a963618aa74588eaf27b949e2b2f"
           }
         }
       }
@@ -8226,6 +8256,21 @@
             "path": "assets/clean/sekka.page-208.row-3.column-2.png",
             "sha256": "6275084ab9f640b4cb1307de715ef0273849ef7df6231ecfac92fd9ce50743e8"
           }
+        },
+        "symmetric": {
+          "method": "needles symmetric geometric redraw",
+          "rotation_order": 6,
+          "source_sha256": "fc255366e53ca9e1793604f514c7a1dffc63dba0fc002f7606d30c10ad09ba86",
+          "svg": {
+            "bytes": 25921,
+            "path": "assets/symmetric/sekka.page-208.row-3.column-2.svg",
+            "sha256": "f975794ead861052ad4c71830c39d1a77717fb3695eb7db2179f04ddf0e78d7d"
+          },
+          "thumb": {
+            "bytes": 11482,
+            "path": "assets/symmetric/sekka.page-208.row-3.column-2.png",
+            "sha256": "67f5c94407ddf0c5473689bcfc5fc006b56b270f618eb16063303a59fed12b2e"
+          }
         }
       }
     },
@@ -8330,6 +8375,21 @@
             "bytes": 7788,
             "path": "assets/clean/sekka.page-209.row-1.column-2.png",
             "sha256": "58eddb96261633846a808a183fe67bd1dc42bad588edf0f157fad0ec14cd33f7"
+          }
+        },
+        "symmetric": {
+          "method": "berries symmetric geometric redraw",
+          "rotation_order": 6,
+          "source_sha256": "d7f64e348068f0b71728f8927aa1850f0716e27861f157346a6f405484528116",
+          "svg": {
+            "bytes": 47904,
+            "path": "assets/symmetric/sekka.page-209.row-1.column-2.svg",
+            "sha256": "f33bc94b4671e81e78e7ee7f2d9ebd9a4d55e26926e92af4fe49df34e716f236"
+          },
+          "thumb": {
+            "bytes": 10773,
+            "path": "assets/symmetric/sekka.page-209.row-1.column-2.png",
+            "sha256": "b3d80ac3d57f871e431dbc9b98a29c444c005182d2586d35ee0ba83fe9aac2d4"
           }
         }
       }
@@ -9125,6 +9185,21 @@
             "bytes": 7682,
             "path": "assets/clean/sekka.page-211.row-2.column-2.png",
             "sha256": "57774a2b71de3e274406f58d08b944c00e0b2851588685954a15aa7e9980e04c"
+          }
+        },
+        "symmetric": {
+          "method": "Six stippled faces with hatched pointed arms",
+          "rotation_order": 6,
+          "source_sha256": "7b2c082a18a74d11fbba7791e3e6a68e1299c7a4c546be9dcef53ce4ee59b0a4",
+          "svg": {
+            "bytes": 142646,
+            "path": "assets/symmetric/sekka.page-211.row-2.column-2.svg",
+            "sha256": "65b563603bc4cf56f80c66a51f865837a3a728fded86443d8623b7ff50879cf8"
+          },
+          "thumb": {
+            "bytes": 8259,
+            "path": "assets/symmetric/sekka.page-211.row-2.column-2.png",
+            "sha256": "1c111009f9cec4956ef49ccf3764ca56ec09be8c73c29d2c9ff446013190d59d"
           }
         }
       }
