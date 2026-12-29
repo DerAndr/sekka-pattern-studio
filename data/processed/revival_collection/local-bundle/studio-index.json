@@ -2244,6 +2244,21 @@
             "path": "assets/clean/sekka.page-110.row-2.column-1.png",
             "sha256": "7b930f9da57f7b1d473687aecb8809cb1721aa797d3073b15a543071a9d3d4f0"
           }
+        },
+        "symmetric": {
+          "method": "Sixfold branching arms with an unbranched star outline",
+          "rotation_order": 6,
+          "source_sha256": "c3f2f9b10c967be9b115b604dd1c3b76b1d8e080d57aabf21bb21ec2eff68f9d",
+          "svg": {
+            "bytes": 46262,
+            "path": "assets/symmetric/sekka.page-110.row-2.column-1.svg",
+            "sha256": "4b7a90b281ed25d9390a81d45b43730139759ce02e29bf3aebbff009903b4eae"
+          },
+          "thumb": {
+            "bytes": 8763,
+            "path": "assets/symmetric/sekka.page-110.row-2.column-1.png",
+            "sha256": "8b38c61b024a20621478cfe7f4b485d69e18952353275e664791419389f7a2c0"
+          }
         }
       }
     },
@@ -4610,6 +4625,21 @@
             "bytes": 7739,
             "path": "assets/clean/sekka.page-117.row-1.column-1.png",
             "sha256": "d2ba33e6c28095c6532ac6fe405b038fb615c0f6773b5fd034fd44e50d622468"
+          }
+        },
+        "symmetric": {
+          "method": "Sixfold leaf clusters with stacked triangular tiers",
+          "rotation_order": 6,
+          "source_sha256": "c3054619ed52f9c60c0126ce6486f11390e3a5e4cfa9419498f706824b9780e6",
+          "svg": {
+            "bytes": 17093,
+            "path": "assets/symmetric/sekka.page-117.row-1.column-1.svg",
+            "sha256": "c59496e9e70a03d16599945a4bab8eb21c0427e337693dfb3d82e028e7ca6629"
+          },
+          "thumb": {
+            "bytes": 9541,
+            "path": "assets/symmetric/sekka.page-117.row-1.column-1.png",
+            "sha256": "417d2ee200a28689f5902992330e539a7e29614917a71ed0c3f491821e5deb3e"
           }
         }
       }
