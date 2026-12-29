@@ -9051,6 +9051,21 @@
             "path": "assets/clean/sekka.page-211.row-1.column-1.png",
             "sha256": "1bd72e4c7af7dadb8de5948e292f5d280347d4d0ea289cf24b70fec9c91366ee"
           }
+        },
+        "symmetric": {
+          "method": "Sixfold branching arms with an open forked center and simple outer boughs",
+          "rotation_order": 6,
+          "source_sha256": "727fc9518fcd7d153fcbe858346abea6951b3d40936b9caffa18b2db06d7c4a2",
+          "svg": {
+            "bytes": 109514,
+            "path": "assets/symmetric/sekka.page-211.row-1.column-1.svg",
+            "sha256": "41f4e3071309b3562681b5123cb378c8c44637b1c9736efa1c457c0e394ed7ad"
+          },
+          "thumb": {
+            "bytes": 10465,
+            "path": "assets/symmetric/sekka.page-211.row-1.column-1.png",
+            "sha256": "00cd48c805a15edea4695bf5bbd9a4bdd731a6d197ccfff401cafcc9d4b4033d"
+          }
         }
       }
     },
