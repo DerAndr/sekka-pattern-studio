@@ -9,10 +9,22 @@ const metadata = result.sheet || result.receipt;
 const dimensions = result.sheet ? metadata.canvas : result;
 const { width, height } = pngDimensions(dimensions.width, dimensions.height);
 
+await initWasm(await readFile(new URL('./resvg/index_bg.wasm', import.meta.url)));
+
+function measure(svg) {
+  const probe = new Resvg(svg, {});
+  let box;
+  try {
+    box = probe.getBBox();
+    if (!box) throw new Error('Missing repeat symbol bounds.');
+    return { left: box.x, right: box.x + box.width, top: box.y, bottom: box.y + box.height };
+  } finally { box?.free(); probe.free(); }
+}
+
 // The SVG is emitted by the verified composer. Match the browser's rasterizer:
 // map the complete vector period to the integer PNG dimensions and keep alpha.
 let source = await readFile(svgPath, 'utf8');
-if (fallback === '--expand-repeat') source = expandRasterRepeat(source, dimensions.width, dimensions.height);
+if (fallback === '--expand-repeat') source = expandRasterRepeat(source, dimensions.width, dimensions.height, measure);
 const svg = source.replace(/<svg\b[^>]*>/, root => root
   .replace(/\bwidth="[^"]*"/, `width="${width}"`)
   .replace(/\bheight="[^"]*"/, `height="${height}"`)
@@ -23,7 +35,6 @@ if (result.sheet?.labels) {
   const font = await readFile(new URL('./resvg/labels.ttf', import.meta.url));
   options.font = { fontBuffers: [font], defaultFontFamily: 'Atkinson Hyperlegible', sansSerifFamily: 'Atkinson Hyperlegible' };
 }
-await initWasm(await readFile(new URL('./resvg/index_bg.wasm', import.meta.url)));
 let renderer, image;
 try {
   renderer = new Resvg(svg, options);

@@ -1,8 +1,8 @@
-/** Expand the composer's periodic paint into clipped, visible vector uses.
+/** Expand the composer's periodic paint into visible vector uses.
  * Used only if the pinned rasterizer cannot paint the original SVG pattern.
  * The exported SVG and receipt remain the original, compact repeat.
  */
-export function expandRasterRepeat(source, width, height) {
+export function expandRasterRepeat(source, width, height, measure) {
   const pattern = /<pattern id="([A-Za-z0-9_-]+)" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" width="([^"]+)" height="([^"]+)" overflow="hidden">([\s\S]*?)<\/pattern>/.exec(source);
   if (!pattern) throw new Error('Expected the verified composer repeat pattern.');
   const [, id, tileWidthText, tileHeightText, markup] = pattern;
@@ -21,24 +21,44 @@ export function expandRasterRepeat(source, width, height) {
     return { use, x, y, radius: Math.hypot(w, h) / 2 + 1 };
   });
   if (!placements.length) throw new Error('The repeat pattern contains no placements.');
-  const clipIds = new Map(), definitions = [], cells = [];
-  for (let row = 0; row < Math.ceil(height / tileHeight); row++) {
-    for (let column = 0; column < Math.ceil(width / tileWidth); column++) {
-      const x = column * tileWidth, y = row * tileHeight;
-      const w = Math.min(tileWidth, width - x), h = Math.min(tileHeight, height - y);
-      const visible = placements.filter(p => p.x + p.radius >= 0 && p.y + p.radius >= 0 && p.x - p.radius <= w && p.y - p.radius <= h);
-      if (!visible.length) continue;
-      // Periodic wrap copies are already in the composer output. Clip each cell
-      // to avoid double-painting overlapping copies at cell boundaries.
-      const key = `${w} ${h}`;
-      let clipId = clipIds.get(key);
-      if (!clipId) {
-        clipId = `${id}-raster-clip-${clipIds.size}`;
-        clipIds.set(key, clipId);
-        definitions.push(`<clipPath id="${clipId}"><rect width="${w}" height="${h}"/></clipPath>`);
+
+  // A very large motif's circle can overlap the surface while its ink is
+  // entirely outside resvg's layer limits. Measure such placements once
+  // per symbol/size/rotation, with the translation factored out.
+  const symbols = new Map([...source.matchAll(/<symbol id="([^"]+)"[^>]*>[\s\S]*?<\/symbol>/g)]
+    .map(([symbol, name]) => [name, symbol]));
+  const bounds = new Map();
+  function inkBounds(use) {
+    const centered = use.replace(/translate\([^)]+\)/, 'translate(0 0)');
+    if (!bounds.has(centered)) {
+      const symbol = symbols.get(/href="#([^"]+)"/.exec(use)?.[1]);
+      if (!symbol) throw new Error('Missing repeat symbol.');
+      bounds.set(centered, measure(`<svg xmlns="http://www.w3.org/2000/svg"><defs>${symbol}</defs>${centered}</svg>`));
+    }
+    return bounds.get(centered);
+  }
+
+  // The composer wraps each center into the half-open tile, then adds
+  // edge copies. Repeat only the originals, in paint order, over the whole
+  // surface. Its viewport clips the result without a per-cell clip group,
+  // which can push nested symbol layers outside resvg's bounds on thin crops.
+  const uses = [];
+  for (const { use, x, y, radius } of placements) {
+    if (x < 0 || x >= tileWidth || y < 0 || y >= tileHeight) continue;
+    const left = Math.ceil((-x - radius) / tileWidth);
+    const right = Math.floor((width - x + radius) / tileWidth);
+    const top = Math.ceil((-y - radius) / tileHeight);
+    const bottom = Math.floor((height - y + radius) / tileHeight);
+    if (left > right || top > bottom) continue;
+    const ink = measure && 2 * radius > Math.min(width, height) ? inkBounds(use) : null;
+    for (let row = top; row <= bottom; row++) {
+      for (let column = left; column <= right; column++) {
+        const cx = x + column * tileWidth, cy = y + row * tileHeight;
+        if (ink && (cx + ink.right < -1 || cy + ink.bottom < -1 ||
+                    cx + ink.left > width + 1 || cy + ink.top > height + 1)) continue;
+        uses.push(use.replace(/translate\([^)]+\)/, `translate(${cx} ${cy})`));
       }
-      cells.push(`<g transform="translate(${x} ${y})" clip-path="url(#${clipId})">${visible.map(p => p.use).join('\n')}</g>`);
     }
   }
-  return source.replace(pattern[0], definitions.join('\n')).replace(paint[0], cells.join('\n'));
+  return source.replace(pattern[0], '').replace(paint[0], uses.join('\n'));
 }
