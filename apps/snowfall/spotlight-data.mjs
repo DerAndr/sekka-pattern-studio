@@ -46,7 +46,15 @@ export function spotlightStep(order, current, direction) {
   return order[(index + direction + order.length) % order.length];
 }
 
-export function spotlightCycle(order, motifs, style) {
+export function spotlightPicks(saved, motifs) {
+  const ids = Array.isArray(saved?.ids) ? saved.ids : [];
+  const picks = [...new Set(ids.filter(id => motifs.has(id)))];
+  return { ids: picks, active: saved?.active === true && picks.length > 0 };
+}
+
+export function spotlightCycle(order, motifs, style, picks) {
+  // Each pick uses the same edition fallback as its gallery preview.
+  if (picks?.active && picks.ids.length) return picks.ids;
   // The single geometric study keeps its editorial tour.
   if (style === 'geometry') return order;
   return [...new Set([...order, ...motifs.keys()])].filter(id =>

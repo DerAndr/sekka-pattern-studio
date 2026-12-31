@@ -2,7 +2,7 @@ import { parseMotif } from '../../pattern-studio/parse-motif.mjs';
 import { AdvanceClock, spotlightReceipt, spotlightPatternUrl, spotlightSurface } from '../spotlight-swatch.mjs?v=20261230d';
 import { artworkForStyle, validateIndex } from '../../pattern-studio/collection.mjs?v=20261230d';
 import { lightScene, scenePreferences, SNOW_STYLES } from '../scene-settings.mjs?v=snow-sym1';
-import { crystalCode, matchesCrystal, spotlightCard, spotlightOrder, spotlightCycle, spotlightSeconds, spotlightStep, spotlightStyle, spotlightUrl } from '../spotlight-data.mjs?v=gallery1';
+import { crystalCode, matchesCrystal, spotlightCard, spotlightOrder, spotlightCycle, spotlightPicks, spotlightSeconds, spotlightStep, spotlightStyle, spotlightUrl } from '../spotlight-data.mjs?v=picks1';
 import { SPOTLIGHT_CARDS } from '../spotlight-cards.mjs';
 
 const $ = id => document.getElementById(id);
@@ -22,6 +22,14 @@ let swatchPending = false;
 let timer = null, pageActive = true, focusView = false;
 let preferredStyle = prefs.artwork;
 const timerKey = 'sekka-spotlight-timer';
+const picksKey = 'sekka-spotlight-picks-v1';
+let picks = { ids: [], active: false };
+const currentCycle = () => spotlightCycle(order, motifs, preferredStyle, picks);
+
+function savePicks() {
+  try { localStorage.setItem(picksKey, JSON.stringify(picks)); }
+  catch { setText('action-status', 'Your browser could not save these picks. They work in this tab only.'); }
+}
 const panelsKey = 'sekka-spotlight-panels';
 const panels = { about: true, repeat: false };
 let timerPreference = null;
@@ -47,7 +55,9 @@ function scheduleAdvance() {
   const active = document.activeElement;
   const interacting = $('crystal-gallery').open || $('source-disclosure').open || $('share-fallback').open ||
     !focusView && active?.matches(':focus-visible') && $('spotlight-panels').contains(active);
-  const cycle = spotlightCycle(order, motifs, preferredStyle);
+  const cycle = currentCycle();
+  const pinned = cycle.length === 1 && cycle[0] === selected;
+  $('spotlight-prev').disabled = $('spotlight-next').disabled = !cycle.length || pinned;
   const enabled = seconds > 0 && !reduced.matches && cycle.length > 1;
   const running = enabled && !document.hidden && pageActive && !interacting && loaded && !!selected;
   const control = $('spotlight-timer');
@@ -231,6 +241,7 @@ function showSelection(id, writeHistory = false) {
   clock.reset();
   clearArtwork();
   selected = motif?.id || null;
+  setText('timer-label', picks.active ? picks.ids.length + (picks.ids.length === 1 ? ' pick' : ' picks') : 'Crystal timer');
   refreshLineStyle(motif);
   scheduleAdvance();
   $('share-fallback').close();
@@ -264,23 +275,59 @@ function showSelection(id, writeHistory = false) {
   if (!document.hidden) loadArtwork(motif);
 }
 function navigate(direction) {
-  const id = spotlightStep(spotlightCycle(order, motifs, preferredStyle), selected, direction);
+  const id = spotlightStep(currentCycle(), selected, direction);
   if (id) showSelection(id, true);
 }
 const picker = $('crystal-gallery');
 const grid = $('gallery-grid');
 const search = $('gallery-search');
 const tiles = new Map();
+const galleryStyle = $('gallery-style');
+const onlyPicks = $('gallery-only');
+let draft = null;
 
-function filterGallery() {
+function updatePickActions() {
+  const play = $('gallery-play');
+  $('gallery-hint').hidden = !!draft || !!picks.ids.length;
+  $('gallery-edit').hidden = !!draft;
+  $('gallery-clear').hidden = !draft;
+  $('gallery-clear').disabled = !draft?.size;
+  play.hidden = !draft && !picks.ids.length;
+  play.disabled = !!draft && !draft.size && !picks.ids.length;
+  if (draft) {
+    play.textContent = draft.size === 0 && picks.ids.length ? 'Remove saved picks' :
+      (draft.size < 2 || reduced.matches ? 'Save' : 'Save & play') + ' (' + draft.size + ')';
+  } else {
+    setText('gallery-edit', picks.ids.length ? 'Edit picks (' + picks.ids.length + ')' : 'Select multiple');
+    play.textContent = picks.active ? 'Use all crystals' : 'Use saved picks';
+  }
+}
+
+function setEditing(editing) {
+  draft = editing ? new Set(picks.ids) : null;
+  picker.dataset.editing = String(editing);
+  setText('gallery-heading', editing ? 'Choose crystals' : 'Crystal gallery');
+  setText('gallery-close', editing ? 'Cancel' : 'Close');
+  $('gallery-current').hidden = editing;
+  onlyPicks.hidden = galleryStyle.hidden = !editing;
+  onlyPicks.setAttribute('aria-pressed', 'false');
+  for (const [id, tile] of tiles) {
+    if (editing) tile.setAttribute('aria-pressed', String(draft.has(id)));
+    else tile.removeAttribute('aria-pressed');
+  }
+  updatePickActions();
+}
+
+function filterGallery(reset = true) {
   let count = 0;
+  const only = onlyPicks.getAttribute('aria-pressed') === 'true';
   for (const [id, button] of tiles) {
-    button.hidden = !matchesCrystal(motifs.get(id), button.title, search.value);
+    button.hidden = (only && !draft.has(id)) || !matchesCrystal(motifs.get(id), button.title, search.value);
     if (!button.hidden) count++;
   }
-  grid.scrollTop = 0;
+  if (reset) grid.scrollTop = 0;
   setText('gallery-count', count === tiles.size ? count + ' crystals' :
-    count ? count + ' of ' + tiles.size + ' crystals' : 'No matches. Try “fern” or a page number.');
+    count ? count + ' of ' + tiles.size + ' crystals' : only ? 'No matching picks. Turn off Picks only to see all.' : 'No matches. Try “fern” or a page number.');
 }
 
 function crystalTile(motif) {
@@ -298,6 +345,13 @@ function crystalTile(motif) {
   });
   button.append(image, code);
   button.addEventListener('click', () => {
+    if (draft) {
+      if (!draft.delete(motif.id)) draft.add(motif.id);
+      button.setAttribute('aria-pressed', String(draft.has(motif.id)));
+      updatePickActions();
+      if (onlyPicks.getAttribute('aria-pressed') === 'true') filterGallery(false);
+      return;
+    }
     picker.close();
     // Back should restore the crystal seen before browsing, even after auto-advance.
     if (selected) history.replaceState(null, '', currentSpotlightUrl());
@@ -308,11 +362,10 @@ function crystalTile(motif) {
   return button;
 }
 
-$('spotlight-gallery').addEventListener('click', () => {
-  const returning = tiles.has(selected);
+function renderTiles(lineStyle) {
   for (const motif of motifs.values()) {
     const tile = tiles.get(motif.id) ?? crystalTile(motif);
-    const style = spotlightStyle(motif, preferredStyle);
+    const style = spotlightStyle(motif, lineStyle);
     const thumb = artworkForStyle(motif, style).assets.thumb;
     const url = new URL(thumb.path, indexUrl);
     url.searchParams.set('v', thumb.sha256);
@@ -324,6 +377,12 @@ $('spotlight-gallery').addEventListener('click', () => {
     if (motif.id === selected) tile.setAttribute('aria-current', 'true');
     else tile.removeAttribute('aria-current');
   }
+}
+
+$('spotlight-gallery').addEventListener('click', () => {
+  const returning = tiles.has(selected);
+  renderTiles(preferredStyle);
+  setEditing(false);
   $('gallery-current').disabled = !selected;
   search.value = '';
   picker.showModal();
@@ -331,7 +390,45 @@ $('spotlight-gallery').addEventListener('click', () => {
   if (returning) tiles.get(selected).scrollIntoView({ block: 'center' });
   scheduleAdvance();
 });
-search.addEventListener('input', filterGallery);
+search.addEventListener('input', () => filterGallery());
+$('gallery-edit').addEventListener('click', () => {
+  galleryStyle.value = picks.ids.length ? picks.style : SNOW_STYLES.includes(preferredStyle) ? preferredStyle : 'clean';
+  setEditing(true);
+  renderTiles(galleryStyle.value);
+  galleryStyle.focus();
+});
+galleryStyle.addEventListener('change', () => renderTiles(galleryStyle.value));
+onlyPicks.addEventListener('click', () => {
+  onlyPicks.setAttribute('aria-pressed', String(onlyPicks.getAttribute('aria-pressed') !== 'true'));
+  search.value = '';
+  filterGallery();
+});
+$('gallery-clear').addEventListener('click', () => {
+  draft.clear();
+  for (const tile of tiles.values()) tile.setAttribute('aria-pressed', 'false');
+  onlyPicks.setAttribute('aria-pressed', 'false');
+  updatePickActions();
+  filterGallery();
+});
+$('gallery-play').addEventListener('click', () => {
+  if (draft) {
+    preferredStyle = galleryStyle.value;
+    picks = { ids: [...draft], active: draft.size > 0, style: preferredStyle };
+  } else {
+    picks.active = !picks.active;
+    if (picks.active) preferredStyle = picks.style;
+  }
+  picker.close();
+  if (picks.active && picks.ids.length > 1 && !reduced.matches) {
+    timerPreference = String(seconds || 40);
+    try { localStorage.setItem(timerKey, timerPreference); } catch {}
+    setTimer(timerPreference);
+  }
+  const cycle = currentCycle();
+  showSelection(cycle.includes(selected) ? selected : cycle[0]);
+  history.replaceState(null, '', currentSpotlightUrl());
+  savePicks();
+});
 $('gallery-current').addEventListener('click', () => {
   search.value = '';
   filterGallery();
@@ -346,6 +443,10 @@ $('spotlight-style').addEventListener('change', () => {
   preferredStyle = $('spotlight-style').value;
   $('share-fallback').close();
   setText('action-status', '');
+  if (picks.active && SNOW_STYLES.includes(preferredStyle)) {
+    picks.style = preferredStyle;
+    savePicks();
+  }
   clock.reset();
   scheduleAdvance();
   updateStudioLink();
@@ -408,8 +509,9 @@ function readLocation() {
   const params = new URL(location.href).searchParams;
   const id = params.get('motif');
   const style = params.get('style');
-  preferredStyle = SNOW_STYLES.includes(style) || style === 'geometry' ? style : prefs.artwork;
-  const cycle = spotlightCycle(order, motifs, preferredStyle);
+  const linkedStyle = SNOW_STYLES.includes(style) || style === 'geometry' ? style : null;
+  preferredStyle = picks.active && !id ? picks.style : linkedStyle ?? prefs.artwork;
+  const cycle = currentCycle();
   const start = preferredStyle === 'symmetric' ? Math.floor(Math.random() * cycle.length) : 0;
   const initial = id ?? cycle[start] ?? order[0];
   if (preferredStyle === 'symmetric' && !motifs.get(initial)?.variants?.symmetric && motifs.has(initial)) {
@@ -443,6 +545,11 @@ async function start() {
     const index = validateIndex(await response.json(), indexUrl);
     release = index.version;
     motifs = new Map(index.motifs.map(motif => [motif.id, motif]));
+    try {
+      const saved = JSON.parse(localStorage.getItem(picksKey));
+      picks = spotlightPicks(saved, motifs);
+      picks.style = SNOW_STYLES.includes(saved?.style) ? saved.style : prefs.artwork;
+    } catch {}
     order = spotlightOrder(index.motifs, SPOTLIGHT_CARDS);
     loaded = true;
     $('spotlight-gallery').disabled = $('spotlight-prev').disabled = $('spotlight-next').disabled = !order.length;
