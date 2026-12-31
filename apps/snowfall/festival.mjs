@@ -1,24 +1,21 @@
-import { scenery, respond } from './winter-scenes.mjs?v=village1';
+import { scenery, respond } from './winter-scenes.mjs?v=mix1';
 
 const themes = ['village', 'city', 'japan', 'tech', 'toys'];
 const labels = {
   en: {
     title: 'Winter scene', names: ['Winter village','Big city','Japan','High tech','Toy express'],
     hint: ['Tap to light up the village','Tap to launch fireworks','Tap to release a lantern','Tap for a pulse of light','Tap to launch a rocket'],
-    tracks: ['Village music','Waltz','Swing','Play Lantern Waltz'],
-    music: '♪ Music', loading: 'Loading…', error: 'Try music again', play: 'Play Midnight Swing',
+    music: '♪ Music', loading: 'Loading…', error: 'Retry', play: 'Play',
   },
   ru: {
     title: 'Зимняя сцена', names: ['Деревня','Большой город','Япония','Хай-тек','Паровозик'],
     hint: ['Коснись экрана — зажги огни в деревне','Коснись неба — запусти салют','Коснись неба — отпусти фонарик','Коснись неба — создай волну','Коснись неба — запусти ракету'],
-    tracks: ['Музыка в деревне','Вальс','Свинг','Включить Lantern Waltz'],
-    music: '♪ Музыка', loading: 'Загрузка…', error: 'Повторить', play: 'Включить Midnight Swing',
+    music: '♪ Музыка', loading: 'Загрузка…', error: 'Повторить', play: 'Включить',
   },
   de: {
     title: 'Winterszene', names: ['Winterdorf','Großstadt','Japan','Hightech','Spielzeugzug'],
     hint: ['Antippen und das Dorf erleuchten','Antippen für Feuerwerk','Antippen für eine Laterne','Antippen für Lichtwellen','Antippen für eine Rakete'],
-    tracks: ['Dorfmusik','Walzer','Swing','Lantern Waltz abspielen'],
-    music: '♪ Musik', loading: 'Lädt…', error: 'Erneut versuchen', play: 'Midnight Swing abspielen',
+    music: '♪ Musik', loading: 'Lädt…', error: 'Erneut', play: 'Abspielen',
   },
 };
 
@@ -26,7 +23,7 @@ export function chooseTheme(request, saved) {
   return themes.find(id => id === request) || themes.find(id => id === saved) || themes[0];
 }
 
-export function festival(render, switchSoundtrack) {
+export function festival(render, switchSoundtrack, holiday) {
   const el = id => document.getElementById(id);
   const dial = el('dial'), hint = el('sky-hint'), select = el('year-theme');
   const key = 'sekka-winter-scene';
@@ -35,7 +32,7 @@ export function festival(render, switchSoundtrack) {
   let theme = chooseTheme(new URL(location.href).searchParams.get('scene'), saved);
   let copy = labels.en, events = [], previousSecond, towerTime;
   const paint = scenery();
-  const music = el('soundtrack'), tracks = el('village-track');
+  const music = el('soundtrack');
   for (const id of themes) select.add(new Option(id, id));
   select.value = theme;
   document.body.dataset.festival = theme;
@@ -88,8 +85,7 @@ export function festival(render, switchSoundtrack) {
     get theme() { return theme; },
     translate(lang) {
       copy = labels[lang];
-      tracks.setAttribute('aria-label',copy.tracks[0]);
-      [...tracks.options].forEach((opt,i) => { opt.textContent = copy.tracks[i+1]; });
+      holiday.label(lang);
       select.setAttribute('aria-label',copy.title);
       [...select.options].forEach((opt,i) => { opt.textContent = copy.names[i]; });
       hint.textContent = copy.hint[select.selectedIndex];
@@ -101,7 +97,7 @@ export function festival(render, switchSoundtrack) {
       const strings = labels[lang];
       if (!playing) button.textContent = music.error ? strings.error : strings.music;
       else if (music.readyState < 3) button.textContent = strings.loading;
-      button.title = playing ? button.textContent : !tracks.hidden && tracks.value==='waltz' ? strings.tracks[3] : strings.play;
+      button.title = (playing ? button.textContent : strings.play) + ' · ' + el('year-track').title;
     },
     clock(time, still) {
       towerTime = time;

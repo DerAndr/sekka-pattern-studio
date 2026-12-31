@@ -4,7 +4,8 @@ import { MORPHOLOGY_FACETS, motifFacets } from '../pattern-studio/motif-morpholo
 import { SnowfallSimulation } from './physics.mjs';
 import { linkStudioGroups, picksKey, studioGroups, spotlightPicks } from './spotlight-data.mjs?v=party1';
 import { mountNewYear } from './new-year.mjs?v=village1';
-import { festival } from './festival.mjs?v=village1';
+import { festival } from './festival.mjs?v=mix1';
+import { holidayMusic, songs } from './holiday-music.mjs?v=mix1';
 import { ShakeDetector, hasMotionData, scatterPlayingSnow } from './motion.mjs?v=20261221d';
 
 const $ = id => document.getElementById(id);
@@ -524,16 +525,11 @@ function updateTrackCredit() {
 }
 
 const isParty = () => document.body.dataset.newYear === 'true';
-const villageTrack = $('village-track');
-try { if (localStorage.getItem('sekka-village-track') === 'swing') villageTrack.value = 'swing'; } catch {}
-villageTrack.addEventListener('change', () => {
-  try { localStorage.setItem('sekka-village-track', villageTrack.value); } catch {}
-  switchSoundtrack(true);
-});
+const holiday = holidayMusic($('year-track'), $('year-next'), () => switchSoundtrack(true));
 function switchSoundtrack(enabled) {
-  villageTrack.hidden = !enabled || document.body.dataset.festival !== 'village';
+  holiday.show(enabled,document.body.dataset.festival);
   const playing = !audio.paused && !audio.ended;
-  audio.loop = enabled || $('track').value !== 'shuffle';
+  audio.loop = enabled ? !holiday.mix : $('track').value !== 'shuffle';
   musicError = '';
   if (playing) playMusic();
   else updateMusicButton();
@@ -552,11 +548,11 @@ function selectTrack(advance = false) {
 async function playMusic() {
   musicError = '';
   try {
-    const id = !isParty() ? currentTrack : villageTrack.hidden ? 'swing' : villageTrack.value;
+    const id = isParty() ? holiday.current : currentTrack;
     if (audio.dataset.track !== id) {
       audio.dataset.track = id;
-      const file = id === 'waltz' ? 'lantern-waltz.mp3' : id === 'swing' ? 'midnight-swing.mp3' : TRACKS[id].file;
-      audio.src = new URL('../../public_assets/audio/' + file, import.meta.url).href;
+      const file = (isParty() ? songs : TRACKS)[id].file;
+      audio.src = new URL('../../public_assets/audio/' + file + (id === 'swing' ? '?v=mix1' : ''), import.meta.url).href;
     } else if (audio.error) audio.load();
     audio.muted = false;
     if (audio.volume === 0) setMusicVolume(lastAudibleVolume);
@@ -709,7 +705,10 @@ $('volume').addEventListener('input', () => {
 });
 setMusicVolume(preferences.volume);
 for (const event of ['play', 'playing', 'pause', 'waiting', 'stalled', 'volumechange', 'ended']) audio.addEventListener(event, updateMusicButton);
-audio.addEventListener('ended', () => { if (!isParty() && $('track').value === 'shuffle') { selectTrack(true); playMusic(); } });
+audio.addEventListener('ended', () => {
+  if (isParty() && holiday.mix) { holiday.advance(); playMusic(); }
+  else if (!isParty() && $('track').value === 'shuffle') { selectTrack(true); playMusic(); }
+});
 audio.addEventListener('error', () => {
   musicError = 'Music could not load. Tap Play music to retry.';
   updateMusicButton();
@@ -771,6 +770,6 @@ async function start() {
   }
 }
 
-newYear = mountNewYear({ closeSettings, applyScene, render, motionPreference, festival: festival(render, switchSoundtrack), switchSoundtrack });
+newYear = mountNewYear({ closeSettings, applyScene, render, motionPreference, festival: festival(render, switchSoundtrack, holiday), switchSoundtrack });
 updateMusicButton();
 start();

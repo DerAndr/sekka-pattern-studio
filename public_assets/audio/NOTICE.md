@@ -2,9 +2,20 @@
 
 ## New Year
 
-Midnight Swing and Lantern Waltz are original instrumentals created with OpenAI Sound for Sekka.
-Midnight Swing loops with a short crossfade. Lantern Waltz ends on a quiet bar before the melody returns.
-Both tracks are encoded at 128 kbps. Village lighting follows a precomputed brightness curve for each track.
+The five New Year instrumentals were created with OpenAI Sound for Sekka.
+Mix starts with the scene's opening track and plays the other four in random order.
+Choose an individual track to repeat it.
+
+| Scene | Opening track | Sound |
+|---|---|---|
+| Winter village | Lantern Waltz | Clarinet, bells and strings |
+| Big city | Midnight Swing | Brass and sleigh bells |
+| Japan | Snow over Kyoto | Koto and flute |
+| High tech | Neon Orbit | Synths and a dance beat |
+| Toy express | Penguin Parade | Marimba and hand percussion |
+
+Playback copies use 128 kbps MP3 with matched loudness and trimmed pauses.
+Midnight Swing loops with a short crossfade. Village lights follow a precomputed brightness curve for each track.
 The CC0 notices below apply only to the four classical selections.
 
 ## Quiet

@@ -1,4 +1,4 @@
-import { lights, fps } from './village-lights.mjs?v=village1';
+import { lights, fps } from './village-lights.mjs?v=mix1';
 
 const night = '#0a1a33', snow = '#e0f6ff', amber = '#ffc466';
 const noise = i => Math.abs(Math.sin(i * 42.37 + 3) * 965.57) % 1;

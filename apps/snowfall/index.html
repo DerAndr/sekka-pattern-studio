@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#101d35">
   <title>Snowfall · Sekka</title>
   <link rel="stylesheet" href="./snowfall.css?v=festival2">
-  <link rel="stylesheet" href="./festival.css?v=village1">
-  <script type="module" src="./snowfall.mjs?v=village1"></script>
+  <link rel="stylesheet" href="./festival.css?v=mix1">
+  <script type="module" src="./snowfall.mjs?v=mix1"></script>
 </head>
 <body data-theme="midnight" data-animate-background="true">
   <div id="atmosphere" aria-hidden="true"></div>
@@ -62,10 +62,10 @@
       <button id="pause" type="button" class="primary" disabled>Pause</button>
       <button id="stir" type="button" disabled>Stir snow</button>
       <button id="music" type="button">Play music</button>
-      <select id="village-track" aria-label="Village music" hidden>
-        <option value="waltz">Waltz</option>
-        <option value="swing">Swing</option>
-      </select>
+      <select id="year-track" aria-label="Music selection" hidden></select>
+      <button id="year-next" type="button" aria-label="Next song" hidden>
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M2 2l9 6-9 6zM12 2h2v12h-2z"/></svg>
+      </button>
       <button id="hide-controls" type="button">Hide controls</button>
       <button id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
     </div>

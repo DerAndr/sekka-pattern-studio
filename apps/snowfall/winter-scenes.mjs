@@ -1,4 +1,4 @@
-import { winterVillage } from './village.mjs?v=village1';
+import { winterVillage } from './village.mjs?v=mix1';
 
 // The skyline, mountains and trees are rasterized once per scene and viewport.
 const tau = Math.PI * 2;
