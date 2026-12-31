@@ -45,6 +45,8 @@ The [case study](apps/case-study/index.html) contains illustrative registered an
 
 ## Snowfall soundtrack
 
+Midnight Swing is an original New Year instrumental made with OpenAI Sound.
+
 Four CC0 1.0 soundtracks: Satie (Teknopazzo), Bach (Kimiko Ishizaka), Chopin (Constantin Stephan), and the Edo lullaby (Peter Gerloff, rendered from MIDI). See [audio source notice](public_assets/audio/NOTICE.md).
 
 ## Local art director

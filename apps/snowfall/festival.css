@@ -1,0 +1,100 @@
+/* Keep the New Year palette independent of the regular Snowfall preferences. */
+body[data-new-year=true] {
+  --gold: #ffdf97;
+  --rim: #e4a654;
+  --face: #162f50;
+  --glass: #071526cd;
+}
+body[data-festival=city] { --gold: #ffe0aa; --rim: #eb9267; --face: #332142; }
+body[data-festival=japan] { --gold: #ffe5ad; --rim: #ff745f; --face: #542135; }
+body[data-festival=tech] { --gold: #6afff8; --rim: #55b8ff; --face: #052847; }
+body[data-festival=toys] { --gold: #ffe35e; --rim: #ff785c; --face: #143683; }
+body[data-new-year=true][data-festival=city] #atmosphere::after { background: linear-gradient(#080e29,#332354 48%,#ac556b 77%,#ffbe77); }
+body[data-new-year=true][data-festival=japan] #atmosphere::after { background: linear-gradient(#171333,#522440 42%,#c05b62 71%,#ffbe82); }
+body[data-new-year=true][data-festival=tech] #atmosphere::after { background: radial-gradient(ellipse at 50% 80%,#601790,#092255 50%,#030520 87%); }
+body[data-new-year=true][data-festival=toys] #atmosphere::after { background: linear-gradient(#151853,#2257a0 60%,#71cef4); }
+#midnight .year-top { gap: 8px; align-items: center; left: max(3vw,env(safe-area-inset-left)); right:max(3vw,env(safe-area-inset-right)); }
+#midnight .year-top > *, #midnight .year-actions button, body[data-new-year=true] .control-row button {
+  min-height: 44px; background: var(--glass); color: #fff6e8; border-color:#fff6e839;
+}
+#midnight #year-theme {
+  position:absolute; left:50%; transform:translateX(-50%); color:var(--gold); border-color:currentColor;
+  font-weight:600; text-align:center; padding-inline:16px; max-width:42vw;
+}
+#midnight #year-language { width: auto; }
+#sky-hint {
+  position:absolute; top:calc(max(14px,env(safe-area-inset-top)) + 46px); pointer-events:auto;
+  background:none; border:none; font-weight:400; letter-spacing:.03em; color:#fff5e6da;
+  text-shadow:0 1px 5px #03142f; padding: 0 8px;
+}
+#sky-hint:hover { color:var(--gold); }
+body:is([data-focus=true],[data-paused=true],[data-finale=true]) #sky-hint, #midnight[data-last=true] #sky-hint { display:none; }
+#midnight #dial {
+  --diam: min(47vw,26dvh,258px);
+  width:var(--diam); border:2px solid var(--gold); outline-color:var(--rim);
+  background:radial-gradient(circle,var(--face) 0%,#07152dec 72%);
+  box-shadow:0 0 0 4px #0e162dde,0 0 0 5px var(--gold),0 0 38px #ffe4a039,inset 0 0 14px #0007;
+  font:500 calc(var(--diam)*.088)/1 Georgia,serif; color:var(--gold);
+}
+#dial span, #dial b { position:absolute; transform:translate(-50%,-50%); }
+#dial b { left:50%; top:31%; opacity:.55; font:400 .92em serif; }
+#dial span:nth-child(3n) { color:#fff7d9; font-size:1.16em; }
+#dial::before {
+  inset:2%;
+  background:repeating-conic-gradient(from -.65deg,var(--gold) 0 1.3deg,transparent 1.3deg 30deg),
+    repeating-conic-gradient(from -.25deg,#fff1ce9c 0 .5deg,transparent .5deg 6deg);
+  mask:radial-gradient(circle closest-side,transparent 90%,black 91%);
+}
+#dial::after { z-index:2; background:var(--gold); outline:1.5px solid var(--face); }
+#dial i { z-index:1; width:2.6%; height:24%; background:var(--gold); border-radius:100% 100% 25% 25%; box-shadow:0 1px 4px #000b; }
+#dial i:nth-child(2) { width:1.7%; height:32%; background:#fff9e6; }
+#dial i:nth-child(3) { width:1.5px; background:var(--rim); }
+#dial i:nth-child(3)::before { content:""; position:absolute; top:96%; height:27%; width:100%; background:inherit; }
+#dial i:nth-child(3)::after { content:""; position:absolute; top:4%; left:50%; width:calc(var(--diam)*.024); aspect-ratio:1; background:var(--rim); border-radius:100%; transform:translateX(-50%); }
+body[data-festival=tech] #dial, body[data-festival=tech] #countdown {
+  font-family:ui-monospace,Consolas,monospace; text-shadow:0 0 12px #00f5ff88,0 2px 6px #000;
+}
+body[data-festival=tech] #dial { outline:2px dashed var(--gold); outline-offset:9px; }
+body[data-festival=toys] #dial {
+  font-family:ui-rounded,system-ui,sans-serif; font-weight:800;
+  outline:6px dashed white; outline-offset:1px; box-shadow:0 0 0 8px #f34a43,0 0 0 10px var(--gold);
+}
+body[data-festival=toys] :is(#countdown,#greeting) { font-family:ui-rounded,system-ui,sans-serif; font-weight:800; }
+body[data-festival=japan] #dial { outline:4px solid var(--rim); }
+body[data-new-year=true] :is(.year-kicker,#greeting span) { color:var(--gold); }
+body[data-new-year=true] #midnight:not([data-midnight=true]) .celebration { top:56.5%; }
+#midnight .year-kicker { margin-bottom:.48em; }
+#midnight #countdown { font-size:min(8.5vw,8.5dvh); }
+#midnight[data-days=true] #countdown { font-size:min(6.4vw,7.6dvh); }
+#midnight[data-last=true] #countdown { font-size:min(31vw,19dvh); }
+#midnight .year-actions button[aria-pressed=true],body[data-new-year=true] #music[data-playing=true] { border-color:var(--gold); color:var(--gold); }
+body[data-new-year=true] .control-row button:hover,#midnight button:hover { border-color:var(--gold); }
+@media(min-width:740px) {
+  body[data-new-year=true] .controls { left:3vw; right:auto; width:auto; max-width:none; }
+  body[data-new-year=true] .control-row { grid-template-columns:repeat(3,auto); }
+  #midnight .year-actions { left:auto; right:3vw; bottom:max(10px,env(safe-area-inset-bottom)); margin:0; }
+}
+@media(max-width:739px) {
+  #midnight .year-top { display:grid; grid-template-columns:1fr 1.5fr 1fr; gap:4px; }
+  #midnight .year-top > *, #midnight #year-theme, #midnight #year-language {
+    position:static; transform:none; min-width:0; width:100%; max-width:none; padding:4px; font-size:clamp(10px,3vw,13px);
+  }
+  #midnight .year-actions button, body[data-new-year=true] .control-row button { padding:4px 8px; font-size:11px; }
+  #midnight .year-actions { margin:0; }
+}
+@media(max-height:600px) {
+  #sky-hint { display:none; }
+  #midnight #dial { --diam:min(40vw,24dvh); }
+  #midnight .year-top { top:4px; }
+  #midnight .year-kicker { margin:0; font-size:10px; }
+}
+@media(max-height:740px) { #sky-hint { top:50px; min-height:34px; } }
+@media(max-height:600px) and (max-width:480px) {
+  #midnight .year-actions { bottom:51px; }
+  #midnight .year-actions button, body[data-new-year=true] .control-row button { min-height:38px; }
+}
+@media(max-height:540px) and (max-width:739px) {
+  #midnight .year-actions { left:1%; right:auto; width:52%; bottom:5px; }
+  #midnight .year-actions button,body[data-new-year=true] .control-row button { padding:2px 4px; min-height:38px; font-size:10px; }
+}
+@media(prefers-reduced-motion:reduce) { #sky-hint { display:none; } }

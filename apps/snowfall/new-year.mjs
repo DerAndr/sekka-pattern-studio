@@ -1,4 +1,4 @@
-import { midnightSky } from './midnight-sky.mjs?v=party1';
+import { midnightSky } from './midnight-sky.mjs?v=festival2';
 
 const interval = 1700;
 const finale = 24000;
@@ -115,7 +115,7 @@ function firework(ctx, w, h, sprites, index, age) {
   ctx.restore();
 }
 
-export function mountNewYear({ closeSettings, applyScene, render, motionPreference }) {
+export function mountNewYear({ closeSettings, applyScene, render, motionPreference, festival, switchSoundtrack }) {
   const el = id => document.getElementById(id);
   const scene = el('midnight');
   let reduced = motionPreference.matches;
@@ -136,11 +136,13 @@ export function mountNewYear({ closeSettings, applyScene, render, motionPreferen
     const paused = document.body.dataset.paused === 'true';
     el('pause').textContent = scene.hidden ? (paused ? 'Play' : 'Pause') : paused ? copy.play : copy.pause;
     el('music').textContent = scene.hidden ? (playing ? 'Stop music' : 'Play music') : playing ? copy.mute : copy.music;
+    if (festival) festival.audio(!scene.hidden, language.value, music, playing);
     el('hide-controls').textContent = scene.hidden ? 'Hide controls' : copy.hide;
     el('show-controls').textContent = scene.hidden ? 'Show controls' : copy.show;
   }
   function translate() {
     copy = words[language.value];
+    festival?.translate(language.value);
     scene.lang = language.value;
     el('year-exit').textContent = '← ' + copy.exit;
     el('skip-to-fireworks').textContent = copy.skip;
@@ -206,6 +208,7 @@ export function mountNewYear({ closeSettings, applyScene, render, motionPreferen
     el('greeting').hidden = !midnight;
     if (!midnight) {
       const nextDisplay = display.replace('d', copy.day);
+      scene.dataset.days = String(display.includes('d'));
       if (el('countdown').textContent !== nextDisplay) {
         el('countdown').textContent = nextDisplay;
         if (elapsed >= -10000 && !reduced && document.body.dataset.paused !== 'true')
@@ -215,6 +218,7 @@ export function mountNewYear({ closeSettings, applyScene, render, motionPreferen
       const minutes = time.getMinutes() + time.getSeconds() / 60;
       const angles = [30 * time.getHours() + minutes / 2, 6 * minutes, 6 * time.getSeconds()];
       angles.forEach((angle, i) => el('dial').children[i].style.setProperty('--angle', angle + 'deg'));
+      festival?.clock(time, reduced || document.body.dataset.paused === 'true');
     }
     el('strikes').hidden = !celebrating;
     if (celebrating) dots.forEach((dot, i) => dot.classList.toggle('lit', strike === -1 || i <= strike));
@@ -226,6 +230,7 @@ export function mountNewYear({ closeSettings, applyScene, render, motionPreferen
   function open(enabled) {
     scene.hidden = !enabled;
     document.body.dataset.newYear = String(enabled);
+    switchSoundtrack?.(enabled);
     document.body.dataset.finale = 'false';
     preview = null;
     target = newYearTarget(Date.now());
@@ -266,7 +271,7 @@ export function mountNewYear({ closeSettings, applyScene, render, motionPreferen
       if (scene.hidden || !sprites.length) return;
       const now = Date.now();
       const still = reduced || document.body.dataset.paused === 'true';
-      midnightSky(ctx, width, height, sprites, tinted, yearElapsed(now, target, preview), still ? 0 : now / 1000, still);
+      midnightSky(ctx, width, height, sprites, tinted, yearElapsed(now, target, preview), still ? 0 : now / 1000, still, festival);
     },
     paint(ctx, width, height, sprites) {
       if (scene.hidden || !sprites.length) return;

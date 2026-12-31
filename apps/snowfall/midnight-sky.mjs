@@ -104,12 +104,12 @@ function paintCurtain(ctx, w, h, time) {
   }
 }
 
-export function midnightSky(ctx, w, h, sprites, tinted, elapsed, time, still) {
+export function midnightSky(ctx, w, h, sprites, tinted, elapsed, time, still, festival) {
   const left = -elapsed / 1000;
   const progress = still ? 0 : clamp((120 - left) / 120) * clamp((left + 20) / 20);
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  aurora(ctx, w, h, time, .24 + .74 * progress);
+  if (!festival || festival.theme === 'village') aurora(ctx, w, h, time, .24 + .74 * progress);
   ctx.fillStyle = '#ffe4ad';
   for (let i = 0; i < 86; i++) {
     ctx.globalAlpha = .42 + .33 * Math.sin(i + time * (1 + noise(i)));
@@ -150,5 +150,6 @@ export function midnightSky(ctx, w, h, sprites, tinted, elapsed, time, still) {
     }
   }
   ctx.restore();
-  ctx.drawImage(village(w,h),0,0);
+  if (!festival || festival.theme === 'village') ctx.drawImage(village(w,h),0,0);
+  festival?.draw(ctx,w,h,time,still,sprites,tinted);
 }

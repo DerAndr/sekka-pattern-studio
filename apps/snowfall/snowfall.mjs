@@ -3,7 +3,8 @@ import { SCENES, TRACKS, lightScene, scenePreferences, SNOW_STYLES, snowMotifs }
 import { MORPHOLOGY_FACETS, motifFacets } from '../pattern-studio/motif-morphology.mjs?v=20261222g';
 import { SnowfallSimulation } from './physics.mjs';
 import { linkStudioGroups, picksKey, studioGroups, spotlightPicks } from './spotlight-data.mjs?v=party1';
-import { mountNewYear } from './new-year.mjs?v=party1';
+import { mountNewYear } from './new-year.mjs?v=festival2';
+import { festival } from './festival.mjs?v=festival2';
 import { ShakeDetector, hasMotionData, scatterPlayingSnow } from './motion.mjs?v=20261221d';
 
 const $ = id => document.getElementById(id);
@@ -501,7 +502,7 @@ function updateMusicButton() {
   $('volume').value = audio.volume;
   $('volume-value').textContent = $('volume').disabled ? 'Device control' : `${Math.round(audio.volume * 100)}%`;
   $('volume-note').hidden = !$('volume').disabled;
-  const notice = musicError || (playing ? `♪ ${TRACKS[currentTrack].credit.split(' · ')[0]}` : '');
+  const notice = musicError || (playing && !isParty() ? `♪ ${TRACKS[currentTrack].credit.split(' · ')[0]}` : '');
   if ($('music-status').textContent !== notice) $('music-status').textContent = notice;
 }
 
@@ -522,6 +523,15 @@ function updateTrackCredit() {
   $('track-credit').replaceChildren(document.createTextNode(track.credit + ' · '), source, document.createTextNode('.'));
 }
 
+const isParty = () => document.body.dataset.newYear === 'true';
+function switchSoundtrack(enabled) {
+  const playing = !audio.paused && !audio.ended;
+  audio.loop = enabled || $('track').value !== 'shuffle';
+  musicError = '';
+  if (playing) playMusic();
+  else updateMusicButton();
+}
+
 function selectTrack(advance = false) {
   const selected = $('track').value;
   if (selected === 'shuffle') {
@@ -535,9 +545,10 @@ function selectTrack(advance = false) {
 async function playMusic() {
   musicError = '';
   try {
-    if (audio.dataset.track !== currentTrack) {
-      audio.dataset.track = currentTrack;
-      audio.src = new URL('../../public_assets/audio/' + TRACKS[currentTrack].file, import.meta.url).href;
+    const id = isParty() ? 'swing' : currentTrack;
+    if (audio.dataset.track !== id) {
+      audio.dataset.track = id;
+      audio.src = new URL('../../public_assets/audio/' + (isParty() ? 'midnight-swing.mp3' : TRACKS[id].file), import.meta.url).href;
     } else if (audio.error) audio.load();
     audio.muted = false;
     if (audio.volume === 0) setMusicVolume(lastAudibleVolume);
@@ -690,7 +701,7 @@ $('volume').addEventListener('input', () => {
 });
 setMusicVolume(preferences.volume);
 for (const event of ['play', 'playing', 'pause', 'waiting', 'stalled', 'volumechange', 'ended']) audio.addEventListener(event, updateMusicButton);
-audio.addEventListener('ended', () => { if ($('track').value === 'shuffle') { selectTrack(true); playMusic(); } });
+audio.addEventListener('ended', () => { if (!isParty() && $('track').value === 'shuffle') { selectTrack(true); playMusic(); } });
 audio.addEventListener('error', () => {
   musicError = 'Music could not load. Tap Play music to retry.';
   updateMusicButton();
@@ -752,5 +763,6 @@ async function start() {
   }
 }
 
-newYear = mountNewYear({ closeSettings, applyScene, render, motionPreference });
+newYear = mountNewYear({ closeSettings, applyScene, render, motionPreference, festival: festival(render), switchSoundtrack });
+updateMusicButton();
 start();

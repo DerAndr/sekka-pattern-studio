@@ -1,5 +1,13 @@
 # Snowfall soundtrack
 
+## New Year
+
+Midnight Swing is an original instrumental created with OpenAI Sound for Sekka.
+The New Year player uses a beat-aligned loop with a short crossfade, encoded at 128 kbps.
+The CC0 notices below apply only to the four classical selections.
+
+## Quiet
+
 - Composition: Erik Satie, Gymnopédie No. 1 (1888).
 - Recording: Teknopazzo, published on Wikimedia Commons, dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 - [Original recording and rights statement](https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1..ogg).

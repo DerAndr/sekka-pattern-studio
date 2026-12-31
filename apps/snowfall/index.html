@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101d35">
   <title>Snowfall · Sekka</title>
-  <link rel="stylesheet" href="./snowfall.css?v=party1">
-  <script type="module" src="./snowfall.mjs?v=party1"></script>
+  <link rel="stylesheet" href="./snowfall.css?v=festival2">
+  <link rel="stylesheet" href="./festival.css?v=festival2">
+  <script type="module" src="./snowfall.mjs?v=festival2"></script>
 </head>
 <body data-theme="midnight" data-animate-background="true">
   <div id="atmosphere" aria-hidden="true"></div>
@@ -31,12 +32,14 @@
   <section id="midnight" aria-label="New Year countdown" hidden>
     <div class="year-top">
       <button id="year-exit" type="button">← Snowfall</button>
+      <select id="year-theme" aria-label="Theme"></select>
       <select id="year-language" aria-label="Language · Язык · Sprache">
         <option value="en">English</option>
         <option value="ru">Русский</option>
         <option value="de">Deutsch</option>
       </select>
     </div>
+    <button id="sky-hint" type="button" hidden></button>
     <div class="celebration">
       <div id="dial" aria-hidden="true"><i></i><i></i><i></i></div>
       <p class="year-kicker" id="year-kicker"></p>
