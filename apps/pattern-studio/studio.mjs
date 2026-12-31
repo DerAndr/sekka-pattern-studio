@@ -5,7 +5,7 @@ import { createReceipt, paletteColors, propose, safari, family, analyzeDirection
 import { availablePresets, presetReceipt } from './presets.mjs?v=20261230g';
 import { localModel } from '../../packages/local-art-director/selection.js?v=20261222d';
 import { selectedPlannerFiles, validatePlannerFiles } from '../../packages/local-art-director/planner.js?v=20261222d';
-import { EditQueue, rangeTransactions, readDraft, writeDraft, requestedDesign, consumeDesignRequest } from './studio-state.mjs?v=20261230f';
+import { EditQueue, rangeTransactions, readDraft, writeDraft, requestedDesign, consumeDesignRequest } from './studio-state.mjs?v=picks1';
 import { MORPHOLOGY_FACETS, motifFacets, facetForPrompt, motifMatchesSearch } from './motif-morphology.mjs?v=20261228a';
 import { libraryDirections, renderedMotifSizes, readableComposition, sizeRepair, densityEdit, libraryCandidateSummary } from './library-direction.mjs?v=20261230d';
 import { artworkContrastWarning } from './director-colors.mjs?v=20261228a';
@@ -1920,7 +1920,8 @@ async function start() {
     let restoredApplied = false;
     if (request?.item) {
       try {
-        const refs = request.kind === 'motif' ? [referenceForStyle(request.item, request.style || 'historical')] : [];
+        const items = request.kind === 'selection' ? request.item : request.kind === 'motif' ? [request.item] : [];
+        const refs = items.map(item => referenceForStyle(item, request.style || 'historical'));
         const requestedReceipt = request.kind === 'preset' ? presetReceipt(request.item, byId, collectionVersion) :
           createReceipt(refs, palettes.edo_classic_indigo, receiptAttribution(refs), COMPOSER_VERSION);
         requestedReceipt.collection_release = collectionVersion;
@@ -1928,7 +1929,8 @@ async function start() {
         compose(prepared.receipt, 'surface', prepared.loaded);
         compose(prepared.receipt, 'tile', prepared.loaded);
         requestApplied = true;
-        initialMessage = request.kind === 'preset' ? `Opened ${request.item.title}.` : `Opened motif ${request.id}.`;
+        initialMessage = request.kind === 'selection' ? `Opened a pattern with ${refs.length} selected crystals.` :
+          request.kind === 'preset' ? `Opened ${request.item.title}.` : `Opened motif ${request.id}.`;
       } catch (error) { prepared = null; initialMessage = `Could not open the requested ${request.kind}. ${error.message}`; }
     } else if (request) {
       initialMessage = `The requested ${request.kind} is unavailable. Opened your current design instead.`;

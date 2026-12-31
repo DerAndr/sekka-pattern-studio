@@ -46,6 +46,45 @@ export function spotlightStep(order, current, direction) {
   return order[(index + direction + order.length) % order.length];
 }
 
+export const picksKey = 'sekka-spotlight-picks-v1';
+
+export function studioGroups(motifs, style) {
+  // The byte count bounds the total path characters without downloading any SVG.
+  const groups = [];
+  let bytes = 0;
+  for (const motif of motifs) {
+    const size = (style === 'historical' ? motif.assets : motif.variants[style]).svg.bytes;
+    if (!groups.length || groups.at(-1).length === 32 || bytes + size > 1_000_000) {
+      groups.push([]);
+      bytes = 0;
+    }
+    groups.at(-1).push(motif.id);
+    bytes += size;
+  }
+  return groups;
+}
+
+export function picksUrl(base, ids, style) {
+  const url = new URL(base);
+  for (const id of ids) url.searchParams.append('motif', id);
+  url.searchParams.set('style', style);
+  return url.href;
+}
+
+export function linkStudioGroups(select, link, base, groups, style) {
+  select.replaceChildren();
+  select.hidden = groups.length < 2;
+  const total = groups.reduce((sum, group) => sum + group.length, 0);
+  let first = 1;
+  for (const ids of groups) {
+    const last = first + ids.length - 1;
+    select.add(new Option(first + '–' + last + ' of ' + total, String(select.length)));
+    first = last + 1;
+  }
+  select.onchange = () => { link.href = picksUrl(base, groups[select.selectedIndex], style); };
+  if (total) select.onchange();
+}
+
 export function spotlightPicks(saved, motifs) {
   const ids = Array.isArray(saved?.ids) ? saved.ids : [];
   const picks = [...new Set(ids.filter(id => motifs.has(id)))];

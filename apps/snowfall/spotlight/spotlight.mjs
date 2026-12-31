@@ -2,7 +2,7 @@ import { parseMotif } from '../../pattern-studio/parse-motif.mjs';
 import { AdvanceClock, spotlightReceipt, spotlightPatternUrl, spotlightSurface } from '../spotlight-swatch.mjs?v=20261230d';
 import { artworkForStyle, validateIndex } from '../../pattern-studio/collection.mjs?v=20261230d';
 import { lightScene, scenePreferences, SNOW_STYLES } from '../scene-settings.mjs?v=snow-sym1';
-import { crystalCode, matchesCrystal, spotlightCard, spotlightOrder, spotlightCycle, spotlightPicks, spotlightSeconds, spotlightStep, spotlightStyle, spotlightUrl } from '../spotlight-data.mjs?v=picks1';
+import { crystalCode, matchesCrystal, linkStudioGroups, picksKey, picksUrl, studioGroups, spotlightCard, spotlightOrder, spotlightCycle, spotlightPicks, spotlightSeconds, spotlightStep, spotlightStyle, spotlightUrl } from '../spotlight-data.mjs?v=party1';
 import { SPOTLIGHT_CARDS } from '../spotlight-cards.mjs';
 
 const $ = id => document.getElementById(id);
@@ -22,7 +22,6 @@ let swatchPending = false;
 let timer = null, pageActive = true, focusView = false;
 let preferredStyle = prefs.artwork;
 const timerKey = 'sekka-spotlight-timer';
-const picksKey = 'sekka-spotlight-picks-v1';
 let picks = { ids: [], active: false };
 const currentCycle = () => spotlightCycle(order, motifs, preferredStyle, picks);
 
@@ -230,10 +229,11 @@ const currentSpotlightUrl = () => spotlightUrl(location.href, selected, $('spotl
 function updateStudioLink() {
   const studio = new URL('../../pattern-studio/', location.href);
   const style = $('spotlight-style').value;
-  studio.searchParams.set('motif', selected);
-  if (style !== 'historical') studio.searchParams.set('style', style);
-  $('spotlight-studio').href = studio.href;
-  $('back-to-snowfall').href = SNOW_STYLES.includes(style) ? '../?style=' + style : '../';
+  const usePicks = picks.active && picks.ids.includes(selected) && SNOW_STYLES.includes(style);
+  const split = usePicks && studioGroups(picks.ids.map(id => motifs.get(id)), style).length > 1;
+  $('spotlight-studio').href = split ? './?gallery=1' : picksUrl(studio, usePicks ? picks.ids : [selected], style);
+  setText('spotlight-studio', split ? 'Studio groups ↗' : usePicks ? 'Studio (' + picks.ids.length + ') ↗' : 'Studio ↗');
+  $('back-to-snowfall').href = usePicks ? '../?picks=1&style=' + style : SNOW_STYLES.includes(style) ? '../?style=' + style : '../';
 }
 
 function showSelection(id, writeHistory = false) {
@@ -305,6 +305,11 @@ function updatePickActions() {
 
 function setEditing(editing) {
   draft = editing ? new Set(picks.ids) : null;
+  $('gallery-uses').hidden = editing || !picks.ids.length;
+  if (!editing && picks.ids.length) {
+    const groups = studioGroups(picks.ids.map(id => motifs.get(id)), picks.style);
+    linkStudioGroups($('picks-group'), $('picks-studio'), new URL('../../pattern-studio/', location.href), groups, picks.style);
+  }
   picker.dataset.editing = String(editing);
   setText('gallery-heading', editing ? 'Choose crystals' : 'Crystal gallery');
   setText('gallery-close', editing ? 'Cancel' : 'Close');
@@ -317,6 +322,7 @@ function setEditing(editing) {
   }
   updatePickActions();
 }
+
 
 function filterGallery(reset = true) {
   let count = 0;
@@ -554,6 +560,7 @@ async function start() {
     loaded = true;
     $('spotlight-gallery').disabled = $('spotlight-prev').disabled = $('spotlight-next').disabled = !order.length;
     readLocation();
+    if (new URL(location.href).searchParams.get('gallery') === '1') $('spotlight-gallery').click();
   } catch {
     setText('spotlight-title', 'Collection unavailable');
     clearSwatch();

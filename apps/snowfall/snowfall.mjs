@@ -2,6 +2,8 @@ import { validateIndex, artworkForStyle } from '../pattern-studio/collection.mjs
 import { SCENES, TRACKS, lightScene, scenePreferences, SNOW_STYLES, snowMotifs } from './scene-settings.mjs?v=snow-sym1';
 import { MORPHOLOGY_FACETS, motifFacets } from '../pattern-studio/motif-morphology.mjs?v=20261222g';
 import { SnowfallSimulation } from './physics.mjs';
+import { linkStudioGroups, picksKey, studioGroups, spotlightPicks } from './spotlight-data.mjs?v=party1';
+import { mountNewYear } from './new-year.mjs?v=party1';
 import { ShakeDetector, hasMotionData, scatterPlayingSnow } from './motion.mjs?v=20261221d';
 
 const $ = id => document.getElementById(id);
@@ -23,6 +25,8 @@ let readyStyle;
 let spotlightIndex = -1;
 let currentTrack = 'satie';
 let catalogue;
+let savedPicks = [];
+let newYear;
 let simulation;
 let sprites = [];
 let atlasRequest;
@@ -106,7 +110,7 @@ function applyScene() {
   document.body.dataset.animateBackground = String($('animate-background').checked);
   document.body.style.setProperty('--base', base);
   document.body.style.setProperty('--glow', glow);
-  const nextTint = light ? '#314155' : '#ffffff';
+  const nextTint = light && document.body.dataset.newYear !== 'true' ? '#314155' : '#ffffff';
   if (nextTint !== spriteTint) {
     spriteTint = nextTint;
     for (const sprite of sprites) {
@@ -253,6 +257,7 @@ function drawFallingCrystal(particle) {
 function render() {
   ctx.clearRect(0, 0, width, height);
   if (!simulation || !bankGradient) return;
+  newYear?.backdrop(ctx, width, height, sprites);
   const bank = simulation.bank;
   if (bank.length > 1) {
     const step = width / (bank.length - 1);
@@ -277,6 +282,7 @@ function render() {
   }
   // Depth changes the visual transparency. All geometry is in CSS pixels.
   for (const flake of simulation.particles) drawFallingCrystal(flake);
+  newYear?.paint(ctx, width, height, sprites);
 }
 
 function animate(time) {
@@ -296,6 +302,7 @@ function updatePlayback() {
   $('reset').disabled = !simulation;
   $('stir').disabled = !simulation || paused;
   $('pause').textContent = paused ? 'Play' : 'Pause';
+  newYear?.controls();
   if (frame) cancelAnimationFrame(frame);
   frame = 0;
   lastTime = 0;
@@ -312,6 +319,27 @@ function orderMotifs(motifs) {
   return order;
 }
 
+function refreshPicks() {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(picksKey)); } catch {}
+  const byId = new Map(catalogue.motifs.map(m => [m.id, m]));
+  const picks = spotlightPicks(saved, byId);
+  savedPicks = picks.ids.map(id => byId.get(id));
+  const params = new URL(location.href).searchParams;
+  $('snow-picks').hidden = !savedPicks.length;
+  $('picks-toggle').checked = savedPicks.length > 0 && (params.has('picks') ? params.get('picks') === '1' : picks.active);
+  $('picks-label').textContent = 'Snow with my picks (' + savedPicks.length + ')';
+  if ($('picks-toggle').checked && !params.has('style') && SNOW_STYLES.includes(saved?.style)) $('artwork').value = saved.style;
+}
+
+$('picks-toggle').addEventListener('change', () => {
+  const url = new URL(location.href);
+  url.searchParams.set('picks', $('picks-toggle').checked ? '1' : '0');
+  history.replaceState(null, '', url);
+  refreshPicks();
+  loadAtlas();
+});
+
 async function loadAtlas() {
   atlasRequest?.abort();
   const controller = new AbortController();
@@ -319,7 +347,18 @@ async function loadAtlas() {
   const { signal } = controller;
   const style = $('artwork').value;
   document.querySelector('.spotlight-entry').href = './spotlight/?style=' + style;
-  const motifs = orderMotifs(snowMotifs(catalogue.motifs, style));
+  const picked = $('picks-toggle').checked;
+  const motifs = orderMotifs(snowMotifs(picked ? savedPicks : catalogue.motifs, style));
+  const studio = $('snow-studio');
+  studio.hidden = !picked;
+  linkStudioGroups($('snow-group'), studio, new URL('../pattern-studio/', location.href), picked ? studioGroups(savedPicks, style) : [], style);
+  if (picked) {
+    simulation = null;
+    sprites = [];
+    readyMotifs = [];
+    updateSpotlight();
+    updatePlayback();
+  }
   const next = [];
   const nextMotifs = [];
   readyCount = 0;
@@ -353,7 +392,7 @@ async function loadAtlas() {
     } else if (failedCount) {
       const warning = `${readyCount} crystals ready · ${failedCount} unavailable`;
       message(warning, warning);
-    } else message('', 'Snow crystals ready.');
+    } else message(picked ? 'Snowing with ' + readyCount + ' Spotlight ' + (readyCount === 1 ? 'pick' : 'picks') : '', 'Snow crystals ready.');
   } catch (error) {
     if (!signal.aborted) {
       const warning = error.message || 'Could not load snow crystals.';
@@ -458,6 +497,7 @@ function updateMusicButton() {
   const playing = !audio.paused && !audio.ended && !audio.error;
   $('music').textContent = playing ? (audio.readyState < 3 ? 'Stop loading' : 'Stop music') : 'Play music';
   $('music').dataset.playing = String(playing && audio.readyState >= 3);
+  newYear?.controls();
   $('volume').value = audio.volume;
   $('volume-value').textContent = $('volume').disabled ? 'Device control' : `${Math.round(audio.volume * 100)}%`;
   $('volume-note').hidden = !$('volume').disabled;
@@ -633,7 +673,7 @@ $('track').addEventListener('change', changeTrack);
 $('artwork').addEventListener('change', () => {
   savePreferences();
   const url = new URL(location.href);
-  if (url.searchParams.has('style')) {
+  if (url.searchParams.has('style') || $('picks-toggle').checked) {
     url.searchParams.set('style', preferences.artwork);
     history.replaceState(null, '', url);
   }
@@ -686,7 +726,7 @@ window.addEventListener('pagehide', () => {
 window.addEventListener('pageshow', event => {
   if (!event.persisted) return;
   if (resumeShake) beginShake();
-  if (catalogue) loadAtlas();
+  if (catalogue) { refreshPicks(); loadAtlas(); }
 });
 
 async function start() {
@@ -704,6 +744,7 @@ async function start() {
       option.textContent += ' · ' + count;
     }
     if (artwork.selectedOptions[0]?.disabled) artwork.value = [...artwork.options].find(o => !o.disabled).value;
+    refreshPicks();
     await loadAtlas();
   } catch (error) {
     const warning = error.message || 'Could not load the collection.';
@@ -711,4 +752,5 @@ async function start() {
   }
 }
 
+newYear = mountNewYear({ closeSettings, applyScene, render, motionPreference });
 start();

@@ -59,6 +59,13 @@ export function requestedDesign(search, presets, motifs, hasValidRemix = false) 
   let invalid = null;
   for (const [kind, find] of [['preset', id => presets.find(preset => preset.id === id)], ['motif', id => motifs.get(id)]]) {
     if (!params.has(kind)) continue;
+    if (kind === 'motif') {
+      const ids = params.getAll(kind);
+      if (ids.length > 1) {
+        const valid = ids.length <= 32 && new Set(ids).size === ids.length && ids.every(id => motifs.has(id));
+        return { kind: 'selection', item: valid ? ids.map(id => motifs.get(id)) : null, style: params.get('style') };
+      }
+    }
     const id = params.get(kind);
     const item = find(id);
     if (item) return kind === 'motif' && params.has('style') ? { kind, id, item, style: params.get('style') } : { kind, id, item };

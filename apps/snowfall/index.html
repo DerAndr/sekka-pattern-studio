@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101d35">
   <title>Snowfall · Sekka</title>
-  <link rel="stylesheet" href="./snowfall.css?v=20261229a">
-  <script type="module" src="./snowfall.mjs?v=snow-sym1"></script>
+  <link rel="stylesheet" href="./snowfall.css?v=party1">
+  <script type="module" src="./snowfall.mjs?v=party1"></script>
 </head>
 <body data-theme="midnight" data-animate-background="true">
   <div id="atmosphere" aria-hidden="true"></div>
@@ -23,10 +23,34 @@
     <p class="eyebrow">Sekka Zusetsu</p>
     <h1>Snowfall</h1>
     <p class="scene-caption">A quiet winter scene, drawn from historical snow crystals.</p>
-    <a class="spotlight-entry" href="./spotlight/">Explore Crystal Spotlight <span aria-hidden="true">→</span></a>
+    <a class="spotlight-entry" href="./spotlight/">Crystal Spotlight <span aria-hidden="true">→</span></a>
+    <button id="new-year" type="button">✦ New Year</button>
     <p id="status">Preparing snow crystals…</p>
     <p id="loading-announcement" class="sr-only" role="status"></p>
   </main>
+  <section id="midnight" aria-label="New Year countdown" hidden>
+    <div class="year-top">
+      <button id="year-exit" type="button">← Snowfall</button>
+      <select id="year-language" aria-label="Language · Язык · Sprache">
+        <option value="en">English</option>
+        <option value="ru">Русский</option>
+        <option value="de">Deutsch</option>
+      </select>
+    </div>
+    <div class="celebration">
+      <div id="dial" aria-hidden="true"><i></i><i></i><i></i></div>
+      <p class="year-kicker" id="year-kicker"></p>
+      <div id="countdown" role="timer"></div>
+      <h2 id="greeting" hidden>HAPPY <span>NEW YEAR!</span></h2>
+      <div id="strikes" aria-hidden="true"></div>
+    </div>
+    <div class="year-actions">
+      <button id="bells" type="button" aria-pressed="false">Enable chimes</button>
+      <button id="rehearse" type="button">Preview</button>
+      <button id="skip-to-fireworks" type="button" hidden>Fireworks</button>
+      <p id="bell-message" role="status"></p>
+    </div>
+  </section>
   <aside id="scene-clock" class="scene-clock" aria-label="Local time" hidden><time id="clock-time"></time><span id="clock-date"></span></aside>
   <a id="crystal-spotlight" class="crystal-spotlight" href="./spotlight/" hidden><img id="spotlight-image" alt=""><span><strong id="spotlight-title"></strong><small id="spotlight-detail"></small></span></a>
   <section class="controls" aria-label="Snowfall controls">
@@ -48,6 +72,11 @@
         <button id="fullscreen" type="button" aria-describedby="fullscreen-status">Full screen</button>
       </div>
       <p id="fullscreen-status" class="notice" role="status"></p>
+      <div id="snow-picks" hidden>
+        <label><input id="picks-toggle" type="checkbox"> <span id="picks-label">Spotlight picks</span></label>
+        <select id="snow-group" aria-label="Studio group (up to 32 crystals per pattern)" hidden></select>
+        <a id="snow-studio">Open in Studio ↗</a>
+      </div>
       <div id="motion-controls" class="motion-controls" hidden>
         <div class="motion-heading">
           <h3>Phone shake</h3>

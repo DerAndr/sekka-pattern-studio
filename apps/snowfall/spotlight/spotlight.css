@@ -134,10 +134,18 @@ dialog p { color: var(--muted); font-size: .9rem; line-height: 1.45; overflow-wr
   overflow: hidden;
   box-shadow: 0 16px 70px #0004;
 }
-#crystal-gallery[open] { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
+#crystal-gallery[open] { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
 #crystal-gallery::backdrop { background: #041424a8; backdrop-filter: blur(6px); }
 .gallery-tools { display: flex; gap: .6rem; }
 .gallery-actions { display: flex; align-items: center; justify-content: flex-end; gap: .6rem; padding-top: .85rem; }
+#gallery-uses { display: flex; align-items: center; justify-content: space-between; gap: .45rem; margin-top: .55rem; }
+#gallery-uses a { display: grid; place-items: center; min-height: 44px; font-size: .83rem; font-weight: 600; }
+#gallery-uses select { padding-inline: .35rem; min-width: 0; font-size: .79rem; }
+#gallery-uses:not([hidden]) + .gallery-actions { padding-top: .12rem; }
+@media (min-width: 660px) {
+  #gallery-uses { position: absolute; bottom: clamp(10px, 2vw, 22px); left: clamp(10px, 2vw, 22px); gap: 1rem; }
+  #gallery-uses:not([hidden]) + .gallery-actions { padding-top: .85rem; }
+}
 #gallery-hint { color: var(--muted); font-size: .82rem; }
 #gallery-style { margin-left: auto; }
 #gallery-play, #gallery-only[aria-pressed="true"] { color: var(--panel); background: var(--accent); }
@@ -182,6 +190,9 @@ body[data-light="true"] #gallery-grid img { mix-blend-mode: multiply; }
   #gallery-hint { max-width: 9rem; font-size: .77rem; }
 }
 @media (max-width: 480px) {
+  #gallery-uses { gap: .25rem; }
+  #gallery-uses a { font-size: .76rem; white-space: nowrap; }
+  #gallery-search { padding-inline: .4rem; }
   .masthead nav { width: 100%; gap: .4rem; }
   .masthead nav h1 { padding-left: .4rem; font-size: .8rem; }
   #spotlight-gallery { margin-left: auto; padding-inline: .5rem; }
@@ -202,6 +213,7 @@ body[data-light="true"] #gallery-grid img { mix-blend-mode: multiply; }
   #crystal-gallery .dialog-header { margin: 0; }
   #crystal-gallery h2 { position: absolute; clip-path: inset(50%); }
   #gallery-count, #gallery-grid, .gallery-actions { grid-column: 1 / -1; }
+  #gallery-uses { grid-column: 1 / -1; margin-top: .2rem; }
   #gallery-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
 }
 
