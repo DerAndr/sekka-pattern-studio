@@ -1,4 +1,4 @@
-import { scenery, respond } from './winter-scenes.mjs?v=festival2';
+import { scenery, respond } from './winter-scenes.mjs?v=festival3';
 
 const themes = ['village', 'city', 'japan', 'tech', 'toys'];
 const labels = {
@@ -63,11 +63,16 @@ export function festival(render) {
     // Let a tap on the dial break into two showers instead of hiding the effect underneath it.
     const face = dial.getBoundingClientRect();
     const dx = x - face.left - face.width/2, dy = y - face.top - face.height/2;
-    if (face.width && Math.hypot(dx,dy) < face.width/2 && el('midnight').dataset.last !== 'true') {
-      events.push({ x: face.left-18, y, start:Date.now()/1000 });
-      x = face.right+18;
+    function launch(px) {
+      const target = innerWidth * (px < innerWidth/2 ? .145 : .855);
+      const drift = Math.min(140,Math.max(-140,target-px));
+      events.push({ x:px, y, drift, start:Date.now()/1000 });
     }
-    events.push({ x, y, start: Date.now()/1000 });
+    if (face.width && Math.hypot(dx,dy) < face.width/2 && el('midnight').dataset.last !== 'true') {
+      launch(face.left-28);
+      x = face.right+28;
+    }
+    launch(x);
     events = events.slice(-8);
   }
   el('scene').addEventListener('pointerdown', e => {

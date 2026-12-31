@@ -4,7 +4,7 @@ import { MORPHOLOGY_FACETS, motifFacets } from '../pattern-studio/motif-morpholo
 import { SnowfallSimulation } from './physics.mjs';
 import { linkStudioGroups, picksKey, studioGroups, spotlightPicks } from './spotlight-data.mjs?v=party1';
 import { mountNewYear } from './new-year.mjs?v=festival2';
-import { festival } from './festival.mjs?v=festival2';
+import { festival } from './festival.mjs?v=festival3';
 import { ShakeDetector, hasMotionData, scatterPlayingSnow } from './motion.mjs?v=20261221d';
 
 const $ = id => document.getElementById(id);

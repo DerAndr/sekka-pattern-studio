@@ -309,9 +309,9 @@ export function scenery() {
   };
 }
 
-function rocket(c,t) {
+function rocket(c,t,angle) {
   c.save();
-  c.rotate(.31);
+  c.rotate(angle);
   path(c,'#ffcb47',[-6,13,0,34+4*Math.sin(t*33),6,13]);
   path(c,'#ff553a',[-14,18,0,-19,14,18,0,13]);
   box(c,-8,-16,16,30,'#fffbdd',8);
@@ -343,8 +343,22 @@ export function respond(c,theme,event,age,sprites,tinted) {
     let a=age;
     if(theme==='toys') {
       const travel=Math.min(165,y*.68);
-      c.translate(Math.min(1,age)*travel*.33,-Math.min(1,age*age)*travel);
-      if(age<1) { rocket(c,age); c.restore(); return; }
+      const drift=event.drift ?? 0;
+      const position=u=>[drift*(1-(1-u)**2),-travel*u*u];
+      for(let j=1;j<=16;j++) {
+        const u=age-j*.026;
+        if(u<0 || u>1) continue;
+        const [px,py]=position(u);
+        c.globalAlpha=1-j/17;
+        sparkle(c,px+Math.sin(j*4)*4,py,6-j*.25,j%2?gold:ice);
+      }
+      c.globalAlpha=1;
+      c.translate(...position(Math.min(1,age)));
+      if(age<1) {
+        rocket(c,age,Math.atan2(drift*(1-age),Math.max(28,travel*age)));
+        c.restore();
+        return;
+      }
       a-=1;
     }
     if(a<2.6) {
