@@ -250,6 +250,8 @@ function showSelection(id, writeHistory = false) {
   $('spotlight-share').disabled = !motif;
   $('spotlight-source').disabled = !motif;
   $('spotlight-studio').hidden = !motif;
+  $('spotlight-explorer').hidden = !motif;
+  if (motif) $('spotlight-explorer').href = '../../crystal-explorer/?motif=' + encodeURIComponent(motif.id);
   $('source-link').hidden = !motif;
   for (const key of ['geometry', 'source-credit', 'source-details']) setText(key, '');
   if (!motif) {

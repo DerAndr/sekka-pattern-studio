@@ -103,6 +103,50 @@ def check_collection(root, entries):
     return len(seen)
 
 
+def check_atlas(root, entries):
+    """Validate the explorer's references against the approved collection."""
+    prefix = "apps/crystal-explorer"
+    if not (root / prefix).exists():
+        return
+    name = f"{prefix}/atlas.json"
+    if name not in entries:
+        raise ValueError(f"Missing atlas: {name}")
+    atlas = json.loads((root / name).read_text(encoding="utf-8"))
+    index = json.loads((root / INDEX).read_text(encoding="utf-8"))
+    motifs = {m["id"]: m for m in index["motifs"]}
+    ids = set(motifs)
+    if set(atlas) != ids:
+        raise ValueError("Atlas inventory differs from collection")
+    if {record["rank"] for record in atlas.values()} != set(range(len(ids))):
+        raise ValueError("Invalid atlas visual ordering")
+    for ident, record in atlas.items():
+        if record["scan"] != f"scans/{ident}.webp" or f"{prefix}/{record['scan']}" not in entries:
+            raise ValueError(f"Invalid atlas scan: {ident}")
+        similar = record["similar"]
+        if (not similar or len(set(similar)) != len(similar)
+                or ident in similar or not set(similar) <= ids):
+            raise ValueError(f"Invalid atlas neighbors: {ident}")
+        page = record["page"]
+        address = re.fullmatch(r"sekka\.page-(\d{3})\.row-([1-9]\d*)\.column-([1-9]\d*)", ident)
+        if (not isinstance(page["frame"], int) or page["frame"] < 1
+                or not address or (page["number"], page["row"], page["column"]) !=
+                (address[1], int(address[2]), int(address[3]))
+                or page["frame"] != motifs[ident]["source"]["frame"]
+                or page["provider"] != motifs[ident]["source"]["provider"]):
+            raise ValueError(f"Invalid atlas page: {ident}")
+        if (page["image"] != f"pages/{page['number']}.webp"
+                or f"{prefix}/{page['image']}" not in entries):
+            raise ValueError(f"Invalid atlas page image: {ident}")
+        for bounds in (*record["bounds"].values(), page["rect"]):
+            if (not isinstance(bounds, list) or len(bounds) != 4
+                    or not all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in bounds)
+                    or bounds[2] <= 0 or bounds[3] <= 0
+                    or bounds[0] + bounds[2] > 1.00001 or bounds[1] + bounds[3] > 1.00001):
+                raise ValueError(f"Invalid atlas bounds: {ident}")
+        if set(record["bounds"]) != {"scan", "ink", "clean", "symmetric"}:
+            raise ValueError(f"Invalid atlas views: {ident}")
+
+
 class Links(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -142,6 +186,7 @@ def check_release(root):
     root = root.resolve()
     entries = check_manifest(root)
     motifs = check_collection(root, entries)
+    check_atlas(root, entries)
     links = check_links(root, entries)
     for name in SKILLS:
         if name not in entries:

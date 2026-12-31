@@ -35,6 +35,10 @@ Record: https://ndlsearch.ndl.go.jp/books/R100000039-I1754701
 Source reuse terms: PDM
 Institution guidance: https://www.ndl.go.jp/en/use/reproduction
 
+## Crystal Explorer scans
+
+The Explorer displays small WebP crops of the registered archival impressions. Each crop retains its source institution's attribution and reuse terms above. The scan is the registered impression, which may differ from the locally restored or symmetric artwork. The page locator shows a rectified portion of the registered archival frame. The collection index identifies the source record and frame for each motif.
+
 ## Historical portrait
 
 Portrait of Lord Doi Toshitsura, unknown artist, Shōjōji Temple collection. Public-domain reproduction from Wikimedia Commons. See the [portrait source notice](public_assets/history/NOTICE.md).

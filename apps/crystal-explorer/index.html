@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f2e9">
+  <title>Crystal Explorer · Sekka Zusetsu</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Crect x=%271%27 y=%271%27 width=%2738%27 height=%2738%27 fill=%27%23f5f2e9%27 stroke=%27%23a64e35%27/%3E%3Ctext x=%2720%27 y=%2729%27 text-anchor=%27middle%27 font-size=%2728%27 fill=%27%23a64e35%27%3E%E9%9B%AA%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./explorer.css">
+  <link rel="stylesheet" href="./dna.css">
+  <script type="module" src="./explorer.mjs"></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="./"><span class="seal" aria-hidden="true">雪</span><span>Sekka <small>/ Crystal Explorer</small></span></a>
+    <a class="studio-link" href="../pattern-studio/">Pattern Studio <span aria-hidden="true">↗</span></a>
+  </header>
+  <main>
+    <div class="intro">
+      <div><p class="eyebrow">THE CRYSTAL COLLECTION</p><h1>Crystal Explorer</h1><p class="lede">Study the forms of <i>Sekka Zusetsu</i>, from archival impressions to geometric interpretations.</p></div>
+      <div class="collection-count"><strong id="total">230</strong><span>catalogued motifs</span></div>
+    </div>
+    <nav class="section-nav" aria-label="Explorer views">
+      <button type="button" id="explore-tab" aria-pressed="true" aria-controls="explore">Collection</button>
+      <button type="button" id="dna-tab" aria-pressed="false" aria-controls="dna">Crystal DNA <span class="pilot">Pilot</span></button>
+      <a class="browse-jump" href="#catalogue-title">Browse all motifs ↓</a>
+    </nav>
+    <p id="status" role="status" aria-live="polite">Loading the collection…</p>
+    <div id="explore" hidden>
+      <section class="study" aria-labelledby="study-title">
+        <div class="stage-column">
+          <div class="stage-head"><span class="eyebrow">PLATE COMPARISON</span><span id="plate-number"></span></div>
+          <div class="stage" id="stage">
+            <div class="art-layer"><img id="left-art" alt=""></div>
+            <div class="art-layer clipped" id="right-layer"><img id="right-art" alt=""></div>
+            <svg id="guides" class="guides" viewBox="0 0 400 400" aria-hidden="true" hidden></svg>
+            <div class="divider" aria-hidden="true"><span>‹ ›</span></div>
+            <input id="wipe" type="range" min="0" max="100" value="50" aria-label="Comparison divider">
+          </div>
+          <div class="compare-controls">
+            <label>Left view<select id="left-select"></select></label>
+            <label>Right view<select id="right-select"></select></label>
+          </div>
+          <label class="guide-toggle"><input id="guide-toggle" type="checkbox"> Show rotational guides</label>
+        </div>
+        <div class="study-info">
+          <p class="eyebrow">SELECTED MOTIF</p>
+          <h2 id="study-title">Crystal</h2>
+          <p id="motif-id" class="muted"></p>
+          <div class="facts"><div><span>Rotation order</span><strong id="order"></strong></div><div><span>Collection</span><strong id="group"></strong></div></div>
+          <a class="primary-link" id="studio-deep" href="../pattern-studio/">Open in Pattern Studio <span aria-hidden="true">↗</span></a>
+          <div class="credit"><p class="eyebrow">ARCHIVAL SOURCE</p><p id="source-work"></p><p id="frame-number"></p><a id="source-link" target="_blank" rel="noopener noreferrer">Catalogue record ↗</a><a id="frame-link" target="_blank" rel="noopener noreferrer" hidden>View archival frame ↗</a><details id="locate" hidden><summary>Locate on page</summary><div class="page-map"><img id="page-image" alt="Archival page" loading="lazy"><span id="page-outline" aria-hidden="true"></span></div></details><details><summary>Attribution &amp; rights</summary><p id="source-credit"></p><p id="rights"></p></details></div>
+        </div>
+      </section>
+      <section class="similar-section" aria-labelledby="similar-title">
+        <div class="section-heading"><div><p class="eyebrow">RELATED FORMS</p><h2 id="similar-title">Similar crystals</h2></div></div>
+        <div id="similar" class="similar-grid"></div>
+      </section>
+      <section class="catalogue" aria-labelledby="catalogue-title">
+        <div class="section-heading"><div><p class="eyebrow">THE COMPLETE INDEX</p><h2 id="catalogue-title">Browse the collection</h2></div><p id="result-count" class="muted" aria-live="polite"></p></div>
+        <div class="filters">
+          <label>Search<input id="search" type="search" placeholder="Page, motif ID or source"></label>
+          <label>Collection<select id="group-filter"><option value="">All collections</option><option value="primary">Sekka Zusetsu</option><option value="supplement">Hokuetsu Seppu</option></select></label>
+          <label>Rotation<select id="order-filter"><option value="">All orders</option></select></label>
+          <label>Arrange<select id="sort"><option value="page">By page</option><option value="shape">By shape</option></select></label>
+        </div>
+        <div id="gallery" class="gallery"></div>
+        <p id="empty" hidden>No crystals match these filters.</p>
+      </section>
+    </div>
+    <section id="dna" hidden></section>
+  </main>
+  <footer>Sekka Zusetsu <span>·</span> Crystal Collection</footer>
+</body>
+</html>
