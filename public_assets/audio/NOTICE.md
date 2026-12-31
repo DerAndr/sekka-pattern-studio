@@ -2,8 +2,9 @@
 
 ## New Year
 
-Midnight Swing is an original instrumental created with OpenAI Sound for Sekka.
-The New Year player uses a beat-aligned loop with a short crossfade, encoded at 128 kbps.
+Midnight Swing and Lantern Waltz are original instrumentals created with OpenAI Sound for Sekka.
+Midnight Swing loops with a short crossfade. Lantern Waltz ends on a quiet bar before the melody returns.
+Both tracks are encoded at 128 kbps. Village lighting follows a precomputed brightness curve for each track.
 The CC0 notices below apply only to the four classical selections.
 
 ## Quiet

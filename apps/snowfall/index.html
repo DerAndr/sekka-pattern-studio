@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#101d35">
   <title>Snowfall · Sekka</title>
   <link rel="stylesheet" href="./snowfall.css?v=festival2">
-  <link rel="stylesheet" href="./festival.css?v=festival2">
-  <script type="module" src="./snowfall.mjs?v=festival3"></script>
+  <link rel="stylesheet" href="./festival.css?v=village1">
+  <script type="module" src="./snowfall.mjs?v=village1"></script>
 </head>
 <body data-theme="midnight" data-animate-background="true">
   <div id="atmosphere" aria-hidden="true"></div>
@@ -62,6 +62,10 @@
       <button id="pause" type="button" class="primary" disabled>Pause</button>
       <button id="stir" type="button" disabled>Stir snow</button>
       <button id="music" type="button">Play music</button>
+      <select id="village-track" aria-label="Village music" hidden>
+        <option value="waltz">Waltz</option>
+        <option value="swing">Swing</option>
+      </select>
       <button id="hide-controls" type="button">Hide controls</button>
       <button id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
     </div>

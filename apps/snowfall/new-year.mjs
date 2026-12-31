@@ -1,4 +1,4 @@
-import { midnightSky } from './midnight-sky.mjs?v=festival2';
+import { midnightSky } from './midnight-sky.mjs?v=village1';
 
 const interval = 1700;
 const finale = 24000;
@@ -218,8 +218,8 @@ export function mountNewYear({ closeSettings, applyScene, render, motionPreferen
       const minutes = time.getMinutes() + time.getSeconds() / 60;
       const angles = [30 * time.getHours() + minutes / 2, 6 * minutes, 6 * time.getSeconds()];
       angles.forEach((angle, i) => el('dial').children[i].style.setProperty('--angle', angle + 'deg'));
-      festival?.clock(time, reduced || document.body.dataset.paused === 'true');
     }
+    festival?.clock(new Date(target + elapsed), reduced || document.body.dataset.paused === 'true');
     el('strikes').hidden = !celebrating;
     if (celebrating) dots.forEach((dot, i) => dot.classList.toggle('lit', strike === -1 || i <= strike));
     if (strike >= 0 && lastStrike !== strike && audio?.state === 'running') strikeBell(audio);

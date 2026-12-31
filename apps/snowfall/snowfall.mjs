@@ -3,8 +3,8 @@ import { SCENES, TRACKS, lightScene, scenePreferences, SNOW_STYLES, snowMotifs }
 import { MORPHOLOGY_FACETS, motifFacets } from '../pattern-studio/motif-morphology.mjs?v=20261222g';
 import { SnowfallSimulation } from './physics.mjs';
 import { linkStudioGroups, picksKey, studioGroups, spotlightPicks } from './spotlight-data.mjs?v=party1';
-import { mountNewYear } from './new-year.mjs?v=festival2';
-import { festival } from './festival.mjs?v=festival3';
+import { mountNewYear } from './new-year.mjs?v=village1';
+import { festival } from './festival.mjs?v=village1';
 import { ShakeDetector, hasMotionData, scatterPlayingSnow } from './motion.mjs?v=20261221d';
 
 const $ = id => document.getElementById(id);
@@ -524,7 +524,14 @@ function updateTrackCredit() {
 }
 
 const isParty = () => document.body.dataset.newYear === 'true';
+const villageTrack = $('village-track');
+try { if (localStorage.getItem('sekka-village-track') === 'swing') villageTrack.value = 'swing'; } catch {}
+villageTrack.addEventListener('change', () => {
+  try { localStorage.setItem('sekka-village-track', villageTrack.value); } catch {}
+  switchSoundtrack(true);
+});
 function switchSoundtrack(enabled) {
+  villageTrack.hidden = !enabled || document.body.dataset.festival !== 'village';
   const playing = !audio.paused && !audio.ended;
   audio.loop = enabled || $('track').value !== 'shuffle';
   musicError = '';
@@ -545,10 +552,11 @@ function selectTrack(advance = false) {
 async function playMusic() {
   musicError = '';
   try {
-    const id = isParty() ? 'swing' : currentTrack;
+    const id = !isParty() ? currentTrack : villageTrack.hidden ? 'swing' : villageTrack.value;
     if (audio.dataset.track !== id) {
       audio.dataset.track = id;
-      audio.src = new URL('../../public_assets/audio/' + (isParty() ? 'midnight-swing.mp3' : TRACKS[id].file), import.meta.url).href;
+      const file = id === 'waltz' ? 'lantern-waltz.mp3' : id === 'swing' ? 'midnight-swing.mp3' : TRACKS[id].file;
+      audio.src = new URL('../../public_assets/audio/' + file, import.meta.url).href;
     } else if (audio.error) audio.load();
     audio.muted = false;
     if (audio.volume === 0) setMusicVolume(lastAudibleVolume);
@@ -763,6 +771,6 @@ async function start() {
   }
 }
 
-newYear = mountNewYear({ closeSettings, applyScene, render, motionPreference, festival: festival(render), switchSoundtrack });
+newYear = mountNewYear({ closeSettings, applyScene, render, motionPreference, festival: festival(render, switchSoundtrack), switchSoundtrack });
 updateMusicButton();
 start();

@@ -150,6 +150,6 @@ export function midnightSky(ctx, w, h, sprites, tinted, elapsed, time, still, fe
     }
   }
   ctx.restore();
-  if (!festival || festival.theme === 'village') ctx.drawImage(village(w,h),0,0);
+  if (!festival) ctx.drawImage(village(w,h),0,0);
   festival?.draw(ctx,w,h,time,still,sprites,tinted);
 }

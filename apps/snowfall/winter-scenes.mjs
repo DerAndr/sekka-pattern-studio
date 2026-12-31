@@ -1,3 +1,5 @@
+import { winterVillage } from './village.mjs?v=village1';
+
 // The skyline, mountains and trees are rasterized once per scene and viewport.
 const tau = Math.PI * 2;
 const rand = n => Math.abs(Math.sin(n * 45.237 + 17) * 7236.31) % 1;
@@ -288,10 +290,11 @@ function villageStars(c,w,h,t) {
 }
 
 export function scenery() {
-  let key, layer, start;
-  const backgrounds={city:skyline,japan,tech:circuit,toys:wonderland};
+  let key, layer, start, animateVillage;
+  const backgrounds={city:skyline,japan,tech:circuit,toys:wonderland,village:winterVillage};
   const motion={village:villageStars,city,japan:lanterns,tech:future,toys:train};
-  return (ctx,w,h,theme,t) => {
+  return (ctx,w,h,theme,t,events=[],music=null,towerTime) => {
+    const now=t;
     if(t && !start) start=t;
     t=t ? t-start : 0;
     const next=[w,h,theme].join('/');
@@ -301,10 +304,11 @@ export function scenery() {
       if(backgrounds[theme]) {
         layer=document.createElement('canvas');
         layer.width=Math.ceil(w); layer.height=Math.ceil(h);
-        backgrounds[theme](layer.getContext('2d'),w,h);
+        animateVillage=backgrounds[theme](layer.getContext('2d'),w,h);
       }
     }
     if(layer) ctx.drawImage(layer,0,0);
+    if(theme==='village') animateVillage(ctx,t,now,events,music,towerTime);
     motion[theme](ctx,w,h,t);
   };
 }
