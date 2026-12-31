@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101d35">
   <title>Crystal Spotlight · Sekka</title>
-  <link rel="stylesheet" href="./spotlight.css?v=20261230h">
-  <script type="module" src="./spotlight.mjs?v=snow-sym1"></script>
+  <link rel="stylesheet" href="./spotlight.css?v=gallery1">
+  <script type="module" src="./spotlight.mjs?v=gallery1"></script>
 </head>
 <body data-light="false" data-paused="true">
   <div class="winter" aria-hidden="true"></div>
@@ -14,6 +14,13 @@
     <nav aria-label="Sekka pages">
       <a id="back-to-snowfall" href="../">← Snowfall</a>
       <h1>Crystal Spotlight</h1>
+      <button id="spotlight-gallery" type="button" aria-haspopup="dialog" aria-controls="crystal-gallery" disabled>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+          <rect x="1" y="1" width="5.5" height="5.5" rx="1"/><rect x="9.5" y="1" width="5.5" height="5.5" rx="1"/>
+          <rect x="1" y="9.5" width="5.5" height="5.5" rx="1"/><rect x="9.5" y="9.5" width="5.5" height="5.5" rx="1"/>
+        </svg>
+        Gallery
+      </button>
     </nav>
     <div class="masthead-actions">
       <label class="crystal-timer" for="spotlight-timer">Crystal timer
@@ -76,6 +83,18 @@
         <p id="action-status" class="action-status" role="status"></p>
       </aside>
     </div>
+    <dialog id="crystal-gallery" aria-labelledby="gallery-heading">
+      <form method="dialog" class="dialog-header">
+        <h2 id="gallery-heading">Crystal gallery</h2>
+        <button autofocus>Close</button>
+      </form>
+      <div class="gallery-tools">
+        <input id="gallery-search" type="search" aria-label="Search by shape, name or page" placeholder="Shape, name or page" autocomplete="off">
+        <button id="gallery-current" type="button">Find current</button>
+      </div>
+      <p id="gallery-count" role="status"></p>
+      <div id="gallery-grid" role="group" aria-label="Choose a crystal"></div>
+    </dialog>
     <dialog id="source-disclosure" aria-labelledby="source-heading">
       <form method="dialog" class="dialog-header"><h2 id="source-heading">Source</h2><button>Close</button></form>
       <p id="spotlight-count"></p>

@@ -2,7 +2,7 @@ import { parseMotif } from '../../pattern-studio/parse-motif.mjs';
 import { AdvanceClock, spotlightReceipt, spotlightPatternUrl, spotlightSurface } from '../spotlight-swatch.mjs?v=20261230d';
 import { artworkForStyle, validateIndex } from '../../pattern-studio/collection.mjs?v=20261230d';
 import { lightScene, scenePreferences, SNOW_STYLES } from '../scene-settings.mjs?v=snow-sym1';
-import { spotlightCard, spotlightOrder, spotlightCycle, spotlightSeconds, spotlightStep, spotlightUrl } from '../spotlight-data.mjs?v=snow-sym1';
+import { crystalCode, matchesCrystal, spotlightCard, spotlightOrder, spotlightCycle, spotlightSeconds, spotlightStep, spotlightStyle, spotlightUrl } from '../spotlight-data.mjs?v=gallery1';
 import { SPOTLIGHT_CARDS } from '../spotlight-cards.mjs';
 
 const $ = id => document.getElementById(id);
@@ -45,7 +45,7 @@ function scheduleAdvance() {
   if (timer !== null) clearTimeout(timer);
   timer = null;
   const active = document.activeElement;
-  const interacting = $('source-disclosure').open || $('share-fallback').open ||
+  const interacting = $('crystal-gallery').open || $('source-disclosure').open || $('share-fallback').open ||
     !focusView && active?.matches(':focus-visible') && $('spotlight-panels').contains(active);
   const cycle = spotlightCycle(order, motifs, preferredStyle);
   const enabled = seconds > 0 && !reduced.matches && cycle.length > 1;
@@ -212,9 +212,7 @@ function refreshLineStyle(motif) {
     const available = option.value === 'historical' || !!motif?.variants?.[option.value];
     option.disabled = option.hidden = !available;
   }
-  const styles = ['historical', 'clean', 'geometry', 'symmetric'];
-  const available = styles.slice(0, styles.indexOf(preferredStyle) + 1).reverse();
-  input.value = available.find(style => style === 'historical' || motif?.variants?.[style]) || 'historical';
+  input.value = spotlightStyle(motif, preferredStyle);
 }
 
 const currentSpotlightUrl = () => spotlightUrl(location.href, selected, $('spotlight-style').value);
@@ -269,6 +267,78 @@ function navigate(direction) {
   const id = spotlightStep(spotlightCycle(order, motifs, preferredStyle), selected, direction);
   if (id) showSelection(id, true);
 }
+const picker = $('crystal-gallery');
+const grid = $('gallery-grid');
+const search = $('gallery-search');
+const tiles = new Map();
+
+function filterGallery() {
+  let count = 0;
+  for (const [id, button] of tiles) {
+    button.hidden = !matchesCrystal(motifs.get(id), button.title, search.value);
+    if (!button.hidden) count++;
+  }
+  grid.scrollTop = 0;
+  setText('gallery-count', count === tiles.size ? count + ' crystals' :
+    count ? count + ' of ' + tiles.size + ' crystals' : 'No matches. Try “fern” or a page number.');
+}
+
+function crystalTile(motif) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.title = spotlightCard(motif, SPOTLIGHT_CARDS).title;
+  const code = crystalCode(motif.id);
+  button.setAttribute('aria-label', code + ' · ' + button.title);
+  const image = new Image(180, 180);
+  image.alt = '';
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  image.addEventListener('error', () => {
+    image.alt = 'No preview';
+  });
+  button.append(image, code);
+  button.addEventListener('click', () => {
+    picker.close();
+    // Back should restore the crystal seen before browsing, even after auto-advance.
+    if (selected) history.replaceState(null, '', currentSpotlightUrl());
+    showSelection(motif.id, motif.id !== selected);
+  });
+  tiles.set(motif.id, button);
+  grid.append(button);
+  return button;
+}
+
+$('spotlight-gallery').addEventListener('click', () => {
+  const returning = tiles.has(selected);
+  for (const motif of motifs.values()) {
+    const tile = tiles.get(motif.id) ?? crystalTile(motif);
+    const style = spotlightStyle(motif, preferredStyle);
+    const thumb = artworkForStyle(motif, style).assets.thumb;
+    const url = new URL(thumb.path, indexUrl);
+    url.searchParams.set('v', thumb.sha256);
+    const image = tile.firstElementChild;
+    if (image.src !== url.href || (image.complete && !image.naturalWidth)) {
+      image.alt = '';
+      image.src = url.href;
+    }
+    if (motif.id === selected) tile.setAttribute('aria-current', 'true');
+    else tile.removeAttribute('aria-current');
+  }
+  $('gallery-current').disabled = !selected;
+  search.value = '';
+  picker.showModal();
+  filterGallery();
+  if (returning) tiles.get(selected).scrollIntoView({ block: 'center' });
+  scheduleAdvance();
+});
+search.addEventListener('input', filterGallery);
+$('gallery-current').addEventListener('click', () => {
+  search.value = '';
+  filterGallery();
+  const current = tiles.get(selected);
+  current.focus({ preventScroll: true });
+  current.scrollIntoView({ block: 'center' });
+});
 $('spotlight-prev').addEventListener('click', () => navigate(-1));
 $('spotlight-next').addEventListener('click', () => navigate(1));
 $('spotlight-style').addEventListener('change', () => {
@@ -306,7 +376,7 @@ $('spotlight-source').addEventListener('click', () => {
   $('source-disclosure').showModal();
   scheduleAdvance();
 });
-for (const id of ['source-disclosure', 'share-fallback']) $(id).addEventListener('close', scheduleAdvance);
+for (const id of ['source-disclosure', 'share-fallback', 'crystal-gallery']) $(id).addEventListener('close', scheduleAdvance);
 document.addEventListener('focusin', scheduleAdvance);
 document.addEventListener('focusout', () => queueMicrotask(scheduleAdvance));
 $('spotlight-pause').addEventListener('click', () => { paused = !paused; updateMotion(); });
@@ -334,6 +404,7 @@ window.addEventListener('pageshow', event => {
 });
 function readLocation() {
   if (!loaded) return;
+  picker.close();
   const params = new URL(location.href).searchParams;
   const id = params.get('motif');
   const style = params.get('style');
@@ -374,7 +445,7 @@ async function start() {
     motifs = new Map(index.motifs.map(motif => [motif.id, motif]));
     order = spotlightOrder(index.motifs, SPOTLIGHT_CARDS);
     loaded = true;
-    $('spotlight-prev').disabled = $('spotlight-next').disabled = !order.length;
+    $('spotlight-gallery').disabled = $('spotlight-prev').disabled = $('spotlight-next').disabled = !order.length;
     readLocation();
   } catch {
     setText('spotlight-title', 'Collection unavailable');

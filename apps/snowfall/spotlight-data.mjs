@@ -1,4 +1,19 @@
-import { MORPHOLOGY_FACETS, motifFacets } from '../pattern-studio/motif-morphology.mjs';
+import { MORPHOLOGY_FACETS, motifFacets, motifMatchesSearch } from '../pattern-studio/motif-morphology.mjs';
+
+export function spotlightStyle(motif, preferred) {
+  const styles = ['historical', 'clean', 'geometry', 'symmetric'];
+  return styles.slice(0, styles.indexOf(preferred) + 1).reverse()
+    .find(style => motif?.variants?.[style]) ?? 'historical';
+}
+
+export function crystalCode(id) {
+  return id.replace('sekka.page-', '').replace('.row-', '-r').replace('.column-', '-c');
+}
+
+export function matchesCrystal(motif, title, query) {
+  const text = query.trim().toLowerCase();
+  return crystalCode(motif.id).includes(text) || title.toLowerCase().includes(text) || motifMatchesSearch(motif, text);
+}
 
 // Editorial cards describe the historical artwork. Other motifs use the
 // catalogue's descriptive tags, without inferring an individual interpretation.
