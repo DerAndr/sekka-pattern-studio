@@ -40,6 +40,8 @@ For a historical drawing, open [a crystal in Explorer](https://derandr.github.io
 
 For an original design, open [Crystal DNA](https://derandr.github.io/sekka-pattern-studio/apps/crystal-explorer/?parts=hex-eye-berry#dna). Choose **Center**, **Branches** and **Tips** in turn, then select a source for each. **Copy link** saves the three choices in that order. **Download SVG** exports the individual crystal. Return the link and credit all three sources. Describe the result as a modern composition. Never substitute a donor ID for the combination or pass a DNA code to the historical motif CLI.
 
+To repeat a DNA crystal, choose **Open in Studio**. The 16 sources give 4,096 combinations. For example, [open the same three parts in Studio](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/?dna=hex-eye-berry). Reuse the exact `parts` value as `dna` without other design parameters. Check that the preview says **Modern composition** and the source credits match your three choices. Edit the layout, scale and colors, then download the tile or surface as SVG or PNG. The link preserves the crystal. It won't restore later pattern edits, so return the exported file as well.
+
 ## Choose a workflow
 
 Use the live Studio when browser tools are available. For an agent with shell and web access, use the online export command below to make actual SVG or PNG files without opening a browser or cloning the repository. For a web-only agent, use the hosted JSON resources and Remix links. Use the local CLI checkout when fully offline, batch production or a pinned repository build is needed. No account, API key or AI model download is needed for ordinary composition.

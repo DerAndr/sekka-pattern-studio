@@ -1,23 +1,48 @@
 import { donorGeometry } from './dna-data.mjs';
+import { extraDonors } from './dna-parts.mjs';
 
-const names = ['Crowned hexagons', 'Berry sprays', 'Three-point crowns', 'Scalloped eyes'];
-export const donorIds = Object.keys(donorGeometry);
+const originalNames = ['Crowned hexagons', 'Berry sprays', 'Three-point crowns', 'Scalloped eyes'];
+const originalIds = Object.keys(donorGeometry);
 const roles = ['Center', 'Branches', 'Tips'];
-const donorKeys = ['hex', 'berry', 'crown', 'eye'];
+const originalKeys = ['hex', 'berry', 'crown', 'eye'];
+export const donors = [
+  ...originalIds.map((id,i) => ({id, key:originalKeys[i], name:originalNames[i], method:donorGeometry[id].method})),
+  ...extraDonors
+];
+export const donorIds = donors.map(d => d.id);
+const donorById = new Map(donors.map(d => [d.id,d]));
+const donorByKey = new Map(donors.map(d => [d.key,d.id]));
+
+export function encodeDNA(ids) {
+  if (!Array.isArray(ids) || ids.length !== 3 || ids.some(id => !donorById.has(id))) throw new Error('Choose three available donors.');
+  return ids.map(id => donorById.get(id).key).join('-');
+}
+
+export function decodeDNA(code) {
+  if (typeof code !== 'string') return null;
+  const keys = code.split('-');
+  if (keys.length !== 3 || keys.some(key => !donorByKey.has(key))) return null;
+  return keys.map(key => donorByKey.get(key));
+}
 
 export function dnaURL(href, ids) {
   const url = new URL(href);
-  if (ids.length !== roles.length || ids.some(id => !donorIds.includes(id))) throw new Error('Invalid DNA parts.');
-  url.searchParams.set('parts', ids.map(id => donorKeys[donorIds.indexOf(id)]).join('-'));
+  url.searchParams.set('parts', encodeDNA(ids));
   url.hash = 'dna';
   return url.href;
 }
 
 export function readParts(href, available = donorIds) {
-  const keys = new URL(href).searchParams.get('parts')?.split('-') ?? [];
-  const selected = keys.map(key => donorIds[donorKeys.indexOf(key)]);
-  if (selected.length === roles.length && selected.every(id => available.includes(id))) return selected;
+  const parts = new URL(href).searchParams.getAll('parts');
+  const selected = parts.length === 1 ? decodeDNA(parts[0]) : null;
+  if (selected && selected.every(id => available.includes(id))) return selected;
   return roles.map((_, i) => available[i % available.length]);
+}
+
+export function studioURL(href, ids) {
+  const url = new URL('../pattern-studio/', href);
+  url.searchParams.set('dna', encodeDNA(ids));
+  return url.href;
 }
 const colors = ['#205c58', '#297571', '#387f78'];
 const escapeXML = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
@@ -46,11 +71,26 @@ const tips = [
   six(outline('M0 -105 C-5 -109 -8 -107 -10 -113 C-19 -113 -22 -121 -18 -127 C-22 -135 -15 -143 -8 -142 C-4 -151 5 -151 9 -142 C18 -143 22 -135 18 -128 C22 -120 18 -112 10 -112 C7 -107 4 -109 0 -105 Z M0 -110 C-5 -114 -8 -111 -10 -117 C-17 -117 -18 -122 -15 -127 C-19 -133 -13 -140 -7 -138 C-3 -146 4 -146 8 -138 C15 -139 18 -134 15 -128 C18 -122 16 -116 9 -116 C7 -111 3 -114 0 -110 Z') + transform('translate(0 -7)', paths(3,[1,2])))
 ];
 
+function donorPiece(role, id) {
+  const index = donorIds.indexOf(id);
+  if (index >= originalIds.length) return donorById.get(id)[['center','branches','tips'][role]];
+  const piece = [centers, branches, tips][role][index];
+  const tipJunction = role === 2 && id !== donorIds[2]
+    ? six(outline('M-1 -103 L-1 -114 L1 -114 L1 -103 Z')) : '';
+  return piece + tipJunction;
+}
+
 export function composeDNA(ids, credits = {}) {
-  if (!Array.isArray(ids) || ids.length !== 3 || ids.some(id => !Object.hasOwn(donorGeometry,id))) throw new Error('Choose three available donors.');
-  const pieces = [centers,branches,tips];
-  const layers = ids.map((id,i) => `<g data-piece="${roles[i].toLowerCase()}" data-donor="${id}" fill="${colors[i]}">${pieces[i][donorIds.indexOf(id)]}${i === 2 && id !== donorIds[2] ? six(outline('M-1 -103 L-1 -114 L1 -114 L1 -103 Z')) : ''}</g>`).join('');
-  const metadata = roles.map((role,i) => `${role}: ${ids[i]} — ${credits[ids[i]] || donorGeometry[ids[i]].method}`).join(' | ');
+  if (!Array.isArray(ids) || ids.length !== 3 || ids.some(id => !donorById.has(id))) throw new Error('Choose three available donors.');
+  const layers = ids.map((id,i) => {
+    let piece = donorPiece(i, id);
+    // The hex branch has two parallel stalks. Join them to the new center's spoke.
+    if (i === 1 && id === donorIds[0] && donorIds.indexOf(ids[0]) >= originalIds.length) {
+      piece += six(outline('M-9 -26 L-1 -31 L1 -31 L9 -26 L8 -24 L0 -28 L-8 -24 Z'));
+    }
+    return `<g data-piece="${roles[i].toLowerCase()}" data-donor="${id}" fill="${colors[i]}">${piece}</g>`;
+  }).join('');
+  const metadata = roles.map((role,i) => `${role}: ${ids[i]} — ${credits[ids[i]] || donorById.get(ids[i]).method}`).join(' | ');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360" viewBox="-180 -180 360 360"><title>Crystal DNA — modern composition</title><metadata>${escapeXML(metadata)}. Adapted sixfold pieces; modern composition.</metadata>${layers}</svg>`;
 }
 
@@ -60,14 +100,22 @@ export function mountDNA(section, motifs, indexURL) {
   const available = donorIds.filter(id => byId.get(id)?.variants?.symmetric?.rotation_order === 6);
   if (!available.length) { section.textContent = 'No sixfold donors are available in this collection.'; return; }
   let chosen = readParts(location.href, available);
+  const parts = new URL(location.href).searchParams.getAll('parts');
+  const invalidParts = parts.length > 0 && (parts.length !== 1 ||
+    !decodeDNA(parts[0])?.every(id => available.includes(id)));
+  if (invalidParts) {
+    const url = new URL(location.href);
+    url.searchParams.set('parts', encodeDNA(chosen));
+    history.replaceState(history.state, '', url.href);
+  }
   let active = 0;
   const credits = Object.fromEntries(available.map(id => [id,byId.get(id).source.credit]));
   const asset = id => new URL(byId.get(id).variants.symmetric.thumb.path,indexURL || document.baseURI).href;
-  const label = id => names[donorIds.indexOf(id)];
+  const label = id => donorById.get(id).name;
   section.classList.add('dna-studio');
   section.innerHTML = `<header class="dna-heading"><p class="dna-kicker">Creative laboratory · 01</p><h2>Crystal DNA</h2><p>Compose a new sixfold crystal from the centers, branches and tips of historical motifs. Each piece is an adaptation of the selected redraw.</p></header>
   <div class="dna-layout"><div class="dna-stage"><div class="dna-art"></div><div class="dna-caption"><span>Modern composition</span><span>Sixfold symmetry</span></div></div>
-  <div class="dna-controls"><p class="dna-kicker">Composition</p><h3>Choose the pieces</h3><div class="dna-roles" role="group" aria-label="Piece to edit"></div><p class="dna-help"></p><div class="dna-donors" role="group" aria-label="Available donors"></div><div class="dna-actions"><button type="button" class="dna-remix">Surprise me</button><button type="button" class="dna-download">Download SVG</button></div><p class="dna-status" role="status" aria-live="polite"></p></div></div>
+  <div class="dna-controls"><p class="dna-kicker">Composition</p><h3>Choose the pieces</h3><div class="dna-actions"><a class="dna-studio-link">Open in Studio ↗</a><button type="button" class="dna-remix">Surprise me</button><button type="button" class="dna-download">Download SVG</button></div><div class="dna-roles" role="group" aria-label="Piece to edit"></div><p class="dna-help"></p><div class="dna-donors" role="group" aria-label="Available donors"></div><p class="dna-status" role="status" aria-live="polite"></p></div></div>
   <div class="dna-provenance"><p class="dna-kicker">Collection records</p><h3>Source credits</h3><div class="dna-records"></div></div>`;
   const q = s => section.querySelector(s);
   const share = document.createElement('button');
@@ -84,9 +132,10 @@ export function mountDNA(section, motifs, indexURL) {
   });
   function render() {
     q('.dna-art').innerHTML = composeDNA(chosen,credits);
-    q('.dna-roles').innerHTML = roles.map((role,i) => `<button type="button" data-role="${i}" aria-pressed="${i===active}">${role}</button>`).join('');
+    q('.dna-roles').innerHTML = roles.map((role,i) => `<button type="button" data-role="${i}" aria-pressed="${i===active}"><span class="dna-role-number">0${i+1}</span><strong>${role}</strong><small>${escapeXML(label(chosen[i]))}</small></button>`).join('');
     q('.dna-help').textContent = `Select a donor for the ${roles[active].toLowerCase()}.`;
-    q('.dna-donors').innerHTML = available.map(id => `<button type="button" class="dna-donor" data-id="${id}" aria-pressed="${chosen[active]===id}"><img src="${escapeXML(asset(id))}" alt="" loading="lazy"><span>${label(id)}</span></button>`).join('');
+    q('.dna-donors').innerHTML = available.map(id => `<button type="button" class="dna-donor" data-id="${id}" aria-pressed="${chosen[active]===id}" title="${escapeXML(label(id))}"><img src="${escapeXML(asset(id))}" alt="" loading="lazy"><span>${escapeXML(label(id))}</span></button>`).join('');
+    q('.dna-studio-link').href = studioURL(location.href, chosen);
     q('.dna-records').innerHTML = chosen.map((id,i) => `<article><p class="dna-kicker">${roles[i]}</p><a href="./?motif=${encodeURIComponent(id)}">${label(id)}</a><small>${id}</small><p>${escapeXML(credits[id])}</p></article>`).join('');
   }
   section.addEventListener('click', async event => {
@@ -120,4 +169,5 @@ export function mountDNA(section, motifs, indexURL) {
     }
   });
   render();
+  if (invalidParts) q('.dna-status').textContent = 'Invalid Crystal DNA link. Showing the default pieces.';
 }

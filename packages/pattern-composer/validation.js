@@ -5,6 +5,12 @@ export const SUPPORTED_LAYOUTS = Object.freeze(["square", "halfdrop", "diagonal"
 
 const VERSION = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 const MOTIF_ID = /^sekka\.page-(?:00[1-9]|0[1-9][0-9]|[1-9][0-9]{2})\.row-[1-9][0-9]*\.column-[1-9][0-9]*$/;
+const DNA_KEYS = new Set(["hex", "berry", "crown", "eye", "tooth", "feather", "plume", "frond", "clover", "bud", "trefoil", "flare", "loop", "anchor", "maple", "circle"]);
+function isDNAId(id) {
+  if (typeof id !== "string" || !id.startsWith("sekka.dna-")) return false;
+  const keys = id.slice("sekka.dna-".length).split("-");
+  return keys.length === 3 && keys.every(key => DNA_KEYS.has(key));
+}
 const SHA256 = /^[0-9a-f]{64}$/;
 const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
 const ATTRIBUTION_FIELDS = ["project", "original_work", "original_author", "source_institution", "source_url", "required_credit"];
@@ -33,7 +39,7 @@ function validateNumber(value, min, max, label, integer = false) {
 }
 
 function validateReference(ref, label) {
-  requireValue(typeof ref.motif_id === "string" && ref.motif_id.length <= 128 && MOTIF_ID.test(ref.motif_id) && !/\s/.test(ref.motif_id), `${label}.motif_id is invalid`);
+  requireValue(typeof ref.motif_id === "string" && ref.motif_id.length <= 128 && (MOTIF_ID.test(ref.motif_id) || isDNAId(ref.motif_id)) && !/\s/.test(ref.motif_id), `${label}.motif_id is invalid`);
   requireValue(typeof ref.artifact_sha256 === "string" && ref.artifact_sha256.length === 64 && SHA256.test(ref.artifact_sha256), `${label}.artifact_sha256 is invalid`);
 }
 
@@ -79,6 +85,12 @@ export function validateReceipt(receipt) {
   for (const ref of receipt.motifs) {
     validateRecord(ref, ["motif_id", "artifact_sha256"], "motif reference");
     validateReference(ref, "motif reference");
+  }
+  if (receipt.motifs.some(ref => isDNAId(ref.motif_id))) {
+    requireValue(receipt.collection_release === "1.0.0-dna" && receipt.motifs.length === 1,
+      "DNA compositions require the dedicated DNA release and one derived reference");
+  } else {
+    requireValue(receipt.collection_release !== "1.0.0-dna", "DNA release requires a derived reference");
   }
 
   validateRecord(receipt.canvas, ["width", "height"], "receipt.canvas");

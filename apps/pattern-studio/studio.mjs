@@ -28,6 +28,7 @@ let byId = new Map();
 let collectionVersion;
 let compatibleReleases = [];
 let demo = false;
+let dnaArtwork = null;
 const editQueue = new EditQueue();
 let remixJob = 0;
 const resolved = new Map();
@@ -109,6 +110,10 @@ function storage() {
 function draftKey(version = collectionVersion) { return demo ? 'sekka-studio-demo-draft-v1' : `sekka-studio-draft-${version}`; }
 
 function persistDraft() {
+  if (dnaArtwork) {
+    $('draft-status').textContent = 'Crystal DNA edits last for this session. Download SVG or PNG to keep the result.';
+    return false;
+  }
   const saved = writeDraft(storage(), draftKey(), current);
   $('draft-status').textContent = saved ? 'Your current design is saved in this browser.' : 'Browser storage is unavailable. Download a recipe to keep this design.';
   return saved;
@@ -199,6 +204,7 @@ const cache = new VerifiedAssetCache(async tile => {
 }, 64);
 
 function validated(receipt) {
+  if (dnaArtwork) return dnaArtwork.validate(receipt);
   return checkCollectionReceipt(receipt, byId, collectionVersion, demo ? attribution : null, compatibleReleases);
 }
 
@@ -208,6 +214,7 @@ function receiptAttribution(refs) {
 
 async function prepare(receipt) {
   const valid = validated(receipt);
+  if (dnaArtwork) return { receipt: valid, loaded: [dnaArtwork.asset] };
   const loaded = [];
   // Large imported selections share the browser with thumbnail/history requests.
   // Limit each preparation batch while keeping artwork order deterministic.
@@ -363,6 +370,7 @@ function selectedPalette(receipt) {
 }
 
 function matchesPreset(receipt, preset) {
+  if (dnaArtwork) return false;
   if (patternValue(receipt, 'template') !== (preset.pattern.template ?? 'grid')) return false;
   if (preset.canvas && (receipt.canvas.width !== preset.canvas.width || receipt.canvas.height !== preset.canvas.height)) return false;
   if (receipt.seed !== preset.seed || receipt.motifs.length !== preset.motif_ids.length) return false;
@@ -387,6 +395,7 @@ function refreshPresetSelection() {
 }
 
 function refreshControls() {
+  if (!dnaArtwork) {
   const currentStyle = artworkStyle(current.motifs, byId);
   const requestedStyle = $('motif-symmetric-only').checked ? 'symmetric' : null;
   for (const node of $('motifs').querySelectorAll('[data-motif]')) {
@@ -431,6 +440,20 @@ function refreshControls() {
     }
   }
   $('motif-count').textContent = `${current.motifs.length} selected`;
+  } else {
+    const credits = $('source-credits');
+    credits.replaceChildren();
+    for (const [i, id] of dnaArtwork.ids.entries()) {
+      const source = byId.get(id).source;
+      const paragraph = element('p', '', `${['Center', 'Branches', 'Tips'][i]} · ${id} · ${source.credit} `);
+      const link = element('a', '', 'Source record');
+      link.href = source.record;
+      link.rel = 'noopener noreferrer';
+      paragraph.append(link);
+      credits.append(paragraph);
+    }
+    $('motif-count').textContent = 'Modern Crystal DNA composition';
+  }
   for (const node of $('layouts').children) node.setAttribute('aria-pressed', String(node.dataset.layout === current.pattern.layout));
   const template = patternValue(current, 'template');
   const info = TEMPLATE_INFO[template];
@@ -497,15 +520,16 @@ function renderMain(result = compose(current, mode, null, { blackAndWhite })) {
   const palette = palettes[selectedPalette(current)];
   const preset = curatedPresets.find(item => matchesPreset(current, item));
   const template = patternValue(current, 'template');
-  const title = preset?.title || (template === 'grid' ? palette?.label || 'Custom colors' : TEMPLATE_INFO[template].title);
+  const title = dnaArtwork ? 'Crystal DNA · Modern composition' : preset?.title || (template === 'grid' ? palette?.label || 'Custom colors' : TEMPLATE_INFO[template].title);
   $('pattern-name').textContent = `${title} · ${pretty(current.pattern.layout)}`;
-  $('pattern-details').textContent = `${Math.round(result.width)} × ${Math.round(result.height)} px · ${sizes ? 'Main motif ≈ ' + Math.round(sizes.median) + ' px · ' : ''}${result.placementCount} placements per repeat · ${distributionLabel(patternValue(current, 'distribution'))} · Seed ${current.seed} · ${styleLabel(artworkStyle(current.motifs, byId))}`;
+  $('pattern-details').textContent = `${Math.round(result.width)} × ${Math.round(result.height)} px · ${sizes ? 'Main motif ≈ ' + Math.round(sizes.median) + ' px · ' : ''}${result.placementCount} placements per repeat · ${distributionLabel(patternValue(current, 'distribution'))} · Seed ${current.seed}${dnaArtwork ? '' : ' · ' + styleLabel(artworkStyle(current.motifs, byId))}`;
   $('export-print-status').textContent = blackAndWhite ? 'Black & white print output · Black ink on white paper, or transparency if selected.' : 'Color output · Change Black & white print above the preview.';
   $('mode-surface').setAttribute('aria-pressed', String(mode === 'surface'));
   $('mode-tile').setAttribute('aria-pressed', String(mode === 'tile'));
 }
 
 function scheduleCards() {
+  if (dnaArtwork) return;
   clearTimeout(refreshTimer);
   if (activeTab === 'presets') return;
   refreshTimer = setTimeout(refreshTab, 130);
@@ -1453,7 +1477,7 @@ function exportSettings(selectedMode) {
 }
 
 function exportStem(receipt, selectedMode, { transparentBackground, size, blackAndWhite }) {
-  const style = artworkStyle(receipt.motifs, byId);
+  const style = dnaArtwork ? 'dna' : artworkStyle(receipt.motifs, byId);
   return `sekka-${receipt.seed}${style === 'historical' ? '' : '-' + style}-${selectedMode}${size ? '-' + size.id : ''}${blackAndWhite ? '-black-white' : ''}${transparentBackground ? '-transparent' : ''}`;
 }
 
@@ -1902,20 +1926,46 @@ async function start() {
       $('motif-morphology').append(option);
     }
     $('motif-facet').hidden = $('motif-morphology').options.length === 1;
+    const params = new URLSearchParams(location.search);
+    const hasDNA = params.has('dna');
+    let dnaError = '';
+    if (hasDNA) {
+      try {
+        if (demo || params.getAll('dna').length !== 1 || [...params.keys()].some(key => key !== 'dna') || location.hash) {
+          throw new Error('Use a Crystal DNA link with one code and no other design inputs.');
+        }
+        const [dna, studioDNA] = await Promise.all([
+          import('../crystal-explorer/dna.mjs'), import('./dna-studio.mjs'),
+        ]);
+        const artwork = await studioDNA.createDNAArtwork(params.get('dna'), byId, dna);
+        dnaArtwork = { ...artwork, validate: receipt => studioDNA.validateDNAReceipt(receipt, artwork) };
+      } catch (error) { dnaError = `Could not open Crystal DNA. ${error.message}`; }
+    }
     const initial = demo ? assetDetails : assetDetails.slice(0, 2);
-    const refs = initial.map(m => ({ motif_id: m.id, artifact_sha256: m.assets.svg.sha256 }));
-    const receipt = curatedPresets.length
-      ? presetReceipt(curatedPresets[0], byId, collectionVersion)
-      : createReceipt(refs, palettes.edo_classic_indigo, receiptAttribution(refs), COMPOSER_VERSION);
-    receipt.collection_release = collectionVersion;
+    const refs = dnaArtwork ? [dnaArtwork.ref] : initial.map(m => ({ motif_id: m.id, artifact_sha256: m.assets.svg.sha256 }));
+    const receipt = dnaArtwork ? createReceipt(refs, palettes.edo_classic_indigo, dnaArtwork.attribution, COMPOSER_VERSION) :
+      curatedPresets.length ? presetReceipt(curatedPresets[0], byId, collectionVersion) :
+      createReceipt(refs, palettes.edo_classic_indigo, receiptAttribution(refs), COMPOSER_VERSION);
+    receipt.collection_release = dnaArtwork?.release || collectionVersion;
+    if (dnaArtwork) {
+      receipt.canvas = { width: 720, height: 540 };
+      Object.assign(receipt.pattern, { scale: 1.05, density: 0.7, spacing: 16 });
+      document.body.classList.add('dna-mode');
+      document.querySelector('.intro-copy').textContent = 'Edit this modern composition and download SVG or PNG to keep your session changes.';
+      const explorerLink = document.querySelector('.history-links a[href="../crystal-explorer/"]');
+      explorerLink.href = '../crystal-explorer/?parts=' + encodeURIComponent(params.get('dna')) + '#dna';
+      $('draft-status').textContent = 'Crystal DNA edits last for this session. Download SVG or PNG to keep the result.';
+      $('open-export').textContent = 'Download';
+      $('export-title').textContent = 'Download';
+    }
     baseline = copy(receipt);
     let validRemix = false;
-    if (location.hash.startsWith('#recipe=')) {
+    if (!hasDNA && location.hash.startsWith('#recipe=')) {
       try { validated(decodeRemix(location.hash)); validRemix = true; } catch {}
     }
-    const request = requestedDesign(location.search, curatedPresets, byId, validRemix);
+    const request = hasDNA ? null : requestedDesign(location.search, curatedPresets, byId, validRemix);
     let prepared;
-    let initialMessage = '';
+    let initialMessage = dnaError;
     let requestApplied = false;
     let restoredApplied = false;
     if (request?.item) {
@@ -1936,7 +1986,7 @@ async function start() {
       initialMessage = `The requested ${request.kind} is unavailable. Opened your current design instead.`;
     }
     let restored = null;
-    if (!prepared) {
+    if (!prepared && !hasDNA) {
       restored = readDraft(storage(), [draftKey(), ...(!demo ? compatibleReleases.map(draftKey) : [])], validated);
       if (restored) {
         try {
@@ -1958,7 +2008,8 @@ async function start() {
     } else if (!storage()) {
       $('draft-status').textContent = 'Browser storage is unavailable. Download a recipe to keep this design.';
     }
-    buildMotifControls();
+    if (!dnaArtwork) buildMotifControls();
+    else persistDraft();
     buildPaletteControls();
     history = loadHistory();
     $('history-count').textContent = history.length;
@@ -1972,14 +2023,14 @@ async function start() {
     }
     const matchingPreset = filteredPresets().findIndex(preset => matchesPreset(current, preset));
     if (matchingPreset >= 0) presetPage = Math.floor(matchingPreset / PRESET_PAGE_SIZE);
-    selectTab(curatedPresets.length ? 'presets' : 'safari');
+    if (!dnaArtwork) selectTab(curatedPresets.length ? 'presets' : 'safari');
     addListeners();
     observeWorkbench();
     $('studio').inert = false;
     for (const id of ['save-history', 'export-recipe', 'remix-preview', 'copy-link', 'open-director']) $(id).disabled = false;
     $('status').classList.add('visually-hidden');
-    status(initialMessage, Boolean(request && !requestApplied), 'preview-panel');
-    if (location.hash.startsWith('#recipe=')) { openRemix(location.hash); previewRemix(); }
+    status(initialMessage, Boolean(dnaError || (request && !requestApplied)), 'preview-panel');
+    if (!hasDNA && location.hash.startsWith('#recipe=')) { openRemix(location.hash); previewRemix(); }
   } catch (error) {
     status(`Pattern Studio could not load. ${error.message}`, true);
   }

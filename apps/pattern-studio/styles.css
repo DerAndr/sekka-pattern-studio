@@ -1407,3 +1407,27 @@ dialog>label {
   .print-page-preview img { max-height:min(430px,60dvh); }
   .print-pdf-options,.print-page-preview,.print-pdf-fields input,.print-pdf-fields select,.print-pdf-options button { scroll-margin-top:80px; }
 }
+
+/* A derived DNA composition uses the same repeat controls and image exports. */
+.dna-mode #open-director,
+.dna-mode #browse-presets,
+.dna-mode .sidebar-nav,
+.dna-mode .create-nav,
+.dna-mode #motifs-pane,
+.dna-mode #director-pane,
+.dna-mode #exploration-pane,
+.dna-mode .workbench-tabs [data-tool="motifs"],
+.dna-mode .workbench-tabs [data-tool="ai"],
+.dna-mode .motif-sheet-options,
+.dna-mode .share-options,
+.dna-mode #print-pdf-details,
+.dna-mode footer a[href="../agents/"] { display:none !important; }
+.dna-mode .fixture-note,
+.dna-mode .history-links a[href="../history/"],
+.dna-mode .history-links a[href="../case-study/"] { display:none !important; }
+.dna-mode .intro-copy { max-width:620px; }
+.dna-mode .history-links { margin-top:8px; }
+@media (min-width:380px) and (max-width:740px) {
+  .dna-mode .mobile-workbench { grid-template-columns:44px 44px repeat(2,minmax(0,1fr)); }
+  .dna-mode .workbench-tabs [data-tool="export"] { grid-column:4; }
+}
