@@ -1,0 +1,83 @@
+.dna-library {
+  margin: 2rem 0;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid currentColor;
+  border-radius: 12px;
+}
+.dna-library[hidden], .dna-library-feedback [hidden] { display: none; }
+.dna-library h3, .dna-library h4 { margin: 0 0 .5rem; }
+.dna-library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.dna-library-card {
+  min-width: 0;
+  padding: .8rem;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+}
+.dna-library-card img {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+  background: #f3f1e9;
+  border-radius: 6px;
+  margin-bottom: .75rem;
+}
+.dna-library-card h4 { font-size: 1rem; overflow-wrap: anywhere; }
+.dna-library-links, .dna-library-pages, .dna-library-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+}
+.dna-library-links a, .dna-library-links button, .dna-library-pages button,
+.dna-library-feedback button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .4rem .65rem;
+  font: inherit;
+  color: inherit;
+}
+.dna-library-pages { margin-top: 1rem; }
+.dna-library-feedback { margin: .5rem 0; }
+.dna-save[aria-pressed="true"] { font-weight: 700; }
+
+#dna .dna-library, #dna .dna-library-card {
+  border-color: var(--line, #d7d0bf);
+}
+#dna .dna-library { background: #fffaf0; scroll-margin-top: 1rem; }
+#dna .dna-library-card { background: #f7f3e9; }
+#dna .dna-library-heading, #dna .dna-library-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  align-items: center;
+}
+#dna .dna-library-heading { justify-content: space-between; }
+#dna .dna-library-heading h3 { margin: 0; }
+#dna .dna-library button, #dna .dna-library-links a, #dna .dna-library-feedback button {
+  border: 1px solid var(--teal, #28665f);
+  border-radius: 6px;
+  background: #fffaf0;
+  color: var(--ink, #203d39);
+  min-height: 44px;
+  padding: .5rem .75rem;
+  font: inherit;
+}
+#dna .dna-library-links a { color: var(--teal, #28665f); text-decoration: none; }
+#dna .dna-library button:hover, #dna .dna-library-links a:hover,
+#dna .dna-library-feedback button:hover { background: #e1ece1; }
+#dna .dna-library button:disabled { opacity: .5; cursor: default; }
+#dna .dna-library-feedback button[hidden] { display: none; }
+#dna .dna-library-note, #dna .dna-library-feedback { color: #53645b; font-size: .9rem; }
+#dna .dna-save[aria-pressed="true"] { background: #e1ece1; }
+
+@media (max-width: 599px) {
+  #dna .dna-controls h3 { scroll-margin-top: 145px; }
+}

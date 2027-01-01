@@ -1420,7 +1420,8 @@ dialog>label {
 .dna-mode .workbench-tabs [data-tool="ai"],
 .dna-mode .motif-sheet-options,
 .dna-mode .share-options,
-.dna-mode #print-pdf-details,
+.dna-mode .print-pdf-options,
+.dna-mode .pdf-background-hint,
 .dna-mode footer a[href="../agents/"] { display:none !important; }
 .dna-mode .fixture-note,
 .dna-mode .history-links a[href="../history/"],

@@ -52,31 +52,7 @@
   #dna .dna-records { grid-template-columns: repeat(3, minmax(0,1fr)); }
 }
 
-@media (max-width: 799px) {
-  #dna.dna-studio { padding: 14px; }
-  #dna .dna-heading { margin-bottom: 14px; }
-  #dna .dna-heading p:last-child { margin: 6px 0; font-size: 14px; }
-  #dna .dna-layout { gap: 12px; }
-  #dna .dna-stage { position: sticky; top: 0; z-index: 3; box-shadow: 0 2px 8px #203d3918; }
-  #dna .dna-art { aspect-ratio: auto; padding: 5px; }
-  #dna .dna-art svg { width: min(100%, 210px); }
-  #dna .dna-caption { padding: 7px 10px; font-size: 10px; }
-  #dna .dna-controls { padding: 14px; }
-  #dna .dna-controls h3 { margin-bottom: 10px; }
-  #dna .dna-donor img { width: min(100%, 64px); }
-}
-
-/* Short screens keep the artwork in the document flow. */
 #dna .dna-roles button { min-height: 44px; }
-@media (max-height: 619px), (max-width: 359px) {
-  #dna .dna-stage { position: static; box-shadow: none; }
-}
-@media (min-width: 560px) and (max-width: 799px) and (max-height: 519px) {
-  #dna .dna-layout { grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); align-items: start; }
-  #dna .dna-art svg { width: min(100%, 210px); }
-  #dna .dna-caption { flex-wrap: wrap; }
-  #dna .dna-controls { padding: 12px; }
-}
 
 /* Compact donor browser */
 #dna .dna-layout { gap: 16px; }
@@ -96,20 +72,6 @@
 @media (min-width: 800px) {
   #dna .dna-layout { grid-template-columns: minmax(0, 1fr) minmax(350px, 1fr); gap: 22px; }
 }
-@media (max-width: 799px) {
-  #dna.dna-studio { padding: 10px; }
-  #dna .dna-stage { position: static; box-shadow: none; }
-  #dna .dna-art { padding: 3px; }
-  #dna .dna-art svg { width: min(100%, 140px); }
-  #dna .dna-caption { padding: 6px 8px; }
-  #dna .dna-controls { padding: 10px; }
-  #dna .dna-donors { max-height: 250px; gap: 5px; }
-  #dna .dna-donor img { width: min(100%, 48px); }
-  #dna .dna-roles button { padding: 6px 4px; }
-  #dna .dna-roles strong { font-size: 13px; }
-  #dna .dna-roles small { font-size: 10px; }
-}
-
 @media (min-width: 800px) {
   #dna .dna-donors { max-height: none; overflow: visible; }
 }
@@ -117,7 +79,69 @@
 #dna .dna-controls .dna-actions { margin: 0 0 14px; }
 #dna .dna-actions .dna-studio-link { margin: 0; padding: 9px 11px; min-height: 40px; border-radius: 6px; border: 1px solid var(--teal); background: var(--teal); color: #fffaf0; text-decoration: none; font-size: 14px; }
 #dna .dna-actions .dna-download { color: var(--ink); background: transparent; }
+
+/* On phones the preview stays above the naturally scrolling donor list. */
+@media (max-width: 799px) {
+  #dna.dna-studio { padding: 10px; }
+  #dna .dna-heading { margin-bottom: 14px; }
+  #dna .dna-heading p:last-child { margin: 6px 0; font-size: 14px; }
+  #dna .dna-layout { gap: 12px; }
+  #dna .dna-controls { padding: 12px; }
+  #dna .dna-controls h3 { margin-bottom: 10px; }
+  #dna .dna-donors { max-height: none; overflow: visible; gap: 6px; }
+  #dna .dna-donor { min-height: 64px; overflow-wrap: normal; }
+  #dna .dna-donor img { width: min(100%, 56px); }
+  #dna .dna-actions button, #dna .dna-actions .dna-studio-link { min-height: 44px; }
+  #dna .dna-roles button { padding: 6px 4px; }
+  #dna .dna-roles strong { font-size: 13px; }
+  #dna .dna-roles small { font-size: 10px; }
+}
+@media (max-width: 599px) {
+  #dna .dna-layout { display: block; }
+  #dna .dna-stage {
+    display: grid;
+    grid-template-columns: 118px minmax(0, 1fr);
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 8px #203d3920;
+  }
+  #dna .dna-art { padding: 5px; aspect-ratio: 1; }
+  #dna .dna-art svg { width: 100%; }
+  #dna .dna-caption {
+    flex-direction: column;
+    justify-content: center;
+    border-top: 0;
+    border-left: 1px solid var(--line);
+    padding: 10px;
+    gap: 5px;
+  }
+  #dna .dna-controls :is(button, a) { scroll-margin-top: 138px; }
+}
 @media (max-width: 500px) {
   #dna .dna-actions .dna-studio-link { flex: 1 0 100%; justify-content: center; }
-  #dna .dna-actions button { flex: 1 1 auto; padding: 7px 6px; font-size: 12px; }
+  #dna .dna-actions button { flex: 1 1 auto; padding: 7px 8px; font-size: 13px; }
+}
+@media (max-width: 359px) {
+  #dna .dna-donors { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 600px) and (max-width: 799px) {
+  #dna .dna-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  #dna .dna-stage { position: sticky; top: 8px; }
+  #dna .dna-art { aspect-ratio: 1; padding: 12px; }
+  #dna .dna-art svg { width: 100%; }
+  #dna .dna-caption { flex-wrap: wrap; padding: 9px; }
+}
+@media (min-width: 600px) and (max-width: 719px) {
+  #dna .dna-donors { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 800px) and (max-height: 519px) {
+  #dna .dna-stage { position: sticky; top: 8px; }
+  #dna .dna-art { aspect-ratio: auto; padding: 12px; }
+  #dna .dna-art svg { width: min(100%, 42vh); max-height: 42vh; }
+  #dna .dna-caption { flex-wrap: wrap; }
 }

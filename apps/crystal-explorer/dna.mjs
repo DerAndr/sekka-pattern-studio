@@ -1,3 +1,4 @@
+import { mountLibrary } from './dna-library.mjs';
 import { donorGeometry } from './dna-data.mjs';
 import { extraDonors } from './dna-parts.mjs';
 
@@ -108,6 +109,7 @@ export function mountDNA(section, motifs, indexURL) {
     url.searchParams.set('parts', encodeDNA(chosen));
     history.replaceState(history.state, '', url.href);
   }
+  let libraryUI;
   let active = 0;
   const credits = Object.fromEntries(available.map(id => [id,byId.get(id).source.credit]));
   const asset = id => new URL(byId.get(id).variants.symmetric.thumb.path,indexURL || document.baseURI).href;
@@ -131,6 +133,7 @@ export function mountDNA(section, motifs, indexURL) {
     render();
   });
   function render() {
+    libraryUI?.render();
     q('.dna-art').innerHTML = composeDNA(chosen,credits);
     q('.dna-roles').innerHTML = roles.map((role,i) => `<button type="button" data-role="${i}" aria-pressed="${i===active}"><span class="dna-role-number">0${i+1}</span><strong>${role}</strong><small>${escapeXML(label(chosen[i]))}</small></button>`).join('');
     q('.dna-help').textContent = `Select a donor for the ${roles[active].toLowerCase()}.`;
@@ -168,6 +171,12 @@ export function mountDNA(section, motifs, indexURL) {
       q('.dna-status').textContent = 'SVG prepared for download.';
     }
   });
+  libraryUI = mountLibrary(section, { getChosen: () => chosen, openChosen: ids => {
+    chosen = [...ids];
+    history.pushState(history.state, '', dnaURL(location.href, chosen));
+    render();
+    q('.dna-status').textContent = 'Saved composition opened. Source credits are below.';
+  }, credits, available, codec: { decodeDNA, encodeDNA, dnaURL, studioURL, composeDNA, donors } });
   render();
   if (invalidParts) q('.dna-status').textContent = 'Invalid Crystal DNA link. Showing the default pieces.';
 }

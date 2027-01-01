@@ -248,7 +248,7 @@ async function start() {
   $('status').hidden = true;
   $('explore').hidden = false;
   try {
-    const { mountDNA } = await import('./dna.mjs');
+    const { mountDNA } = await import('./dna.mjs?v=library1');
     mountDNA($('dna'), index.motifs, INDEX_URL);
     if (location.hash === '#dna') showDNA(true);
   } catch {

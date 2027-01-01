@@ -42,6 +42,8 @@ For an original design, open [Crystal DNA](https://derandr.github.io/sekka-patte
 
 To repeat a DNA crystal, choose **Open in Studio**. The 16 sources give 4,096 combinations. For example, [open the same three parts in Studio](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/?dna=hex-eye-berry). Reuse the exact `parts` value as `dna` without other design parameters. Check that the preview says **Modern composition** and the source credits match your three choices. Edit the layout, scale and colors, then download the tile or surface as SVG or PNG. The link preserves the crystal. It won't restore later pattern edits, so return the exported file as well.
 
+To keep a custom crystal in Explorer, choose **Save crystal** and check **My crystals**. You can reopen a saved crystal in the picker or go straight to Studio. The browser stores the three part choices locally. Clearing site data removes the collection. If storage is unavailable, use **Copy link** before leaving the page. A separate agent browser has its own collection, so always return the crystal link to the user.
+
 ## Choose a workflow
 
 Use the live Studio when browser tools are available. For an agent with shell and web access, use the online export command below to make actual SVG or PNG files without opening a browser or cloning the repository. For a web-only agent, use the hosted JSON resources and Remix links. Use the local CLI checkout when fully offline, batch production or a pinned repository build is needed. No account, API key or AI model download is needed for ordinary composition.

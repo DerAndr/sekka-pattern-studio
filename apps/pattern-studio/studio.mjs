@@ -523,7 +523,11 @@ function renderMain(result = compose(current, mode, null, { blackAndWhite })) {
   const title = dnaArtwork ? 'Crystal DNA · Modern composition' : preset?.title || (template === 'grid' ? palette?.label || 'Custom colors' : TEMPLATE_INFO[template].title);
   $('pattern-name').textContent = `${title} · ${pretty(current.pattern.layout)}`;
   $('pattern-details').textContent = `${Math.round(result.width)} × ${Math.round(result.height)} px · ${sizes ? 'Main motif ≈ ' + Math.round(sizes.median) + ' px · ' : ''}${result.placementCount} placements per repeat · ${distributionLabel(patternValue(current, 'distribution'))} · Seed ${current.seed}${dnaArtwork ? '' : ' · ' + styleLabel(artworkStyle(current.motifs, byId))}`;
-  $('export-print-status').textContent = blackAndWhite ? 'Black & white print output · Black ink on white paper, or transparency if selected.' : 'Color output · Change Black & white print above the preview.';
+  $('print-help').hidden = !blackAndWhite;
+  if (blackAndWhite) $('black-white-print').setAttribute('aria-describedby', 'print-help');
+  else $('black-white-print').removeAttribute('aria-describedby');
+  $('export-print-status').hidden = !blackAndWhite;
+  $('export-print-status').textContent = blackAndWhite ? 'Black & white output uses black ink on white, or black ink on transparency if selected.' : '';
   $('mode-surface').setAttribute('aria-pressed', String(mode === 'surface'));
   $('mode-tile').setAttribute('aria-pressed', String(mode === 'tile'));
 }
