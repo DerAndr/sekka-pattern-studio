@@ -15,6 +15,7 @@ description: Use Sekka Pattern Studio online via a browser or browserless export
 - [Historical Japanese pattern names and translations](https://derandr.github.io/sekka-pattern-studio/apps/history/#snow-vocabulary)
 - [Snowfall](https://derandr.github.io/sekka-pattern-studio/apps/snowfall/)
 - [Crystal Spotlight](https://derandr.github.io/sekka-pattern-studio/apps/snowfall/spotlight/) for line-style comparisons and a timed crystal gallery.
+- [Crystal Explorer](https://derandr.github.io/sekka-pattern-studio/apps/crystal-explorer/) for scan comparisons, source pages and Crystal DNA.
 - [Palettes](https://derandr.github.io/sekka-pattern-studio/public_assets/palettes.json)
 - [Example v1.2 receipt](https://derandr.github.io/sekka-pattern-studio/public_assets/agent/example-receipt.json)
 - [Online export command](https://derandr.github.io/sekka-pattern-studio/public_assets/agent/compose-online.py)
@@ -32,6 +33,12 @@ Studio is a static site. Retrieve the JSON index to discover approved motif iden
 - Open [Symmetry Study](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/?preset=symmetry-study) for an editable repeat using four reviewed symmetric editions, or export it with `python3 compose-online.py --preset symmetry-study repeat.svg --mode tile`. Discover the full reviewed selection using the index or the Studio filter.
 - Open [Crystal Cabinet](https://derandr.github.io/sekka-pattern-studio/apps/pattern-studio/?preset=crystal-cabinet) for a repeat mixing forked, floral and angular redraws on warm paper.
 - For online or local exports, read `motif.variants.symmetric` before using `{"id":"sekka.page-128.row-1.column-1","style":"symmetric"}` in a design spec. A receipt records the selected variant's `svg.sha256` under `artifact_sha256` and includes its source credit. Each edition keeps the historical motif ID. If an explicitly requested edition is unavailable, show the user the available editions before choosing another.
+
+### Explore a print or design a new crystal
+
+For a historical drawing, open [a crystal in Explorer](https://derandr.github.io/sekka-pattern-studio/apps/crystal-explorer/?motif=sekka.page-001.row-1.column-1). Replace `motif` with a full ID from the collection index. Move the comparison divider to inspect the scan and the redraw. Use **Open in Pattern Studio** for a repeat. The [atlas](https://derandr.github.io/sekka-pattern-studio/apps/crystal-explorer/atlas.json) maps the 230 IDs to source crops and page details. Use the collection index for verified artwork and credits.
+
+For an original design, open [Crystal DNA](https://derandr.github.io/sekka-pattern-studio/apps/crystal-explorer/?parts=hex-eye-berry#dna). Choose **Center**, **Branches** and **Tips** in turn, then select a source for each. **Copy link** saves the three choices in that order. **Download SVG** exports the individual crystal. Return the link and credit all three sources. Describe the result as a modern composition. Never substitute a donor ID for the combination or pass a DNA code to the historical motif CLI.
 
 ## Choose a workflow
 
@@ -65,6 +72,8 @@ python compose-online.py --replay-export overlay.png.export.json replay.png
 ```
 
 Use the same file format for replay. A manifest also records surface size presets such as `a4`, including their print density. Motif sheets do not support export manifests. A Remix URL alone requires the original export settings to be supplied again.
+
+For a PNG at the requested canvas dimensions, use `--mode surface`. The launcher crops oversized repeats to the visible area. Use `--mode tile` for one seamless repeat, which can be larger than the canvas. Add `--transparent-background` for an overlay. Check the output dimensions and embedded recipe before handing off the file.
 
 ### Batch export
 
